@@ -13,18 +13,19 @@ Acuerdo operativo entre **Adrian** y **Aymen**. Requisitos de cada bloque: [memo
 
 ## Dueños por bloque
 
-| Bloque | Dueño | Revisor | Entregable mínimo |
-|--------|-------|---------|-------------------|
-| Tablón de anuncios (API + UI) | Aymen | Adrian | Feed, caducidad, fijar destacado |
-| Tickets genéricos (RMI + compras + RRSS/IA) | Aymen | Adrian | Una entidad; IA solo genera borrador de texto |
-| FEM (listado + horas + mapa Leaflet) | Aymen | Adrian | Prefijo `/api/v1/fem`; progreso respecto a 500 h |
-| Dashboard KPIs (esqueleto + datos disponibles) | Aymen | Adrian | Solo KPIs alimentables; umbral retrasos cuando exista API |
-| PWA shell (layout desktop/móvil) + onboarding | Aymen | Adrian | Visual Aymen; Adrian debe poder explicar HTML/CSS |
-| Roles/permisos capa completa + auditoría mínima | Adrian | Aymen | Backend auditoría cerrado en `feature/auditoria-roles`; UI consulta → rama aparte |
+| Bloque | Dueño | Revisor | Entregable mínimo | Implementado por |
+|--------|-------|---------|-------------------|------------------|
+| Tablón de anuncios (API + UI) | Aymen | Adrian | Feed, caducidad, fijar destacado | Aymen: API base y primera pantalla del tablón (PR #9). Adrian: rediseño, segmentación por curso, nombres visibles y auditoría |
+| Tickets genéricos (RMI + compras + RRSS/IA) | Aymen | Adrian | Una entidad; IA solo genera borrador de texto | Aymen: API base y cola de tickets en la PWA (PR #10). Adrian: competencias y reasignación, datos por tipo, adjuntos (GridFS), visibilidad por usuario, borrador RRSS y auditoría |
+| FEM (listado + horas + mapa Leaflet) | Aymen | Adrian | Prefijo `/api/v1/fem`; progreso respecto a 500 h | Aymen: API base del seguimiento. Adrian: pantalla FEM, empresas colaboradoras con geocodificación, mapa Leaflet, estado como enum y auditoría |
+| Dashboard KPIs (esqueleto + datos disponibles) | Aymen | Adrian | Solo KPIs alimentables; umbral retrasos cuando exista API | Aymen: esqueleto de la API. Adrian: panel de dirección y KPIs 3 (umbral configurable), 5, 6 y 7 |
+| PWA shell (layout desktop/móvil) + onboarding | Aymen | Adrian | Visual Aymen; Adrian debe poder explicar HTML/CSS | Adrian: sistema de diseño, navegación desktop/móvil, manifest PWA y guía de primeros pasos |
+| Roles/permisos capa completa + auditoría mínima | Adrian | Aymen | Backend auditoría cerrado en `feature/auditoria-roles`; UI consulta → rama aparte | Adrian |
+| Retrasos (alta + histórico; sin stats al docente) | Adrian | Aymen | Stats solo vía Dashboard | Adrian |
+| Emplazamiento en aula | Adrian | Aymen | Diseños configurables + asociación a clase | Adrian |
+| Docker / CI básica / hardening `.env` | Adrian | Aymen | Continuación de infra | Adrian |
 
-| Retrasos (alta + histórico; sin stats al docente) | Adrian | Aymen | Stats solo vía Dashboard |
-| Emplazamiento en aula | Adrian | Aymen | Diseños configurables + asociación a clase |
-| Docker / CI básica / hardening `.env` | Adrian | Aymen | Continuación de infra |
+**Reasignación (2026-11-26):** por acuerdo entre Adrian y Aymen, Adrian asumió todo el trabajo pendiente de la Fase 2 para la entrega, incluidos los bloques cuyo dueño era Aymen; Aymen trabaja en otras partes del proyecto intermodular. Las columnas «Dueño» y «Revisor» recogen el reparto original; «Implementado por» resume el historial de git de `main`.
 
 ## Flujo Git por feature
 
