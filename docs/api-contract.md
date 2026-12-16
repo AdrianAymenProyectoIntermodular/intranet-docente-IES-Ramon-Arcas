@@ -67,7 +67,8 @@ Usuarios, retrasos, notificaciones y auditoría sí usan `{ items, page, limit, 
 | GET | `/api/v1/usuarios/me/datos` | Auth | — | Exportar datos personales propios (RGPD) |
 | GET | `/api/v1/usuarios/me/horario` | Auth | — | Horario semanal propio |
 | GET | `/api/v1/usuarios/{id}` | Auth | `admin` o propio | Detalle |
-| GET | `/api/v1/usuarios/{id}/horario` | Auth | `admin` o propio | Horario de un docente |
+| GET | `/api/v1/usuarios/{id}/horario` | Auth | `admin` o propio | Horario de un docente (sin horario asignado: `dias` vacío, nunca un horario inventado) |
+| PUT | `/api/v1/usuarios/{id}/horario` | Auth | `admin` | Sustituir el horario semanal; cada bloque referencia una `franja` del centro y el servidor rellena `inicio`/`fin`. `404`, `409` (sin franjas configuradas), `422` |
 | PATCH | `/api/v1/usuarios/{id}` | Auth | `admin` | Parcial (aprobar, roles, departamento…) |
 | PUT | `/api/v1/usuarios/{id}/roles` | Auth | `admin` | Sustituir lista de roles; `409` si se elimina el último admin |
 
@@ -79,13 +80,24 @@ Usuarios, retrasos, notificaciones y auditoría sí usan `{ items, page, limit, 
 | POST | `/api/v1/anuncios` | Auth | `admin`, `directiva` | Publicar; `201` + `Location` |
 | PATCH | `/api/v1/anuncios/{id}/fijar` | Auth | `admin` | Fijar / desfijar |
 
+## Franjas horarias
+
+| Método | Endpoint | Auth | Roles | Descripción |
+|--------|----------|------|-------|-------------|
+| GET | `/api/v1/franjas` | Auth | — | Franjas del centro ordenadas por `inicio` (`[]` si no hay) → array de `Franja` `{id, inicio, fin}` |
+| PUT | `/api/v1/franjas` | Auth | `admin` | Sustituye la lista completa (1-12 franjas, `HH:MM`, sin solapes). `409` si un horario usa una franja que cambia o desaparece; `422` |
+
+`BloqueHorario` incluye `franja` (id de la franja; `null` en bloques antiguos). `PUT /usuarios/{id}/horario` recibe `{dias: {lunes: [{franja, tipo, asignatura?, grupo?, aula?}], …}}`; solo `lunes`…`viernes` (sin tilde), `clase` exige `asignatura` y `grupo` (máx. 60 caracteres) y una franja no puede repetirse en un día. Especificación: [F3-01](specs/F3-01-horario-franjas.md).
+
 ## Guardias
 
 | Método | Endpoint | Auth | Roles | Descripción |
 |--------|----------|------|-------|-------------|
-| GET | `/api/v1/guardias` | Auth | — | Cuadrante (`?fecha=&franja=`) → array |
-| POST | `/api/v1/guardias/asignar` | Auth | `jefatura` | Asignación por rondas → array de `Guardia` |
-| PATCH | `/api/v1/guardias/{id}` | Auth | `jefatura` | Cambiar `cubre_id` / estado → `Guardia` |
+| GET | `/api/v1/guardias` | Auth | — | Cuadrante (`?fecha=&franja=`; sin `fecha`, hoy en Europe/Madrid) → array. `422` si fecha en fin de semana o franja inexistente |
+| POST | `/api/v1/guardias/asignar` | Auth | `jefatura`, `admin` | Cuerpo `{fecha, franja?}` (`fecha` obligatoria). Genera y asigna por rondas; devuelve todas las guardias de la fecha (incluidas las `pendiente`) → array de `Guardia` |
+| PATCH | `/api/v1/guardias/{id}` | Auth | `jefatura`, `admin` | `{cubre_id?, estado?: "cubierta"}` (al menos uno) → `Guardia`. `404`, `409` (ya `cubierta`), `422` |
+
+`Guardia` añade campos de solo lectura `asignatura`, `grupo`, `aula` (copiados de la clase del ausente) y `ausente_nombre`, `asignado_nombre`, `cubre_nombre`. Especificación: [F3-02](specs/F3-02-guardias.md).
 
 ### Modelo y regla de asignación
 
@@ -97,7 +109,7 @@ Cada `Guardia` distingue:
 | `cubre_id` | Docente que finalmente realiza la guardia |
 | `ausente_id` | Docente cuya ausencia genera el hueco |
 
-Regla (cerrada; runtime en Fase 3):
+Regla (cerrada; implementada en `services/guardia_service.py` + `guardia_algoritmo.py`):
 
 1. En cada hueco puede haber más de un docente disponible.
 2. Contador de guardias realizadas **por docente y por hueco horario concreto**.

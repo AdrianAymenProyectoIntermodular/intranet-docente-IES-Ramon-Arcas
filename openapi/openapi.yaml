@@ -23,6 +23,8 @@ tags:
     description: Claustro, perfil y horarios
   - name: Anuncios
     description: Tablón segmentado por departamento
+  - name: Franjas
+    description: Franjas horarias del centro (configuración)
   - name: Guardias
     description: Cuadrante y asignación
   - name: Ausencias
@@ -330,6 +332,46 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+    put:
+      tags: [Usuarios]
+      summary: Sustituir el horario semanal de un docente
+      description: |
+        Solo `admin`. Sustituye el horario completo; cada bloque referencia una franja del
+        centro (`GET /franjas`) y el servidor rellena `inicio`/`fin`. Se guardan siempre los
+        cinco días (`lunes`..`viernes`, sin tilde); los no enviados quedan `[]`. `dias: {}`
+        deja el horario vacío. Bloques de cada día ordenados por `inicio`.
+        Errores: `404` usuario inexistente; `409` sin franjas configuradas; `422` día no
+        válido, franja inexistente o repetida en un día, `clase` sin asignatura/grupo,
+        textos de más de 60 caracteres o campos no definidos (p. ej. `inicio`/`fin`).
+        Auditoría `usuarios.put_horario` (`antes`/`despues`).
+      operationId: putUsuarioHorario
+      security:
+        - BearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/UsuarioId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/HorarioPut'
+      responses:
+        '200':
+          description: Horario resultante
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Horario'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
 
   /api/v1/usuarios/{id}:
     get:
@@ -581,6 +623,62 @@ paths:
         '422':
           $ref: '#/components/responses/UnprocessableEntity'
 
+  /api/v1/franjas:
+    get:
+      tags: [Franjas]
+      summary: Franjas horarias del centro
+      description: Cualquier usuario activo. Ordenadas por `inicio`; `[]` si no hay ninguna configurada.
+      operationId: listFranjas
+      security:
+        - BearerAuth: []
+      responses:
+        '200':
+          description: Lista de franjas
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Franja'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    put:
+      tags: [Franjas]
+      summary: Sustituir la lista de franjas
+      description: |
+        Solo `admin`. 1 a 12 franjas; `id` de 1-10 caracteres `[A-Za-z0-9_-]` sin repetir;
+        `HH:MM` con `inicio < fin`; sin solapes (ordenadas por `inicio`, cada `fin` <= `inicio`
+        de la siguiente). `409` si algún horario usa una franja que desaparece o cambia de
+        hora (el detalle indica los ids). Auditoría `franjas.put` (`antes`/`despues`).
+      operationId: putFranjas
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FranjasPut'
+      responses:
+        '200':
+          description: Franjas resultantes ordenadas por `inicio`
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Franja'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+
   /api/v1/guardias:
     get:
       tags: [Guardias]
@@ -588,6 +686,9 @@ paths:
       description: |
         Listado filtrado por fecha/franja (no paginado). Excepción a la norma
         `{items,page,limit,total}`: el cuadrante se consulta por día.
+        Si no se indica `fecha`, se usa hoy (Europe/Madrid). Ordenado por `inicio` de la
+        franja y fecha de creación. `422` si la fecha no es válida o cae en sábado/domingo,
+        o si la franja no existe.
       operationId: listGuardias
       security:
         - BearerAuth: []
@@ -616,13 +717,22 @@ paths:
                   $ref: '#/components/schemas/Guardia'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
 
   /api/v1/guardias/asignar:
     post:
       tags: [Guardias]
       summary: Ejecutar asignación por rondas
       description: |
-        Acción de negocio. La lógica vive en `services/guardias_service` (Fase 3).
+        Acción de negocio (`jefatura` o `admin`). La lógica vive en `services/guardia_service`.
+        Genera las guardias que falten (un ausente con clase en la franja), asigna las
+        `pendiente` entre los docentes disponibles del hueco y devuelve **todas** las guardias
+        de la fecha (y franja, si se indicó), incluidas las que siguen `pendiente` por falta de
+        disponibles. Es idempotente: no duplica ni reasigna las `asignada`.
+        Sin `franja` se procesan todas las franjas configuradas.
 
         **Regla de asignación (cerrada):**
         1. En cada hueco puede haber más de un docente disponible.
@@ -641,7 +751,7 @@ paths:
       security:
         - BearerAuth: []
       requestBody:
-        required: false
+        required: true
         content:
           application/json:
             schema:
@@ -667,8 +777,12 @@ paths:
       tags: [Guardias]
       summary: Modificar docente que cubre la guardia
       description: |
-        Permite cambiar `cubre_id` (quien realiza) sin alterar necesariamente
-        `asignado_id` (quien correspondía por ronda).
+        Solo `jefatura` o `admin`. Permite cambiar `cubre_id` (quien realiza) sin alterar
+        `asignado_id` (quien correspondía por ronda); el nuevo `cubre_id` debe estar disponible
+        en el hueco (`422` si no). Sobre una guardia `pendiente` la pasa a `asignada` con
+        `asignado_id` nulo. `estado: cubierta` (único valor admitido) exige `cubre_id` y suma 1
+        al contador de quien cubre en el hueco `(dia_semana, franja)`. Una guardia `cubierta`
+        es inmutable (`409`). Con ambos campos se aplica primero `cubre_id`.
       operationId: patchGuardia
       security:
         - BearerAuth: []
@@ -695,6 +809,8 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
         '422':
           $ref: '#/components/responses/UnprocessableEntity'
 
@@ -2323,6 +2439,73 @@ components:
           type: string
         aula:
           type: string
+        franja:
+          type: string
+          nullable: true
+          description: Id de la franja del centro; `null` en bloques antiguos sin referencia
+
+    BloqueHorarioIn:
+      type: object
+      additionalProperties: false
+      required: [franja, tipo]
+      description: Bloque de entrada; `inicio`/`fin` los fija el servidor desde la franja.
+      properties:
+        franja:
+          type: string
+        tipo:
+          type: string
+          enum: [clase, guardia, reduccion]
+        asignatura:
+          type: string
+          maxLength: 60
+          description: Obligatoria con `tipo = clase`
+        grupo:
+          type: string
+          maxLength: 60
+          description: Obligatorio con `tipo = clase`
+        aula:
+          type: string
+          maxLength: 60
+
+    HorarioPut:
+      type: object
+      required: [dias]
+      properties:
+        dias:
+          type: object
+          description: Claves permitidas `lunes`, `martes`, `miercoles`, `jueves`, `viernes`
+          additionalProperties:
+            type: array
+            items:
+              $ref: '#/components/schemas/BloqueHorarioIn'
+
+    Franja:
+      type: object
+      required: [id, inicio, fin]
+      properties:
+        id:
+          type: string
+          pattern: '^[A-Za-z0-9_-]{1,10}$'
+          example: "1"
+        inicio:
+          type: string
+          pattern: '^([01][0-9]|2[0-3]):[0-5][0-9]$'
+          example: "08:15"
+        fin:
+          type: string
+          pattern: '^([01][0-9]|2[0-3]):[0-5][0-9]$'
+          example: "09:10"
+
+    FranjasPut:
+      type: object
+      required: [franjas]
+      properties:
+        franjas:
+          type: array
+          minItems: 1
+          maxItems: 12
+          items:
+            $ref: '#/components/schemas/Franja'
 
     Horario:
       type: object
@@ -2407,10 +2590,11 @@ components:
 
     Guardia:
       type: object
-      required: [id, fecha, franja, estado]
+      required: [id, fecha, franja, estado, ausente_id]
       description: |
         Distingue docente asignado por ronda (`asignado_id`) de quien realiza
-        la guardia (`cubre_id`). Pueden no coincidir.
+        la guardia (`cubre_id`). Pueden no coincidir. Los campos `*_nombre`, `asignatura`,
+        `grupo` y `aula` son de solo lectura.
       properties:
         id:
           type: string
@@ -2421,38 +2605,61 @@ components:
           type: string
         ausente_id:
           type: string
-          nullable: true
           description: Docente cuya ausencia genera el hueco de guardia
+        ausente_nombre:
+          type: string
+          nullable: true
         asignado_id:
           type: string
           nullable: true
           description: Docente al que corresponde la guardia por ronda/contador
+        asignado_nombre:
+          type: string
+          nullable: true
         cubre_id:
           type: string
           nullable: true
           description: Docente que finalmente realiza/cubre la guardia
+        cubre_nombre:
+          type: string
+          nullable: true
         estado:
           type: string
           enum: [pendiente, asignada, cubierta]
+        asignatura:
+          type: string
+          nullable: true
+        grupo:
+          type: string
+          nullable: true
+        aula:
+          type: string
+          nullable: true
 
     GuardiaAsignarRequest:
       type: object
+      required: [fecha]
       properties:
         fecha:
           type: string
           format: date
+          description: Lunes a viernes
         franja:
           type: string
+          description: Opcional; sin ella se procesan todas las franjas configuradas
 
     GuardiaPatch:
       type: object
+      minProperties: 1
+      description: Al menos uno de los dos campos
       properties:
         cubre_id:
           type: string
           description: Cambiar quien realiza la guardia (sin exigir cambio de asignado_id)
         estado:
           type: string
-          enum: [pendiente, asignada, cubierta]
+          enum: [cubierta]
+          description: Único valor admitido; exige `cubre_id` en la guardia o en el cuerpo
 
     AusenciaTipo:
       type: string

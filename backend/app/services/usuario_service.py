@@ -8,9 +8,11 @@ from motor.motor_asyncio import AsyncIOMotorDatabase
 from pymongo import ReturnDocument
 from pymongo.errors import DuplicateKeyError
 
+from app.services import franja_service
 from app.models.usuario import (
-    DEFAULT_HORARIO_DIAS,
+    DIAS_SEMANA,
     Horario,
+    HorarioPut,
     OrigenAlta,
     PaginatedUsuarios,
     Role,
@@ -74,7 +76,7 @@ async def create_from_google(
         "estado": UsuarioEstado.pendiente.value,
         "origen_alta": OrigenAlta.oauth.value,
         "google_sub": google_sub,
-        "horario": DEFAULT_HORARIO_DIAS,
+        "horario": {},
         "created_at": utcnow(),
         "updated_at": utcnow(),
     }
@@ -97,7 +99,7 @@ async def create_manual(db: AsyncIOMotorDatabase, payload: UsuarioCreate) -> Usu
         "estado": payload.estado.value,
         "origen_alta": OrigenAlta.manual.value,
         "google_sub": None,
-        "horario": DEFAULT_HORARIO_DIAS,
+        "horario": {},
         "created_at": utcnow(),
         "updated_at": utcnow(),
     }
@@ -241,5 +243,50 @@ async def get_horario(db: AsyncIOMotorDatabase, user_id: str) -> Horario:
     doc = await db[COLLECTION].find_one({"_id": _oid(user_id)})
     if doc is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Usuario no encontrado")
-    dias = doc.get("horario") or DEFAULT_HORARIO_DIAS
+    dias = doc.get("horario") or {}
     return Horario(usuario_id=str(doc["_id"]), dias=dias)
+
+
+async def put_horario(
+    db: AsyncIOMotorDatabase, user_id: str, payload: HorarioPut
+) -> tuple[Horario, Horario]:
+    """
+    Sustituye el horario semanal completo (antes, después). `inicio`/`fin` salen siempre de la
+    franja del centro, nunca del cliente; se guardan las cinco claves de día.
+    """
+    antes = await get_horario(db, user_id)  # 404 si el usuario no existe
+    franjas = await franja_service.por_id(db)
+    if not franjas:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Configura primero las franjas del centro",
+        )
+
+    dias: dict[str, list[dict[str, Any]]] = {}
+    for dia in DIAS_SEMANA:
+        usadas: set[str] = set()
+        bloques: list[dict[str, Any]] = []
+        for b in payload.dias.get(dia, []):
+            franja = franjas.get(b.franja)
+            if franja is None:
+                raise HTTPException(
+                    status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                    detail=f"La franja '{b.franja}' no existe",
+                )
+            if b.franja in usadas:
+                raise HTTPException(
+                    status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                    detail=f"La franja '{b.franja}' está repetida el {dia}",
+                )
+            usadas.add(b.franja)
+            bloque = {"inicio": franja.inicio, "fin": franja.fin, "franja": franja.id, "tipo": b.tipo}
+            bloque.update({k: v for k, v in (("asignatura", b.asignatura), ("grupo", b.grupo), ("aula", b.aula)) if v})
+            bloques.append(bloque)
+        dias[dia] = sorted(bloques, key=lambda x: x["inicio"])
+
+    result = await db[COLLECTION].update_one(
+        {"_id": _oid(user_id)}, {"$set": {"horario": dias, "updated_at": utcnow()}}
+    )
+    if result.matched_count == 0:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Usuario no encontrado")
+    return antes, await get_horario(db, user_id)
