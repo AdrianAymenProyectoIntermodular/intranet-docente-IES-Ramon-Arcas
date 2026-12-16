@@ -33,6 +33,10 @@ export const VIDEOS_MODULO: Record<string, VideoSugerido> = {
     duracion: '1 min',
     guion: 'Consultar el horario semanal: clases, guardias y horas de reducción.',
   },
+  guardias: {
+    duracion: '2 min',
+    guion: 'Consultar el cuadrante de guardias del día, ver cuáles te tocan y, si eres jefatura, asignarlas, cambiar quién cubre y marcarlas como cubiertas.',
+  },
   solicitudes: {
     duracion: '2 min',
     guion: 'Abrir una incidencia RMI o una compra, adjuntar archivos, comentar y seguir el estado hasta que se finaliza.',

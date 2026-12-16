@@ -8,7 +8,7 @@ Fuente de verdad del **estado de cada tarea** de este repositorio. Origen: plan 
 - **Esfuerzo:** horas ideales de una persona, incluidos tests y docs.
 - **Cómo actualizar:** cambiar el estado en la tabla, añadir una línea en «Registro de sesiones» con las pruebas ejecutadas y su resultado. Si el código contradice este documento, manda el código.
 
-**Última actualización:** 16-12-2026 · rama `Adrian-fase3-horario-guardias` (I3-08 hecha e I3-02 etapa 1 hecha, sin commit: falta commit + PR a `main`) · próxima entrega comunicada: **22-12-2026** (contenido a confirmar).
+**Última actualización:** 16-12-2026 · rama `Adrian-pwa-guardias` (I3-09 completada; I3-08 e I3-02 etapa 1 ya en `main` tras PR #11) · próxima entrega comunicada: **22-12-2026** (contenido a confirmar).
 
 ## Fases
 
@@ -42,7 +42,7 @@ Fuente de verdad del **estado de cada tarea** de este repositorio. Origen: plan 
 | I3-06 | Firma manuscrita en PDF | Aymen | PENDIENTE | I3-05 | 8 | — |
 | I3-07 | PWA Ausencias + `SignaturePad` | Aymen | PENDIENTE | I3-03…06 | 14 | — |
 | I3-08 | Algoritmo de guardias por rondas + endpoints + tests | Adrián | COMPLETADA | I3-02 (etapa 1, hecha); la prueba con ausencias reales de I3-03 se hace en I3-16 | 18 | [F3-02](specs/F3-02-guardias.md) |
-| I3-09 | PWA Guardias + «Tu día» | Adrián | PENDIENTE | I3-08 ✔ | 12 | — |
+| I3-09 | PWA Guardias + «Tu día» | Adrián | COMPLETADA | I3-08 ✔ · tests automáticos de front pendientes de M-4 (Aymen) | 12 | [F3-03](specs/F3-03-pwa-guardias.md) · plan: [2026-12-16-I3-09-pwa-guardias](plans/2026-12-16-I3-09-pwa-guardias.md) |
 | I3-10 | Aula de convivencia backend (vista solo en su hora, auditada) | Adrián | PENDIENTE | I3-08 ✔ | 12 | — |
 | I3-11 | PWA convivencia | Adrián | PENDIENTE | I3-10 | 8 | — |
 | I3-12 | Comisiones de servicio backend | Aymen | PENDIENTE | I3-05, I3-06 | 8 | — |
@@ -105,3 +105,4 @@ Las tareas con spec tienen sus criterios completos en ella. Para las demás:
 |---|---|---|---|---|
 | 16-12-2026 | Adrián + IA | Análisis integral y plan aprobado; creado este seguimiento; specs F3-01 y F3-02 | — | — |
 | 16-12-2026 | Adrián + IA (Sonnet implementa, Opus revisa) | **I3-08 completada:** `guardia_algoritmo.elegir_docentes` (pura), `guardia_service`, `ausencias_consulta.ausentes_en` (adaptador del contrato con Aymen), `GET/POST/PATCH /guardias`, auditoría, `tzdata`. **I3-02 etapa 1:** franjas del centro (`GET/PUT /franjas`), `PUT /usuarios/{id}/horario`, sin horario ficticio (`DEFAULT_HORARIO_DIAS` eliminado), seed con franjas. OpenAPI, `api-contract.md`, `architecture.md`, README y tipo `BloqueHorario.franja` en el front | `backend: .venv/Scripts/python -m pytest -q` · subconjunto `test_guardias*` + `test_horario_franjas` · `yaml.safe_load(openapi.yaml)` · `frontend: npm run lint` · `npm run build` · seed sobre BD `_test` | 133 passed · 57 passed · OK · 0 errores (2 avisos previos) · OK · OK |
+| 16-12-2026 | Adrián + IA (subagentes Sonnet por tarea; revisiones Sonnet y Opus) | **I3-09 completada:** `GET /guardias/{id}/disponibles` con contadores; tipos, servicios y `lib/guardias.ts`; página `/guardias` (cuadrante por franja, días lectivos, mis guardias destacadas); acciones de jefatura (asignar, cambiar quién cubre, marcar cubierta); «Tus guardias de hoy» en Inicio; etiquetas de auditoría. Comprobación manual operativa en escritorio y móvil; tests automáticos de front pendientes de M-4 (Aymen) | `pytest -q` · `yaml.safe_load(openapi.yaml)` · `npm run lint` · `npm run build` · comprobación manual Tarea 7 | 139 passed · OK · 0 errores (3 avisos previos en archivos no tocados) · OK · OK |

@@ -38,6 +38,7 @@ Estos listados devuelven un **array** (no el wrapper paginado), porque se consul
 | `GET /api/v1/tickets` | Cola filtrada por `tipo` / `estado`, solo con las solicitudes visibles para el usuario |
 | `GET /api/v1/guardias` | Cuadrante por `fecha` / `franja` |
 | `POST /api/v1/guardias/asignar` | Resultado de la ejecución (array de `Guardia`) |
+| `GET /api/v1/guardias/{id}/disponibles` | Docentes disponibles con su contador para esa guardia |
 | `GET /api/v1/alumnos` | Selector acotado (máx. 50) por `grupo` / `q` |
 | `GET /api/v1/emplazamientos` | Diseños de una clase (máx. 100) |
 
@@ -95,6 +96,7 @@ Usuarios, retrasos, notificaciones y auditoría sí usan `{ items, page, limit, 
 |--------|----------|------|-------|-------------|
 | GET | `/api/v1/guardias` | Auth | — | Cuadrante (`?fecha=&franja=`; sin `fecha`, hoy en Europe/Madrid) → array. `422` si fecha en fin de semana o franja inexistente |
 | POST | `/api/v1/guardias/asignar` | Auth | `jefatura`, `admin` | Cuerpo `{fecha, franja?}` (`fecha` obligatoria). Genera y asigna por rondas; devuelve todas las guardias de la fecha (incluidas las `pendiente`) → array de `Guardia` |
+| GET | `/api/v1/guardias/{id}/disponibles` | Auth | `jefatura`, `admin` | Docentes que pueden cubrir la guardia → array de `DocenteDisponible` `{id, name, realizadas}` (contador en el hueco de la guardia), ordenado por `realizadas` y `name`; incluye a quien la cubre ahora. `404`, `409` (ya `cubierta`). Lectura, sin auditoría |
 | PATCH | `/api/v1/guardias/{id}` | Auth | `jefatura`, `admin` | `{cubre_id?, estado?: "cubierta"}` (al menos uno) → `Guardia`. `404`, `409` (ya `cubierta`), `422` |
 
 `Guardia` añade campos de solo lectura `asignatura`, `grupo`, `aula` (copiados de la clase del ausente) y `ausente_nombre`, `asignado_nombre`, `cubre_nombre`. Especificación: [F3-02](specs/F3-02-guardias.md).
@@ -277,8 +279,10 @@ Acciones runtime por módulo:
 | Módulo | Acciones |
 |--------|----------|
 | Auth | `auth.login_google`, `auth.login_failed`, `auth.logout` |
-| Usuarios | `usuarios.create`, `usuarios.patch`, `usuarios.put_roles` |
+| Usuarios | `usuarios.create`, `usuarios.patch`, `usuarios.put_roles`, `usuarios.put_horario` |
 | Anuncios | `anuncios.create`, `anuncios.fijar` |
+| Franjas | `franjas.put` |
+| Guardias | `guardias.asignar`, `guardias.patch` |
 | Tickets | `tickets.create`, `tickets.patch`, `tickets.comentario_create`, `tickets.borrador_regenerar`, `tickets.adjunto_create`, `tickets.adjunto_delete` |
 | Retrasos | `retrasos.create`, `retrasos.consulta_historico` |
 | Emplazamientos | `emplazamientos.create`, `emplazamientos.update`, `emplazamientos.delete` |

@@ -30,6 +30,13 @@ class Guardia(BaseModel):
     aula: str | None = None
 
 
+class DocenteDisponible(BaseModel):
+    id: str
+    name: str
+    # Guardias realizadas por el docente en el hueco (dia_semana, franja) de la guardia.
+    realizadas: int
+
+
 class GuardiaAsignarRequest(BaseModel):
     fecha: date
     franja: str | None = None

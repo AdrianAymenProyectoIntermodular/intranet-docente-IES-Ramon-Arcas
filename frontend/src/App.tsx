@@ -11,6 +11,7 @@ import { BienvenidaPage } from './pages/BienvenidaPage'
 import { DireccionPage } from './pages/DireccionPage'
 import { EmplazamientoPage } from './pages/emplazamiento/EmplazamientoPage'
 import { FemPage } from './pages/FemPage'
+import { GuardiasPage } from './pages/guardias/GuardiasPage'
 import { HorarioPage } from './pages/HorarioPage'
 import { InicioPage } from './pages/InicioPage'
 import { ModuloEnDesarrolloPage } from './pages/ModuloEnDesarrolloPage'
@@ -37,6 +38,7 @@ export default function App() {
         <Route path="bienvenida" element={<BienvenidaPage />} />
         <Route path="anuncios" element={<AnunciosPage />} />
         <Route path="solicitudes" element={<SolicitudesPage />} />
+        <Route path="guardias" element={<GuardiasPage />} />
         <Route path="horario" element={<HorarioPage />} />
         <Route path="perfil" element={<PerfilPage />} />
         <Route

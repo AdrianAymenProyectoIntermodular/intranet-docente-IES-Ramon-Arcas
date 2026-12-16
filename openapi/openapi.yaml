@@ -814,6 +814,39 @@ paths:
         '422':
           $ref: '#/components/responses/UnprocessableEntity'
 
+  /api/v1/guardias/{id}/disponibles:
+    get:
+      tags: [Guardias]
+      summary: Docentes disponibles para cubrir una guardia
+      description: |
+        Solo `jefatura` o `admin`. Lectura (no se audita). Docentes que pueden cubrir la guardia
+        en su hueco `(dia_semana, franja)`, con el contador de guardias realizadas en ese hueco.
+        Se calcula excluyendo la propia guardia, así que quien la cubre ahora aparece en la lista.
+        Ordenados por `realizadas` ascendente y después por `name`. `404` si el id no es válido o
+        no existe; `409` si la guardia ya está `cubierta`.
+      operationId: listDisponiblesGuardia
+      security:
+        - BearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/ResourceId'
+      responses:
+        '200':
+          description: Docentes disponibles con su contador
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/DocenteDisponible'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
   /api/v1/ausencias:
     post:
       tags: [Ausencias]
@@ -2660,6 +2693,19 @@ components:
           type: string
           enum: [cubierta]
           description: Único valor admitido; exige `cubre_id` en la guardia o en el cuerpo
+
+    DocenteDisponible:
+      type: object
+      required: [id, name, realizadas]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        realizadas:
+          type: integer
+          minimum: 0
+          description: Guardias realizadas por el docente en el hueco (dia_semana, franja) de la guardia
 
     AusenciaTipo:
       type: string

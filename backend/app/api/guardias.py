@@ -7,7 +7,7 @@ from fastapi import APIRouter, Depends, Path
 
 from app.core.database import get_db
 from app.core.deps import CurrentActiveUser, require_roles
-from app.models.guardia import Guardia, GuardiaAsignarRequest, GuardiaPatch
+from app.models.guardia import DocenteDisponible, Guardia, GuardiaAsignarRequest, GuardiaPatch
 from app.models.usuario import UsuarioPublic
 from app.services import auditoria_service, guardia_service
 
@@ -53,6 +53,12 @@ async def asignar_guardias(payload: GuardiaAsignarRequest, actor: _GestorGuardia
         },
     )
     return despues
+
+
+@router.get("/{id}/disponibles", response_model=list[DocenteDisponible])
+async def list_disponibles(id: Annotated[str, Path()], _actor: _GestorGuardias) -> list[DocenteDisponible]:
+    """Docentes que pueden cubrir la guardia, con su contador en el hueco (lectura, sin auditoría)."""
+    return await guardia_service.disponibles_detalle(get_db(), id)
 
 
 @router.patch("/{id}", response_model=Guardia)
