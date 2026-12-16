@@ -121,7 +121,7 @@ export const NAVEGACION: GrupoNav[] = [
         label: 'Guardias',
         path: '/guardias',
         icon: CalendarClock,
-        disponible: false,
+        disponible: true,
         descripcion:
           'Cuadrante de guardias por hueco horario con asignación por rondas: distingue a quién le corresponde la guardia y quién la cubre finalmente.',
         fase: 'Fase 3 — Guardias y firma',

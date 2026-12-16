@@ -10,6 +10,7 @@ import type {
   DashboardKpis,
   DashboardRrss,
   DashboardRetrasos,
+  DocenteDisponible,
   ConfiguracionDashboard,
   Emplazamiento,
   EmplazamientoPayload,
@@ -17,6 +18,9 @@ import type {
   FemEstado,
   FemEmpresa,
   FemEmpresaPayload,
+  Franja,
+  Guardia,
+  GuardiaPatchPayload,
   Paginated,
   RegistroAuditoria,
   Retraso,
@@ -186,4 +190,28 @@ export function patchFemEmpresa(id: string, payload: Partial<FemEmpresaPayload>)
 
 export function geocodificarFemEmpresa(id: string): Promise<FemEmpresa> {
   return apiFetch<FemEmpresa>(`/api/v1/fem/empresas/${id}/geocodificar`, { method: 'POST' })
+}
+
+/* Guardias (la fecha llega ya como YYYY-MM-DD local) */
+export function listFranjas(): Promise<Franja[]> {
+  return apiFetch<Franja[]>('/api/v1/franjas')
+}
+
+export function listGuardias(fecha: string, franja?: string): Promise<Guardia[]> {
+  return apiFetch<Guardia[]>(`/api/v1/guardias${query({ fecha, franja })}`)
+}
+
+export function asignarGuardias(fecha: string, franja?: string): Promise<Guardia[]> {
+  return apiFetch<Guardia[]>('/api/v1/guardias/asignar', {
+    method: 'POST',
+    body: JSON.stringify(franja ? { fecha, franja } : { fecha }),
+  })
+}
+
+export function patchGuardia(id: string, payload: GuardiaPatchPayload): Promise<Guardia> {
+  return apiFetch<Guardia>(`/api/v1/guardias/${id}`, { method: 'PATCH', body: JSON.stringify(payload) })
+}
+
+export function listDisponiblesGuardia(id: string): Promise<DocenteDisponible[]> {
+  return apiFetch<DocenteDisponible[]>(`/api/v1/guardias/${id}/disponibles`)
 }

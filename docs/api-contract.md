@@ -95,6 +95,7 @@ Usuarios, retrasos, notificaciones y auditoría sí usan `{ items, page, limit, 
 |--------|----------|------|-------|-------------|
 | GET | `/api/v1/guardias` | Auth | — | Cuadrante (`?fecha=&franja=`; sin `fecha`, hoy en Europe/Madrid) → array. `422` si fecha en fin de semana o franja inexistente |
 | POST | `/api/v1/guardias/asignar` | Auth | `jefatura`, `admin` | Cuerpo `{fecha, franja?}` (`fecha` obligatoria). Genera y asigna por rondas; devuelve todas las guardias de la fecha (incluidas las `pendiente`) → array de `Guardia` |
+| GET | `/api/v1/guardias/{id}/disponibles` | Auth | `jefatura`, `admin` | Docentes que pueden cubrir la guardia → array de `DocenteDisponible` `{id, name, realizadas}` (contador en el hueco de la guardia), ordenado por `realizadas` y `name`; incluye a quien la cubre ahora. `404`, `409` (ya `cubierta`). Lectura, sin auditoría |
 | PATCH | `/api/v1/guardias/{id}` | Auth | `jefatura`, `admin` | `{cubre_id?, estado?: "cubierta"}` (al menos uno) → `Guardia`. `404`, `409` (ya `cubierta`), `422` |
 
 `Guardia` añade campos de solo lectura `asignatura`, `grupo`, `aula` (copiados de la clase del ausente) y `ausente_nombre`, `asignado_nombre`, `cubre_nombre`. Especificación: [F3-02](specs/F3-02-guardias.md).

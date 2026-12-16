@@ -1,6 +1,6 @@
 /** Etiquetas de dominio para la interfaz. */
 import type { BadgeTone } from '../components/ui/Badge'
-import type { TicketDatos, TicketEstado, TicketTipo } from '../services/types'
+import type { GuardiaEstado, TicketDatos, TicketEstado, TicketTipo } from '../services/types'
 
 export const TIPO_TICKET: Record<TicketTipo, { label: string; corto: string; descripcion: string }> = {
   rmi: {
@@ -97,6 +97,10 @@ export const ACCION_AUDITORIA: Record<string, string> = {
   'fem.empresa_patch': 'Modificación de empresa FEM',
   'fem.empresa_geocodificar': 'Empresa FEM geolocalizada',
   'dashboard.configuracion_put': 'Cambio del umbral de retrasos',
+  'guardias.asignar': 'Asignó guardias',
+  'guardias.patch': 'Modificó una guardia',
+  'franjas.put': 'Cambió las franjas del centro',
+  'usuarios.put_horario': 'Cambió un horario',
 }
 
 const euros = new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR' })
@@ -130,4 +134,10 @@ export function resumenDatos(tipo: TicketTipo, datos: TicketDatos | undefined): 
   }
   if (tipo === 'rrss' && d.departamento) return `Departamento de ${d.departamento}`
   return null
+}
+
+export const ESTADO_GUARDIA: Record<GuardiaEstado, { label: string; tone: BadgeTone }> = {
+  pendiente: { label: 'Sin cubrir', tone: 'aviso' },
+  asignada: { label: 'Asignada', tone: 'info' },
+  cubierta: { label: 'Cubierta', tone: 'ok' },
 }

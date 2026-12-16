@@ -5,6 +5,7 @@ docente y hueco (memoria §5.4.2). La selección vive en `guardia_algoritmo` (fu
 """
 
 import random
+import unicodedata
 from datetime import date, datetime
 from typing import Any
 from zoneinfo import ZoneInfo
@@ -16,12 +17,12 @@ from pymongo import ReturnDocument
 from pymongo.errors import DuplicateKeyError
 
 from app.models.franja import Franja
-from app.models.guardia import Guardia, GuardiaEstado, GuardiaPatch
+from app.models.guardia import DocenteDisponible, Guardia, GuardiaEstado, GuardiaPatch
 from app.models.usuario import UsuarioEstado, utcnow
 from app.services import franja_service
 from app.services.ausencias_consulta import ausentes_en
 from app.services.guardia_algoritmo import elegir_docentes
-from app.services.nombres import con_nombres
+from app.services.nombres import con_nombres, nombres_de
 
 COLLECTION = "guardias"
 CONTADORES = "contadores_guardia"
@@ -222,6 +223,34 @@ def _oid_guardia(guardia_id: str) -> ObjectId:
 
 def _unprocessable(detail: str) -> HTTPException:
     return HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=detail)
+
+
+def _nombre_plegado(name: str) -> str:
+    """Nombre sin tildes ni mayúsculas, para ordenar alfabéticamente."""
+    return unicodedata.normalize("NFKD", name).encode("ascii", "ignore").decode().casefold()
+
+
+async def disponibles_detalle(db: AsyncIOMotorDatabase, guardia_id: str) -> list[DocenteDisponible]:
+    """
+    Docentes que pueden cubrir una guardia, con su contador en el hueco, de menos a más
+    guardias realizadas y después por nombre. Incluye a quien la cubre ahora (se excluye la
+    propia guardia del cálculo de ocupados).
+    """
+    oid = _oid_guardia(guardia_id)
+    doc = await db[COLLECTION].find_one({"_id": oid})
+    if doc is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Guardia no encontrada")
+    if doc["estado"] == GuardiaEstado.cubierta.value:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="La guardia ya está cubierta")
+    fecha = date.fromisoformat(doc["fecha"])
+    libres = await disponibles(db, fecha, doc["franja"], excluir_guardia_id=oid)
+    contadores = await _contadores(db, dia_semana(fecha), doc["franja"], libres)
+    nombres = await nombres_de(db, libres)
+    detalle = [
+        DocenteDisponible(id=i, name=nombres.get(i, ""), realizadas=contadores.get(i, 0)) for i in libres
+    ]
+    detalle.sort(key=lambda d: (d.realizadas, _nombre_plegado(d.name), d.name))
+    return detalle
 
 
 async def patch(

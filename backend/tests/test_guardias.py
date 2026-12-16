@@ -535,6 +535,107 @@ async def test_patch_id_inexistente_404(client: AsyncClient, monkeypatch: pytest
         assert res.status_code == 404
 
 
+# ---------------------------------------------------------------- Disponibles (F3-03)
+
+
+@pytest.mark.asyncio
+async def test_disponibles_ordenados_por_contador_y_nombre(
+    client: AsyncClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    jefa = await _jefatura(client, monkeypatch)
+    # Contadores lunes/3: B=2, A=0, C=2 → orden esperado A(0), B(2), C(2).
+    c = await _con_guardia("Docente C")
+    b = await _con_guardia("Docente B")
+    a = await _con_guardia("Docente A")
+    await _contador(b, "lunes", "3", 2)
+    await _contador(c, "lunes", "3", 2)
+    ausente = await _con_clase("Docente Ausente")
+    await _ausencia(ausente, LUNES)
+    # Quien la tiene asignada hoy sería Docente A (0); ahí aparece igualmente.
+    guardia = (await _asignar(client, jefa, LUNES, "3")).json()[0]
+    assert guardia["cubre_id"] == a
+    res = await client.get(f"/api/v1/guardias/{guardia['id']}/disponibles", headers=jefa)
+    assert res.status_code == 200
+    assert [d["name"] for d in res.json()] == ["Docente A", "Docente B", "Docente C"]
+    assert [d["realizadas"] for d in res.json()] == [0, 2, 2]
+    assert [d["id"] for d in res.json()] == [a, b, c]
+
+
+@pytest.mark.asyncio
+async def test_disponibles_orden_alfabetico_ignora_tildes(
+    client: AsyncClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    jefa = await _jefatura(client, monkeypatch)
+    # Mismo contador (0): el desempate por nombre ignora tildes y mayúsculas.
+    for nombre in ("Zoe Prueba", "Álvaro Prueba", "óscar Prueba"):
+        await _con_guardia(nombre)
+    ausente = await _con_clase("Docente Ausente")
+    await _ausencia(ausente, LUNES)
+    guardia = (await _asignar(client, jefa, LUNES, "3")).json()[0]
+    res = await client.get(f"/api/v1/guardias/{guardia['id']}/disponibles", headers=jefa)
+    assert res.status_code == 200
+    assert [d["name"] for d in res.json()] == ["Álvaro Prueba", "óscar Prueba", "Zoe Prueba"]
+
+
+@pytest.mark.asyncio
+async def test_disponibles_incluye_al_que_cubre_y_excluye_ausentes_y_ocupados(
+    client: AsyncClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    jefa = await _jefatura(client, monkeypatch)
+    cubre_actual = await _con_guardia("Docente Cubre")
+    ausente_hoy = await _con_guardia("Docente Ausente Hoy")
+    libre = await _con_guardia("Docente Libre")
+    await _contador(libre, "lunes", "3", 9)  # cubre_actual (0) gana la primera ronda
+    await _ausencia(ausente_hoy, LUNES)
+    ausente1 = await _con_clase("Ausente Uno")
+    await _ausencia(ausente1, LUNES)
+    g1 = (await _asignar(client, jefa, LUNES, "3")).json()[0]
+    assert g1["cubre_id"] == cubre_actual
+    # Segunda guardia en el mismo hueco: la cubre «libre», que queda ocupado para la primera.
+    ausente2 = await _con_clase("Ausente Dos")
+    await _ausencia(ausente2, LUNES)
+    g2 = [g for g in (await _asignar(client, jefa, LUNES, "3")).json() if g["id"] != g1["id"]][0]
+    ocupado_otra = g2["cubre_id"]
+    assert ocupado_otra == libre
+    res = await client.get(f"/api/v1/guardias/{g1['id']}/disponibles", headers=jefa)
+    assert res.status_code == 200
+    ids = {d["id"] for d in res.json()}
+    assert cubre_actual in ids
+    assert ausente_hoy not in ids
+    assert ocupado_otra not in ids
+
+
+@pytest.mark.asyncio
+async def test_disponibles_guardia_cubierta_409(client: AsyncClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    jefa = await _jefatura(client, monkeypatch)
+    guardia, _, _ = await _guardia_asignada(client, jefa)
+    url = f"/api/v1/guardias/{guardia['id']}"
+    assert (await client.patch(url, json={"estado": "cubierta"}, headers=jefa)).status_code == 200
+    res = await client.get(f"{url}/disponibles", headers=jefa)
+    assert res.status_code == 409
+
+
+@pytest.mark.asyncio
+async def test_disponibles_id_inexistente_404(client: AsyncClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    jefa = await _jefatura(client, monkeypatch)
+    assert (
+        await client.get("/api/v1/guardias/000000000000000000000000/disponibles", headers=jefa)
+    ).status_code == 404
+    assert (await client.get("/api/v1/guardias/no-es-un-id/disponibles", headers=jefa)).status_code == 404
+
+
+@pytest.mark.asyncio
+async def test_disponibles_permisos(client: AsyncClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    jefa = await _jefatura(client, monkeypatch)
+    guardia, _, _ = await _guardia_asignada(client, jefa)
+    url = f"/api/v1/guardias/{guardia['id']}/disponibles"
+    docente = await _activate_as(client, monkeypatch, email="doc@example.com", sub="g-doc", roles=[Role.docente])
+    assert (await client.get(url, headers=docente)).status_code == 403
+    assert (await client.get(url)).status_code == 401
+    admin = await _activate_as(client, monkeypatch, email="admin@example.com", sub="g-adm", roles=[Role.admin])
+    assert (await client.get(url, headers=admin)).status_code == 200
+
+
 # ---------------------------------------------------------------- Permisos, listado y auditoría
 
 

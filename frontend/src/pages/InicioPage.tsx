@@ -18,11 +18,12 @@ import { ButtonLink } from '../components/ui/Button'
 import { EmptyState, ErrorState, Notice, Skeleton } from '../components/ui/Feedback'
 import { Panel } from '../components/ui/Panel'
 import { useApi, type ApiState } from '../hooks/useApi'
-import { formatFechaLarga, formatRelativa, plural, primerNombre } from '../lib/format'
+import { formatFechaLarga, formatRelativa, isoLocal, plural, primerNombre } from '../lib/format'
+import { esMia } from '../lib/guardias'
 import { bloquesDelDia, describirBloque, siguienteDiaConClase } from '../lib/horario'
 import { claveDia, ESTADO_TICKET, TIPO_TICKET } from '../lib/labels'
 import { puede } from '../lib/permissions'
-import { listAnuncios, listTickets } from '../services/modulos'
+import { listAnuncios, listFranjas, listGuardias, listTickets } from '../services/modulos'
 import type { Horario } from '../services/types'
 import { fetchMiHorario, listUsuarios } from '../services/usuarios'
 
@@ -205,7 +206,48 @@ function TuDia({ horario, hoy }: { horario: ApiState<Horario>; hoy: Date }) {
             : 'Tu horario aún no tiene bloques. Consulta con jefatura de estudios.'}
         </EmptyState>
       )}
+      <MisGuardiasHoy hoy={hoy} />
     </Panel>
+  )
+}
+
+function MisGuardiasHoy({ hoy }: { hoy: Date }) {
+  const user = useUser()
+  const dia = claveDia(hoy)
+  const fecha = dia ? isoLocal(hoy) : null
+  const guardias = useApi(() => (fecha ? listGuardias(fecha) : Promise.resolve([])), [fecha])
+  const franjas = useApi(() => (fecha ? listFranjas() : Promise.resolve([])), [fecha])
+
+  if (!fecha || guardias.loading || franjas.loading || guardias.error || !guardias.data) return null
+
+  const inicios = new Map((franjas.error ? [] : (franjas.data ?? [])).map((f) => [f.id, f.inicio]))
+  const mias = guardias.data
+    .filter((g) => esMia(g, user.id))
+    .map((g) => ({ g, inicio: inicios.get(g.franja) ?? null }))
+    .sort((a, b) => {
+      if (a.inicio === null || b.inicio === null) return a.inicio === b.inicio ? 0 : a.inicio === null ? 1 : -1
+      return a.inicio.localeCompare(b.inicio)
+    })
+  if (mias.length === 0) return null
+
+  return (
+    <section className="mis-guardias" aria-labelledby="mis-guardias-titulo">
+      <div className="mis-guardias-head">
+        <h3 id="mis-guardias-titulo">Tus guardias de hoy</h3>
+        <Link to="/guardias" className="panel-link">
+          Ver cuadrante
+        </Link>
+      </div>
+      <ul className="mis-guardias-lista">
+        {mias.map(({ g, inicio }) => (
+          <li key={g.id}>
+            {inicio ?? `Franja ${g.franja}`} · Cubres a {g.grupo ?? 'una clase'}
+            {g.asignatura ? ` (${g.asignatura})` : ''}
+            {g.aula ? ` en ${g.aula}` : ''}
+          </li>
+        ))}
+      </ul>
+    </section>
   )
 }
 

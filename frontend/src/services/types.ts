@@ -301,3 +301,24 @@ export type FemEmpresa = FemEmpresaPayload & {
   /** Alumnado en prácticas ahora */
   alumnos: number
 }
+
+/* Guardias y franjas */
+export type Franja = { id: string; inicio: string; fin: string }
+export type GuardiaEstado = 'pendiente' | 'asignada' | 'cubierta'
+export type Guardia = {
+  id: string
+  fecha: string
+  franja: string
+  estado: GuardiaEstado
+  ausente_id: string
+  ausente_nombre?: string | null
+  asignado_id: string | null
+  asignado_nombre?: string | null
+  cubre_id: string | null
+  cubre_nombre?: string | null
+  asignatura: string | null
+  grupo: string | null
+  aula: string | null
+}
+export type GuardiaPatchPayload = { cubre_id?: string; estado?: 'cubierta' }
+export type DocenteDisponible = { id: string; name: string; realizadas: number }
