@@ -38,6 +38,7 @@ Estos listados devuelven un **array** (no el wrapper paginado), porque se consul
 | `GET /api/v1/tickets` | Cola filtrada por `tipo` / `estado`, solo con las solicitudes visibles para el usuario |
 | `GET /api/v1/guardias` | Cuadrante por `fecha` / `franja` |
 | `POST /api/v1/guardias/asignar` | Resultado de la ejecución (array de `Guardia`) |
+| `GET /api/v1/guardias/{id}/disponibles` | Docentes disponibles con su contador para esa guardia |
 | `GET /api/v1/alumnos` | Selector acotado (máx. 50) por `grupo` / `q` |
 | `GET /api/v1/emplazamientos` | Diseños de una clase (máx. 100) |
 
@@ -278,8 +279,10 @@ Acciones runtime por módulo:
 | Módulo | Acciones |
 |--------|----------|
 | Auth | `auth.login_google`, `auth.login_failed`, `auth.logout` |
-| Usuarios | `usuarios.create`, `usuarios.patch`, `usuarios.put_roles` |
+| Usuarios | `usuarios.create`, `usuarios.patch`, `usuarios.put_roles`, `usuarios.put_horario` |
 | Anuncios | `anuncios.create`, `anuncios.fijar` |
+| Franjas | `franjas.put` |
+| Guardias | `guardias.asignar`, `guardias.patch` |
 | Tickets | `tickets.create`, `tickets.patch`, `tickets.comentario_create`, `tickets.borrador_regenerar`, `tickets.adjunto_create`, `tickets.adjunto_delete` |
 | Retrasos | `retrasos.create`, `retrasos.consulta_historico` |
 | Emplazamientos | `emplazamientos.create`, `emplazamientos.update`, `emplazamientos.delete` |
