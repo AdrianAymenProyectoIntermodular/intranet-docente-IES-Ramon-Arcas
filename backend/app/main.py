@@ -13,6 +13,8 @@ from app.api import (
     dashboard,
     emplazamientos,
     fem,
+    franjas,
+    guardias,
     health,
     retrasos,
     tickets,
@@ -35,6 +37,7 @@ async def lifespan(_app: FastAPI):
         emplazamiento_service,
         fem_empresa_service,
         fem_service,
+        guardia_service,
         retraso_service,
         ticket_service,
     )
@@ -50,6 +53,7 @@ async def lifespan(_app: FastAPI):
     await retraso_service.ensure_indexes(db)
     await emplazamiento_service.ensure_indexes(db)
     await fem_empresa_service.ensure_indexes(db)
+    await guardia_service.ensure_indexes(db)
     yield
     await close_redis()
     await close_mongo()
@@ -84,3 +88,5 @@ app.include_router(auditoria.router, prefix="/api/v1")
 app.include_router(alumnos.router, prefix="/api/v1")
 app.include_router(retrasos.router, prefix="/api/v1")
 app.include_router(emplazamientos.router, prefix="/api/v1")
+app.include_router(franjas.router, prefix="/api/v1")
+app.include_router(guardias.router, prefix="/api/v1")

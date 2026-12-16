@@ -56,6 +56,7 @@ export type BloqueHorario = {
   asignatura?: string | null
   grupo?: string | null
   aula?: string | null
+  franja?: string | null
 }
 
 export type Horario = {

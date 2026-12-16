@@ -119,13 +119,15 @@ def horario_para(departamento: str) -> dict[str, list[dict[str, Any]]]:
     reducciones = 0
     for dia in DIAS:
         bloques: list[dict[str, Any]] = []
-        for inicio, fin in FRANJAS:
+        for n, (inicio, fin) in enumerate(FRANJAS, start=1):
+            franja = str(n)  # ids "1"…"6" en orden, como las franjas sembradas
             r = rng.random()
             if r < 0.62:
                 bloques.append(
                     {
                         "inicio": inicio,
                         "fin": fin,
+                        "franja": franja,
                         "tipo": "clase",
                         "asignatura": rng.choice(asignaturas),
                         "grupo": rng.choice(grupos),
@@ -134,11 +136,11 @@ def horario_para(departamento: str) -> dict[str, list[dict[str, Any]]]:
                 )
             elif r < 0.74 and guardias < 3:
                 guardias += 1
-                bloques.append({"inicio": inicio, "fin": fin, "tipo": "guardia"})
+                bloques.append({"inicio": inicio, "fin": fin, "franja": franja, "tipo": "guardia"})
             elif r < 0.80 and reducciones < 2:
                 reducciones += 1
                 bloques.append(
-                    {"inicio": inicio, "fin": fin, "tipo": "reduccion", "asignatura": "Coordinación"}
+                    {"inicio": inicio, "fin": fin, "franja": franja, "tipo": "reduccion", "asignatura": "Coordinación"}
                 )
         dias[dia] = bloques
     return dias
@@ -157,6 +159,24 @@ async def limpiar(db: AsyncIOMotorDatabase) -> None:
         "fem_empresas",
     ):
         await db[col].delete_many(SEED)
+
+
+async def sembrar_franjas(db: AsyncIOMotorDatabase) -> None:
+    """Franjas del centro (configuración): los horarios sembrados las referencian por id."""
+    await db["configuracion"].update_one(
+        {"_id": "franjas"},
+        {
+            "$set": {
+                "franjas": [
+                    {"id": str(n), "inicio": inicio, "fin": fin}
+                    for n, (inicio, fin) in enumerate(FRANJAS, start=1)
+                ],
+                "actualizado_en": now(),
+                "actualizado_por_id": None,
+            }
+        },
+        upsert=True,
+    )
 
 
 async def sembrar_usuarios(db: AsyncIOMotorDatabase) -> list[dict[str, Any]]:
@@ -527,6 +547,7 @@ async def main(admin_email: str | None) -> None:
     db = client[settings.mongodb_db]
     try:
         await limpiar(db)
+        await sembrar_franjas(db)
         usuarios = await sembrar_usuarios(db)
         activos = [u for u in usuarios if u["estado"] == "activo"]
         tutores = [u for u in activos if "tutor" in u["roles"]]

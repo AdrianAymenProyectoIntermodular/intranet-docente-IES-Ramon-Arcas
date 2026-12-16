@@ -2,9 +2,9 @@
 
 from datetime import UTC, datetime
 from enum import Enum
-from typing import Any
+from typing import Any, Literal
 
-from pydantic import BaseModel, EmailStr, Field
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator, model_validator
 
 from app.models.ticket import TicketTipo
 
@@ -36,6 +36,35 @@ class BloqueHorario(BaseModel):
     asignatura: str | None = None
     grupo: str | None = None
     aula: str | None = None
+    # Id de la franja del centro (GET /franjas); None en bloques antiguos sin referencia.
+    franja: str | None = None
+
+
+class BloqueHorarioIn(BaseModel):
+    """Bloque de entrada: referencia una franja; inicio/fin los pone el servidor."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    franja: str
+    tipo: Literal["clase", "guardia", "reduccion"]
+    asignatura: str | None = Field(default=None, max_length=60)
+    grupo: str | None = Field(default=None, max_length=60)
+    aula: str | None = Field(default=None, max_length=60)
+
+    @field_validator("asignatura", "grupo", "aula", mode="before")
+    @classmethod
+    def _recortar(cls, v: Any) -> Any:
+        # Vacío tras recortar equivale a ausente; el máximo se valida ya recortado.
+        if isinstance(v, str):
+            v = v.strip()
+            return v or None
+        return v
+
+    @model_validator(mode="after")
+    def _clase_completa(self) -> "BloqueHorarioIn":
+        if self.tipo == "clase" and not (self.asignatura and self.grupo):
+            raise ValueError("Una clase exige asignatura y grupo")
+        return self
 
 
 class UsuarioPublic(BaseModel):
@@ -106,6 +135,21 @@ class Horario(BaseModel):
     dias: dict[str, list[BloqueHorario]] = Field(default_factory=dict)
 
 
+DIAS_SEMANA = ("lunes", "martes", "miercoles", "jueves", "viernes")
+
+
+class HorarioPut(BaseModel):
+    dias: dict[str, list[BloqueHorarioIn]]
+
+    @field_validator("dias")
+    @classmethod
+    def _dias_validos(cls, v: dict[str, list[BloqueHorarioIn]]) -> dict[str, list[BloqueHorarioIn]]:
+        invalidos = [d for d in v if d not in DIAS_SEMANA]
+        if invalidos:
+            raise ValueError(f"Días no válidos: {', '.join(invalidos)}")
+        return v
+
+
 class AccessTokenResponse(BaseModel):
     access_token: str
     token_type: str = "bearer"
@@ -131,25 +175,6 @@ def doc_to_usuario(doc: dict[str, Any]) -> UsuarioPublic:
         telefono=doc.get("telefono"),
         competencias=[TicketTipo(c) for c in doc.get("competencias", []) if c in TicketTipo._value2member_map_],
     )
-
-
-# Semilla de horario de ejemplo para demos locales.
-DEFAULT_HORARIO_DIAS: dict[str, list[dict[str, Any]]] = {
-    "lunes": [
-        {"inicio": "08:00", "fin": "09:00", "tipo": "clase", "asignatura": "DWES", "grupo": "2DAW", "aula": "A1"},
-        {"inicio": "11:00", "fin": "12:00", "tipo": "guardia"},
-    ],
-    "martes": [
-        {"inicio": "09:00", "fin": "10:00", "tipo": "clase", "asignatura": "DWEC", "grupo": "2DAW", "aula": "A1"},
-    ],
-    "miercoles": [],
-    "jueves": [
-        {"inicio": "10:00", "fin": "11:00", "tipo": "reduccion"},
-    ],
-    "viernes": [
-        {"inicio": "08:00", "fin": "09:00", "tipo": "clase", "asignatura": "DIW", "grupo": "2DAW", "aula": "B2"},
-    ],
-}
 
 
 def utcnow() -> datetime:

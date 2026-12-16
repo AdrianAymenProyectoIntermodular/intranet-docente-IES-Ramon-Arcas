@@ -72,7 +72,7 @@ Compose espera a que Mongo y Redis estén healthy antes de arrancar el backend. 
 ## Ramas de trabajo
 
 - Integrar cambios a **`main`** mediante Pull Request (mismo repo, sin forks).
-- Features grandes en ramas propias (p. ej. `Adrian-guardias-ausencias`).
+- Features grandes en ramas propias (p. ej. `Adrian-fase3-horario-guardias`).
 - Antes de seguir o de abrir PR: `git fetch` y `git merge origin/main` en tu rama para evitar conflictos grandes.
 
 ### Checklist de verificación (cimientos)
@@ -100,6 +100,7 @@ Compose espera a que Mongo y Redis estén healthy antes de arrancar el backend. 
 | [docs/roles-and-permissions.md](docs/roles-and-permissions.md) | Roles y permisos |
 | [docs/verification-cimientos.md](docs/verification-cimientos.md) | Checklist health + auth + `/auth/me` |
 | [docs/fase-2-reparto.md](docs/fase-2-reparto.md) | Dueños y estado de la Fase 2 (Aymen / Adrian) |
+| [docs/seguimiento.md](docs/seguimiento.md) | Estado de todas las tareas, responsables y specs SDD (`docs/specs/`) |
 | [openapi/openapi.yaml](openapi/openapi.yaml) | Contrato OpenAPI |
 | [backend/README.md](backend/README.md) | Arranque API, auth, tests |
 | [frontend/README.md](frontend/README.md) | Arranque PWA y sesión |
@@ -118,6 +119,6 @@ Compose espera a que Mongo y Redis estén healthy antes de arrancar el backend. 
 
 1. Validar contrato con el profesorado.
 2. **Fase 2** según [docs/fase-2-reparto.md](docs/fase-2-reparto.md) (Aymen: Anuncios/Tickets/FEM/Dashboard UI; Adrian: roles/retrasos/emplazamiento; auditoría runtime ya arrancada).
-3. Fase 3 (rama `Adrian-guardias-ausencias`): guardias, ausencias, justificante, PDF y firma manuscrita (AutoFirma = mejor esfuerzo).
+3. Fase 3: guardias, ausencias, justificante, PDF y firma manuscrita (AutoFirma = mejor esfuerzo), convivencia y comisiones. Estado tarea a tarea y responsables en [docs/seguimiento.md](docs/seguimiento.md).
 4. Runtime de notificaciones sobre la norma `{detail}`.
 5. Definir en contrato (fase correspondiente) los módulos aún fuera de OpenAPI.

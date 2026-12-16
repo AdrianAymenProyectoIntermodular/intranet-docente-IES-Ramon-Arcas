@@ -8,6 +8,7 @@ from app.core.database import get_db
 from app.core.deps import CurrentActiveUser, require_roles
 from app.models.usuario import (
     Horario,
+    HorarioPut,
     PaginatedUsuarios,
     Role,
     UsuarioCreate,
@@ -119,6 +120,30 @@ async def get_usuario_horario(
     if "admin" not in current.roles and current.id != id:
         raise HTTPException(status_code=403, detail="Se requiere uno de estos roles: admin")
     return await usuario_service.get_horario(get_db(), id)
+
+
+@router.put("/{id}/horario", response_model=Horario)
+async def put_usuario_horario(
+    payload: HorarioPut,
+    id: Annotated[str, Path()],
+    admin: Annotated[UsuarioPublic, Depends(require_roles("admin"))],
+) -> Horario:
+    """Sustituye el horario semanal completo; los bloques referencian franjas del centro."""
+    db = get_db()
+    antes, despues = await usuario_service.put_horario(db, id, payload)
+    await auditoria_service.record_required(
+        db,
+        accion="usuarios.put_horario",
+        usuario_id=admin.id,
+        usuario_nombre=admin.name,
+        recurso_tipo="usuario",
+        recurso_id=id,
+        detalle={
+            "antes": antes.model_dump(mode="json", exclude_none=True)["dias"],
+            "despues": despues.model_dump(mode="json", exclude_none=True)["dias"],
+        },
+    )
+    return despues
 
 
 @router.patch("/{id}", response_model=UsuarioPublic)
