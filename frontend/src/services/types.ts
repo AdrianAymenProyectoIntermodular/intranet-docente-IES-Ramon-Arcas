@@ -473,3 +473,17 @@ export type SuscripcionPushPayload = {
   keys: { p256dh: string; auth: string }
   dispositivo?: string
 }
+
+export type GoogleCalendarEstado = {
+  estado: 'no-configurado' | 'desconectado' | 'conectado' | 'error'
+  motivo?: 'autorizacion-revocada' | 'credenciales-no-disponibles'
+  email?: string
+  conectado_en?: string
+  calendario_nombre?: string
+}
+
+export type GoogleCalendarAutorizacion = {
+  client_id: string
+  ambitos: string[]
+  state: string
+}

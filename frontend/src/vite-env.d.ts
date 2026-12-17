@@ -27,10 +27,37 @@ interface GoogleAccountsId {
   ) => void
 }
 
+interface CodeResponse {
+  code?: string
+  state?: string
+  scope?: string
+  error?: string
+  error_description?: string
+}
+
+interface CodeClient {
+  requestCode: () => void
+}
+
+interface GoogleAccountsOauth2 {
+  initCodeClient: (config: {
+    client_id: string
+    scope: string
+    ux_mode?: 'popup' | 'redirect'
+    state?: string
+    include_granted_scopes?: boolean
+    select_account?: boolean
+    prompt?: string
+    callback: (response: CodeResponse) => void
+    error_callback?: (error: { type: string }) => void
+  }) => CodeClient
+}
+
 interface Window {
   google?: {
     accounts: {
       id: GoogleAccountsId
+      oauth2: GoogleAccountsOauth2
     }
   }
 }
