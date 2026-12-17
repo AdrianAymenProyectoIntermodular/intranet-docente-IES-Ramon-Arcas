@@ -140,7 +140,8 @@ async def disponibles(
     excluir_guardia_id: ObjectId | None = None,
 ) -> list[str]:
     """
-    Docentes activos con bloque de guardia en el hueco, no ausentes y no ocupados (asignados o
+    Docentes activos con bloque de guardia ordinaria en el hueco (la guardia de convivencia
+    no entra en el reparto), no ausentes y no ocupados (asignados o
     cubriendo) en otra guardia de la misma fecha y franja. `excluir_guardia_id` permite
     reasignar una guardia sin que su propio ocupante cuente como ocupado.
     """
@@ -150,7 +151,7 @@ async def disponibles(
         async for u in db["usuarios"].find(
             {
                 "estado": UsuarioEstado.activo.value,
-                f"horario.{dia}": {"$elemMatch": {"tipo": "guardia", "franja": franja}},
+                f"horario.{dia}": {"$elemMatch": {"tipo": "guardia", "franja": franja, "destino": {"$ne": "convivencia"}}},
             },
             {"_id": 1},
         )

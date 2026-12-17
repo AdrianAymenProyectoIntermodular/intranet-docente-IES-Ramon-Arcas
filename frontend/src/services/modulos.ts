@@ -197,6 +197,10 @@ export function listFranjas(): Promise<Franja[]> {
   return apiFetch<Franja[]>('/api/v1/franjas')
 }
 
+export function putFranjas(franjas: Franja[]): Promise<Franja[]> {
+  return apiFetch<Franja[]>('/api/v1/franjas', { method: 'PUT', body: JSON.stringify({ franjas }) })
+}
+
 export function listGuardias(fecha: string, franja?: string): Promise<Guardia[]> {
   return apiFetch<Guardia[]>(`/api/v1/guardias${query({ fecha, franja })}`)
 }

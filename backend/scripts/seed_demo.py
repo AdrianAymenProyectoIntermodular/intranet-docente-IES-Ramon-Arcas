@@ -92,14 +92,20 @@ EMPRESAS: list[tuple[str, str, str, float, float, list[str], bool]] = [
     ("Datos Alhama", "Calle Larga, 3", "Alhama de Murcia", 37.8510, -1.4248, ["ASIR"], False),
 ]
 
-FRANJAS = [
-    ("08:15", "09:10"),
-    ("09:10", "10:05"),
-    ("10:05", "11:00"),
-    ("11:30", "12:25"),
-    ("12:25", "13:20"),
-    ("13:20", "14:15"),
+# (id, inicio, fin, tipo). Recreos reales del centro: 10:05-10:30 y 12:20-12:40.
+FRANJAS: list[tuple[str, str, str, str]] = [
+    ("1", "08:15", "09:10", "lectiva"),
+    ("2", "09:10", "10:05", "lectiva"),
+    ("R1", "10:05", "10:30", "recreo"),
+    ("3", "10:30", "11:25", "lectiva"),
+    ("4", "11:25", "12:20", "lectiva"),
+    ("R2", "12:20", "12:40", "recreo"),
+    ("5", "12:40", "13:35", "lectiva"),
+    ("6", "13:35", "14:30", "lectiva"),
 ]
+LECTIVAS = [f for f in FRANJAS if f[3] == "lectiva"]
+RECREOS = [f for f in FRANJAS if f[3] == "recreo"]
+ZONAS_RECREO = ["Planta baja", "Primera planta"]
 DIAS = ["lunes", "martes", "miercoles", "jueves", "viernes"]
 AULAS = ["A1", "A2", "B1", "B2", "Lab. Informática", "Aula Plumier"]
 
@@ -119,8 +125,7 @@ def horario_para(departamento: str) -> dict[str, list[dict[str, Any]]]:
     reducciones = 0
     for dia in DIAS:
         bloques: list[dict[str, Any]] = []
-        for n, (inicio, fin) in enumerate(FRANJAS, start=1):
-            franja = str(n)  # ids "1"…"6" en orden, como las franjas sembradas
+        for franja, inicio, fin, _tipo in LECTIVAS:
             r = rng.random()
             if r < 0.62:
                 bloques.append(
@@ -136,7 +141,9 @@ def horario_para(departamento: str) -> dict[str, list[dict[str, Any]]]:
                 )
             elif r < 0.74 and guardias < 3:
                 guardias += 1
-                bloques.append({"inicio": inicio, "fin": fin, "franja": franja, "tipo": "guardia"})
+                bloques.append(
+                    {"inicio": inicio, "fin": fin, "franja": franja, "tipo": "guardia", "destino": "ordinaria"}
+                )
             elif r < 0.80 and reducciones < 2:
                 reducciones += 1
                 bloques.append(
@@ -144,6 +151,52 @@ def horario_para(departamento: str) -> dict[str, list[dict[str, Any]]]:
                 )
         dias[dia] = bloques
     return dias
+
+
+def asignar_guardias_especiales(horarios: list[dict[str, list[dict[str, Any]]]]) -> None:
+    """
+    Reparte sobre los horarios sembrados (modifica in situ):
+    - guardias de recreo (aula = zona del patio) rotando entre docentes;
+    - exactamente una guardia de convivencia por (día, franja lectiva), preferentemente en un
+      hueco que el docente ya tenía como guardia o libre; si no hay ninguno, sustituye una clase.
+    """
+    if not horarios:
+        return
+    for i, horario in enumerate(horarios):
+        for d, dia in enumerate(DIAS):
+            for r, (franja, inicio, fin, _tipo) in enumerate(RECREOS):
+                if (i + d + r) % 4 == 0:
+                    horario[dia].append(
+                        {
+                            "inicio": inicio,
+                            "fin": fin,
+                            "franja": franja,
+                            "tipo": "guardia",
+                            "destino": "ordinaria",
+                            "aula": ZONAS_RECREO[(i + d) % len(ZONAS_RECREO)],
+                        }
+                    )
+    k = 0
+    for dia in DIAS:
+        for franja, inicio, fin, _tipo in LECTIVAS:
+            n = len(horarios)
+            orden = [(k + j) % n for j in range(n)]
+            k += 1
+
+            def bloque_de(idx: int, dia: str = dia, franja: str = franja) -> dict[str, Any] | None:
+                return next((b for b in horarios[idx][dia] if b["franja"] == franja), None)
+
+            elegido = next(
+                (idx for idx in orden if (b := bloque_de(idx)) is None or b["tipo"] == "guardia"),
+                orden[0],
+            )
+            horarios[elegido][dia] = [b for b in horarios[elegido][dia] if b["franja"] != franja]
+            horarios[elegido][dia].append(
+                {"inicio": inicio, "fin": fin, "franja": franja, "tipo": "guardia", "destino": "convivencia"}
+            )
+    for horario in horarios:
+        for dia in DIAS:
+            horario[dia].sort(key=lambda b: b["inicio"])
 
 
 async def limpiar(db: AsyncIOMotorDatabase) -> None:
@@ -168,8 +221,8 @@ async def sembrar_franjas(db: AsyncIOMotorDatabase) -> None:
         {
             "$set": {
                 "franjas": [
-                    {"id": str(n), "inicio": inicio, "fin": fin}
-                    for n, (inicio, fin) in enumerate(FRANJAS, start=1)
+                    {"id": fid, "inicio": inicio, "fin": fin, "tipo": tipo}
+                    for fid, inicio, fin, tipo in FRANJAS
                 ],
                 "actualizado_en": now(),
                 "actualizado_por_id": None,
@@ -181,7 +234,9 @@ async def sembrar_franjas(db: AsyncIOMotorDatabase) -> None:
 
 async def sembrar_usuarios(db: AsyncIOMotorDatabase) -> list[dict[str, Any]]:
     docs: list[dict[str, Any]] = []
-    for nombre, email, dep, roles in DOCENTES:
+    horarios = [horario_para(dep) for _nombre, _email, dep, _roles in DOCENTES]
+    asignar_guardias_especiales(horarios)
+    for (nombre, email, dep, roles), horario in zip(DOCENTES, horarios, strict=True):
         docs.append(
             {
                 **SEED,
@@ -193,7 +248,8 @@ async def sembrar_usuarios(db: AsyncIOMotorDatabase) -> list[dict[str, Any]]:
                 "estado": "activo",
                 "origen_alta": "manual",
                 "google_sub": None,
-                "horario": horario_para(dep),
+                "horario": horario,
+                "horario_version": 0,
                 "created_at": now(),
                 "updated_at": now(),
             }

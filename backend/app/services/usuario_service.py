@@ -243,8 +243,19 @@ async def get_horario(db: AsyncIOMotorDatabase, user_id: str) -> Horario:
     doc = await db[COLLECTION].find_one({"_id": _oid(user_id)})
     if doc is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Usuario no encontrado")
-    dias = doc.get("horario") or {}
-    return Horario(usuario_id=str(doc["_id"]), dias=dias)
+    # La cascada de franjas puede alterar el orden relativo de los bloques: se ordena al leer.
+    dias = {
+        dia: [_con_destino(b) for b in sorted(bloques, key=lambda b: b.get("inicio", ""))]
+        for dia, bloques in (doc.get("horario") or {}).items()
+    }
+    return Horario(usuario_id=str(doc["_id"]), version=int(doc.get("horario_version") or 0), dias=dias)
+
+
+def _con_destino(bloque: dict[str, Any]) -> dict[str, Any]:
+    """Guardias antiguas sin `destino` se leen como ordinarias; el resto no lleva destino."""
+    if bloque.get("tipo") == "guardia" and not bloque.get("destino"):
+        return {**bloque, "destino": "ordinaria"}
+    return bloque
 
 
 async def put_horario(
@@ -261,6 +272,9 @@ async def put_horario(
             status_code=status.HTTP_409_CONFLICT,
             detail="Configura primero las franjas del centro",
         )
+    # Una versión obsoleta se rechaza antes de validar los datos (el cliente debe recargar).
+    if payload.version != antes.version:
+        raise _conflicto_version()
 
     dias: dict[str, list[dict[str, Any]]] = {}
     for dia in DIAS_SEMANA:
@@ -279,14 +293,57 @@ async def put_horario(
                     detail=f"La franja '{b.franja}' está repetida el {dia}",
                 )
             usadas.add(b.franja)
+            if franja.tipo == "recreo" and (b.tipo != "guardia" or b.destino == "convivencia"):
+                raise HTTPException(
+                    status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                    detail=f"La franja '{franja.id}' es un recreo: solo admite guardias ordinarias",
+                )
             bloque = {"inicio": franja.inicio, "fin": franja.fin, "franja": franja.id, "tipo": b.tipo}
+            if b.tipo == "guardia":
+                bloque["destino"] = b.destino or "ordinaria"
             bloque.update({k: v for k, v in (("asignatura", b.asignatura), ("grupo", b.grupo), ("aula", b.aula)) if v})
             bloques.append(bloque)
         dias[dia] = sorted(bloques, key=lambda x: x["inicio"])
 
+    # Unicidad: un solo docente por (día, franja) con guardia de convivencia (D-2).
+    for dia, bloques in dias.items():
+        for b in bloques:
+            if b.get("destino") != "convivencia":
+                continue
+            otro = await db[COLLECTION].find_one(
+                {
+                    "_id": {"$ne": _oid(user_id)},
+                    f"horario.{dia}": {
+                        "$elemMatch": {"franja": b["franja"], "tipo": "guardia", "destino": "convivencia"}
+                    },
+                },
+                {"name": 1},
+            )
+            if otro is not None:
+                raise HTTPException(
+                    status_code=status.HTTP_409_CONFLICT,
+                    detail=(
+                        f"La guardia del aula de convivencia del {dia} en la franja {b['franja']} "
+                        f"ya la tiene {otro.get('name', 'otra persona')}"
+                    ),
+                )
+
+    # Escritura condicional por versión; ausente equivale a 0.
+    filtro_version: dict[str, Any] = (
+        {"$in": [0, None]} if payload.version == 0 else payload.version
+    )
     result = await db[COLLECTION].update_one(
-        {"_id": _oid(user_id)}, {"$set": {"horario": dias, "updated_at": utcnow()}}
+        {"_id": _oid(user_id), "horario_version": filtro_version},
+        {"$set": {"horario": dias, "updated_at": utcnow()}, "$inc": {"horario_version": 1}},
     )
     if result.matched_count == 0:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Usuario no encontrado")
+        # El usuario existía al leer: si ya no casa, otra persona cambió el horario entre medias.
+        raise _conflicto_version()
     return antes, await get_horario(db, user_id)
+
+
+def _conflicto_version() -> HTTPException:
+    return HTTPException(
+        status_code=status.HTTP_409_CONFLICT,
+        detail="Otra persona ha cambiado este horario; recarga",
+    )

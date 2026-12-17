@@ -38,6 +38,8 @@ class BloqueHorario(BaseModel):
     aula: str | None = None
     # Id de la franja del centro (GET /franjas); None en bloques antiguos sin referencia.
     franja: str | None = None
+    # Solo en bloques de guardia: "ordinaria" (por defecto) o "convivencia"; None en el resto.
+    destino: Literal["ordinaria", "convivencia"] | None = None
 
 
 class BloqueHorarioIn(BaseModel):
@@ -50,6 +52,7 @@ class BloqueHorarioIn(BaseModel):
     asignatura: str | None = Field(default=None, max_length=60)
     grupo: str | None = Field(default=None, max_length=60)
     aula: str | None = Field(default=None, max_length=60)
+    destino: Literal["ordinaria", "convivencia"] | None = None
 
     @field_validator("asignatura", "grupo", "aula", mode="before")
     @classmethod
@@ -64,6 +67,8 @@ class BloqueHorarioIn(BaseModel):
     def _clase_completa(self) -> "BloqueHorarioIn":
         if self.tipo == "clase" and not (self.asignatura and self.grupo):
             raise ValueError("Una clase exige asignatura y grupo")
+        if self.destino is not None and self.tipo != "guardia":
+            raise ValueError("destino solo se admite en bloques de guardia")
         return self
 
 
@@ -132,6 +137,8 @@ class PaginatedUsuarios(BaseModel):
 
 class Horario(BaseModel):
     usuario_id: str
+    # Contador de control de concurrencia optimista (HorarioPut.version debe coincidir).
+    version: int = 0
     dias: dict[str, list[BloqueHorario]] = Field(default_factory=dict)
 
 
@@ -139,6 +146,9 @@ DIAS_SEMANA = ("lunes", "martes", "miercoles", "jueves", "viernes")
 
 
 class HorarioPut(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    version: int = Field(ge=0, description="Versión del horario cargada (Horario.version)")
     dias: dict[str, list[BloqueHorarioIn]]
 
     @field_validator("dias")

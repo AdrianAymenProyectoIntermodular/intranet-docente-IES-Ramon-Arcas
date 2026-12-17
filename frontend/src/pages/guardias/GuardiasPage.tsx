@@ -46,10 +46,9 @@ export function GuardiasPage() {
     isoActual.current = iso
   })
 
-  const grupos = useMemo(
-    () => agruparPorFranja(guardias.data ?? [], franjas.data ?? []),
-    [guardias.data, franjas.data],
-  )
+  // Los recreos no generan guardias de ausencia: no se muestran en el cuadrante.
+  const lectivas = useMemo(() => (franjas.data ?? []).filter((f) => f.tipo !== 'recreo'), [franjas.data])
+  const grupos = useMemo(() => agruparPorFranja(guardias.data ?? [], lectivas), [guardias.data, lectivas])
 
   const cambiarFecha = (valor: string) => {
     const [y, m, d] = valor.split('-').map(Number)
@@ -179,7 +178,7 @@ export function GuardiasPage() {
         ) : error ? (
           <ErrorState message={error} onRetry={recargar} />
         ) : grupos.length === 0 ? (
-          (franjas.data ?? []).length === 0 ? (
+          lectivas.length === 0 ? (
             <EmptyState icon={CalendarX} title="El centro aún no tiene franjas configuradas">
               Cuando jefatura configure las franjas horarias, aquí aparecerá el cuadrante.
             </EmptyState>

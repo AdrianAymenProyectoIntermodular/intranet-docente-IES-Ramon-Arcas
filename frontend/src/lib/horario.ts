@@ -1,4 +1,4 @@
-import type { BloqueHorario, Horario } from '../services/types'
+import type { BloqueHorario, Franja, Horario } from '../services/types'
 import { minutos } from './format'
 import { DIAS_SEMANA } from './labels'
 
@@ -52,7 +52,35 @@ export function resumenSemana(horario: Horario | null) {
 }
 
 export function describirBloque(b: BloqueHorario): string {
-  if (b.tipo === 'guardia') return 'Guardia'
+  if (b.tipo === 'recreo') return 'Recreo'
+  if (b.tipo === 'guardia') return b.destino === 'convivencia' ? 'Guardia · Aula de convivencia' : 'Guardia'
   if (b.tipo === 'reduccion') return b.asignatura ? `Reducción: ${b.asignatura}` : 'Reducción horaria'
   return b.asignatura ?? 'Clase'
+}
+
+/** Franjas de recreo (las que no son `recreo` son lectivas, también las guardadas sin tipo). */
+export function esFranjaRecreo(f: Franja | undefined): boolean {
+  return f?.tipo === 'recreo'
+}
+
+/**
+ * Añade a los bloques del día los recreos del centro que quedan dentro de la jornada y no
+ * tienen ya un bloque propio (p. ej. una guardia de recreo), como bloques de tipo `recreo`.
+ */
+export function conRecreos(bloques: BloqueHorario[], franjas: readonly Franja[]): BloqueHorario[] {
+  if (bloques.length === 0) return bloques
+  const ini = Math.min(...bloques.map((b) => minutos(b.inicio)))
+  const fin = Math.max(...bloques.map((b) => minutos(b.fin)))
+  const conBloque = new Set(bloques.map((b) => b.franja).filter(Boolean))
+  const extra: BloqueHorario[] = franjas
+    .filter(
+      (f) =>
+        esFranjaRecreo(f) &&
+        !conBloque.has(f.id) &&
+        minutos(f.inicio) >= ini &&
+        minutos(f.fin) <= fin &&
+        !bloques.some((b) => minutos(b.inicio) < minutos(f.fin) && minutos(b.fin) > minutos(f.inicio)),
+    )
+    .map((f) => ({ inicio: f.inicio, fin: f.fin, tipo: 'recreo', franja: f.id }))
+  return [...bloques, ...extra].sort((a, b) => minutos(a.inicio) - minutos(b.inicio))
 }

@@ -8,7 +8,7 @@ Fuente de verdad del **estado de cada tarea** de este repositorio. Origen: plan 
 - **Esfuerzo:** horas ideales de una persona, incluidos tests y docs.
 - **Cómo actualizar:** cambiar el estado en la tabla, añadir una línea en «Registro de sesiones» con las pruebas ejecutadas y su resultado. Si el código contradice este documento, manda el código.
 
-**Última actualización:** 16-12-2026 · rama `Adrian-pwa-guardias` (I3-09 completada; I3-08 e I3-02 etapa 1 ya en `main` tras PR #11) · próxima entrega comunicada: **22-12-2026** (contenido a confirmar).
+**Última actualización:** 17-12-2026 · rama `Adrian-fase3-horarios-convivencia` (sin commit todavía) · plan [2026-12-17-fase3-horarios-convivencia](plans/2026-12-17-fase3-horarios-convivencia.md): T1–T8 implementadas y revisadas; **pendiente: T9 (KPI 8), T10 (comprobación manual en navegador, revisión de seguridad final y cierre), commit + push + fusión con `main`, resumen para el profesor**. Próxima entrega: **22-12-2026**.
 
 ## Fases
 
@@ -34,8 +34,8 @@ Fuente de verdad del **estado de cada tarea** de este repositorio. Origen: plan 
 
 | ID | Tarea | Resp. | Estado | Depende de | h | Spec |
 |---|---|---|---|---|---|---|
-| I3-01 | Modelo de datos + contrato OpenAPI de la Fase 3 | Ambos (Adrián: horario/franjas/guardias/convivencia · Aymen: ausencias/comisiones/PDF/firma) | EN CURSO | — | 3+3 | horario, franjas y guardias publicados en OpenAPI (F3-01, F3-02); faltan convivencia (Adrián) y ausencias/comisiones/PDF/firma (Aymen) |
-| I3-02 | Horario real editable + franjas del centro + quitar horario ficticio | Adrián | EN CURSO | I3-01 | 10 | [F3-01](specs/F3-01-horario-franjas.md): etapa 1 (backend) verificada; falta etapa 2 (editor en la PWA) |
+| I3-01 | Modelo de datos + contrato OpenAPI de la Fase 3 | Ambos (Adrián: horario/franjas/guardias/convivencia · Aymen: ausencias/comisiones/PDF/firma) | EN CURSO | — | 3+3 | horario, franjas y guardias publicados en OpenAPI (F3-01, F3-02); convivencia especificada en [F3-04](specs/F3-04-convivencia.md) §5 (plan T4); faltan ausencias/comisiones/PDF/firma (Aymen) |
+| I3-02 | Horario real editable + franjas del centro + quitar horario ficticio | Adrián | EN CURSO | I3-01 | 10 | [F3-01](specs/F3-01-horario-franjas.md): etapa 1 verificada; etapa 2 especificada en §11 (17-12-2026) · plan T1–T3 |
 | I3-03 | Ausencias backend (máquina de estados, tipos, `GET /ausencias`) | Aymen | PENDIENTE | I3-01; debe respetar el contrato de ausencias de [F3-02 §Contrato con ausencias](specs/F3-02-guardias.md) | 14 | — |
 | I3-04 | Justificante (solo tras la guardia) | Aymen | PENDIENTE | I3-03 | 4 | — |
 | I3-05 | Servicio PDF reutilizable | Aymen | PENDIENTE | I3-03 | 8 | — |
@@ -43,11 +43,12 @@ Fuente de verdad del **estado de cada tarea** de este repositorio. Origen: plan 
 | I3-07 | PWA Ausencias + `SignaturePad` | Aymen | PENDIENTE | I3-03…06 | 14 | — |
 | I3-08 | Algoritmo de guardias por rondas + endpoints + tests | Adrián | COMPLETADA | I3-02 (etapa 1, hecha); la prueba con ausencias reales de I3-03 se hace en I3-16 | 18 | [F3-02](specs/F3-02-guardias.md) |
 | I3-09 | PWA Guardias + «Tu día» | Adrián | COMPLETADA | I3-08 ✔ · tests automáticos de front pendientes de M-4 (Aymen) | 12 | [F3-03](specs/F3-03-pwa-guardias.md) · plan: [2026-12-16-I3-09-pwa-guardias](plans/2026-12-16-I3-09-pwa-guardias.md) |
-| I3-10 | Aula de convivencia backend (vista solo en su hora, auditada) | Adrián | PENDIENTE | I3-08 ✔ | 12 | — |
-| I3-11 | PWA convivencia | Adrián | PENDIENTE | I3-10 | 8 | — |
+| I3-10 | Aula de convivencia backend (vista solo en su hora, auditada) | Adrián | EN CURSO | I3-02 etapa 2 (`destino` en el horario, D-1) · contrato I3-01 | 12 | [F3-04](specs/F3-04-convivencia.md) · plan T5–T6 |
+| I3-11 | PWA convivencia | Adrián | EN CURSO | I3-10 | 8 | [F3-04](specs/F3-04-convivencia.md) §7 · plan T7–T8 |
 | I3-12 | Comisiones de servicio backend | Aymen | PENDIENTE | I3-05, I3-06 | 8 | — |
 | I3-13 | PWA comisiones | Aymen | PENDIENTE | I3-07, I3-12 | 6 | — |
-| I3-14 | KPIs 4, 8 y 9 + panel Dirección | Adrián | PENDIENTE | I3-03, I3-10, I3-12 | 8 | — |
+| I3-14a | KPI 8 (uso del aula de convivencia) en el panel de Dirección | Adrián | PENDIENTE | I3-10 | 4 | [F3-04](specs/F3-04-convivencia.md) RF-11 · plan T9 |
+| I3-14b | KPIs 4 y 9 en el panel de Dirección | Adrián | BLOQUEADA | I3-03 e I3-12 (Aymen); cálculo PENDIENTE DE DECISIÓN ([F3-04 §11](specs/F3-04-convivencia.md)) | 4 | — |
 | I3-16 | Integración E2E Fase 3 + tag `Entrega3` | Ambos | PENDIENTE | todas F3 | 3+3 | — |
 | I3-17 | Revisión cruzada de PRs | Ambos | PENDIENTE | — | 4+4 | — |
 
@@ -83,6 +84,15 @@ Fuente de verdad del **estado de cada tarea** de este repositorio. Origen: plan 
 | M-4 | Vitest + Testing Library en la PWA y en la CI | Aymen | PENDIENTE | 8 |
 | M-5 | Auditoría axe-core de las pantallas principales | Aymen | PENDIENTE | 3 |
 
+### Pendientes de decisión surgidos en la Fase 3
+
+| ID | Tema | Origen | Estado |
+|---|---|---|---|
+| PD-1 | Asignar personal auxiliar (p. ej. secretaría) a guardias ordinarias cuando no hay docentes disponibles | D-6 (entrevista 17-12-2026) | PENDIENTE DE DECISIÓN (fuera de la Fase 3) |
+| PD-2 | Ausencia de un docente con guardia de recreo | D-22 | PENDIENTE DE DECISIÓN |
+| PD-3 | Plazo de conservación de derivaciones, asistencias y auditoría (RGPD) | D-19 | PENDIENTE DE DECISIÓN |
+| PD-4 | Cálculo de los KPIs 4 y 9 | D-31, [F3-04 §11](specs/F3-04-convivencia.md) | PENDIENTE DE DECISIÓN con Aymen |
+
 ## Criterios de aceptación por tarea
 
 Las tareas con spec tienen sus criterios completos en ella. Para las demás:
@@ -96,7 +106,7 @@ Las tareas con spec tienen sus criterios completos en ella. Para las demás:
 - **I3-09:** cuadrante por fecha y franja; jefatura asigna, cambia quién cubre y marca cubierta; «Tu día» muestra mis guardias.
 - **I3-10/I3-11:** el docente con guardia de destino convivencia ve a los alumnos derivados solo durante su franja (`Europe/Madrid`); cada consulta queda auditada.
 - **I3-12:** reutiliza estados, PDF y firma de ausencias; pytest.
-- **I3-14:** KPIs 4, 8 y 9 en `/dashboard` solo para directiva/admin.
+- **I3-14a/I3-14b:** KPI 8 (F3-04 RF-11) y KPIs 4 y 9 en `/dashboard` solo para directiva/admin.
 - **I4-01…I4-08:** ver plan §4.2.
 
 ## Registro de sesiones
@@ -106,3 +116,5 @@ Las tareas con spec tienen sus criterios completos en ella. Para las demás:
 | 16-12-2026 | Adrián + IA | Análisis integral y plan aprobado; creado este seguimiento; specs F3-01 y F3-02 | — | — |
 | 16-12-2026 | Adrián + IA (Sonnet implementa, Opus revisa) | **I3-08 completada:** `guardia_algoritmo.elegir_docentes` (pura), `guardia_service`, `ausencias_consulta.ausentes_en` (adaptador del contrato con Aymen), `GET/POST/PATCH /guardias`, auditoría, `tzdata`. **I3-02 etapa 1:** franjas del centro (`GET/PUT /franjas`), `PUT /usuarios/{id}/horario`, sin horario ficticio (`DEFAULT_HORARIO_DIAS` eliminado), seed con franjas. OpenAPI, `api-contract.md`, `architecture.md`, README y tipo `BloqueHorario.franja` en el front | `backend: .venv/Scripts/python -m pytest -q` · subconjunto `test_guardias*` + `test_horario_franjas` · `yaml.safe_load(openapi.yaml)` · `frontend: npm run lint` · `npm run build` · seed sobre BD `_test` | 133 passed · 57 passed · OK · 0 errores (2 avisos previos) · OK · OK |
 | 16-12-2026 | Adrián + IA (subagentes Sonnet por tarea; revisiones Sonnet y Opus) | **I3-09 completada:** `GET /guardias/{id}/disponibles` con contadores; tipos, servicios y `lib/guardias.ts`; página `/guardias` (cuadrante por franja, días lectivos, mis guardias destacadas); acciones de jefatura (asignar, cambiar quién cubre, marcar cubierta); «Tus guardias de hoy» en Inicio; etiquetas de auditoría. Comprobación manual operativa en escritorio y móvil; tests automáticos de front pendientes de M-4 (Aymen) | `pytest -q` · `yaml.safe_load(openapi.yaml)` · `npm run lint` · `npm run build` · comprobación manual Tarea 7 | 139 passed · OK · 0 errores (3 avisos previos en archivos no tocados) · OK · OK |
+| 17-12-2026 | Adrián + IA (Opus) | Auditoría de solo lectura del repositorio y entrevista de requisitos (decisiones D-1…D-31). Ampliada [F3-01 §11](specs/F3-01-horario-franjas.md) (etapa 2) y creada [F3-04](specs/F3-04-convivencia.md) (convivencia + KPI 8). Plan [2026-12-17](plans/2026-12-17-fase3-horarios-convivencia.md) con tareas T1–T10. I3-14 dividida en I3-14a/I3-14b. Sin cambios de código | — (solo documentación) | Pendiente de aprobación |
+| 17-12-2026 | Adrián + IA (Opus orquesta y revisa; subagentes Sonnet implementan; revisión de seguridad de T6 con Opus) | Ejecución del plan T1–T8: franjas con `tipo` y cascada idempotente; horario con `destino`, recreos, unicidad de convivencia, control de versión y permisos de jefatura (sin exponer DNI/teléfono); página Administración → Horarios; contrato OpenAPI de convivencia; backend de derivaciones (solapes serializados, edición con `rev`, deshacer seguro); acceso al aula con reloj inyectable en `Europe/Madrid`, sustituciones, asistencia, cuadrante y mis-franjas; PWA de convivencia (jefatura y aula del docente). Cada tarea con revisión independiente y rondas de corrección. Detalle y decisiones: ledger local `.superpowers/sdd/…/progress.md` y specs F3-01 §11 y F3-04 | `docker compose exec -T backend python -m pytest -q` · YAML OpenAPI · `npm run lint` · `npm run build` | 238 passed (línea base 139) · OK · 0 errores (4 avisos, 1 nuevo falso positivo en AulaPanel) · OK · comprobación manual en navegador PENDIENTE (T10) |

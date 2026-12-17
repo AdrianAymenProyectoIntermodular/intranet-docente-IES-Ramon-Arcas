@@ -1,13 +1,27 @@
 import { useEffect, useState } from 'react'
+import { Link } from 'react-router'
+import { useApi } from '../hooks/useApi'
 import { horaLocal, minutos } from '../lib/format'
-import { describirBloque } from '../lib/horario'
-import type { BloqueHorario } from '../services/types'
+import { conRecreos, describirBloque } from '../lib/horario'
+import { listFranjas } from '../services/modulos'
+import type { BloqueHorario, Franja } from '../services/types'
 
 /**
  * "Tu día": franja horizontal con los bloques reales del horario y un marcador de "ahora".
  * En móvil se convierte en una lista vertical (ver CSS .dia-*).
  */
-export function DiaTimeline({ bloques, esHoy }: { bloques: BloqueHorario[]; esHoy: boolean }) {
+export function DiaTimeline({
+  bloques: bloquesDia,
+  esHoy,
+  franjas,
+}: {
+  bloques: BloqueHorario[]
+  esHoy: boolean
+  /** Franjas del centro para mostrar los recreos; si no se pasan, se cargan aquí. */
+  franjas?: Franja[]
+}) {
+  const cargadas = useApi(() => (franjas ? Promise.resolve([]) : listFranjas()), [franjas === undefined])
+  const bloques = conRecreos(bloquesDia, franjas ?? cargadas.data ?? [])
   const [ahora, setAhora] = useState(() => new Date())
 
   useEffect(() => {
@@ -63,7 +77,13 @@ export function DiaTimeline({ bloques, esHoy }: { bloques: BloqueHorario[]; esHo
               <span className="dia-time num">
                 {b.inicio}–{b.fin}
               </span>
-              <span className="dia-title">{describirBloque(b)}</span>
+              <span className="dia-title">
+                {b.tipo === 'guardia' && b.destino === 'convivencia' ? (
+                  <Link to="/convivencia">{describirBloque(b)}</Link>
+                ) : (
+                  describirBloque(b)
+                )}
+              </span>
               {(b.grupo || b.aula) && (
                 <span className="dia-meta">{[b.grupo, b.aula].filter(Boolean).join(', ')}</span>
               )}

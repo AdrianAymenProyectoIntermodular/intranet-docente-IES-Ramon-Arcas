@@ -57,11 +57,32 @@ export type BloqueHorario = {
   grupo?: string | null
   aula?: string | null
   franja?: string | null
+  /** Solo en guardias: `convivencia` = guardia del aula de convivencia (por defecto `ordinaria`). */
+  destino?: DestinoGuardia | null
 }
+
+export type DestinoGuardia = 'ordinaria' | 'convivencia'
 
 export type Horario = {
   usuario_id: string
+  /** Versión para el control de concurrencia optimista del PUT. */
+  version: number
   dias: Record<string, BloqueHorario[]>
+}
+
+/** Bloque de entrada del PUT: el servidor fija inicio/fin desde la franja. */
+export type BloqueHorarioIn = {
+  franja: string
+  tipo: BloqueTipo
+  asignatura?: string
+  grupo?: string
+  aula?: string
+  destino?: DestinoGuardia
+}
+
+export type HorarioPutPayload = {
+  version: number
+  dias: Record<string, BloqueHorarioIn[]>
 }
 
 export type Anuncio = {
@@ -303,7 +324,8 @@ export type FemEmpresa = FemEmpresaPayload & {
 }
 
 /* Guardias y franjas */
-export type Franja = { id: string; inicio: string; fin: string }
+export type FranjaTipo = 'lectiva' | 'recreo'
+export type Franja = { id: string; inicio: string; fin: string; tipo?: FranjaTipo }
 export type GuardiaEstado = 'pendiente' | 'asignada' | 'cubierta'
 export type Guardia = {
   id: string
@@ -322,3 +344,82 @@ export type Guardia = {
 }
 export type GuardiaPatchPayload = { cubre_id?: string; estado?: 'cubierta' }
 export type DocenteDisponible = { id: string; name: string; realizadas: number }
+
+/* Aula de convivencia (F3-04) */
+export type DerivacionVigencia = 'hoy' | 'proximas' | 'historico'
+export type DerivacionEstado = 'activa' | 'anulada'
+export type ViaConvivencia = 'titular' | 'sustituto'
+
+export type Derivacion = {
+  id: string
+  alumno_id: string
+  alumno_nombre: string
+  grupo: string
+  fecha_inicio: string
+  fecha_fin: string
+  /** Ids de franja lectiva; vacía = día completo. */
+  franjas: string[]
+  motivo: string
+  trabajo: string
+  estado: DerivacionEstado
+  finalizada: boolean
+  motivo_anulacion?: string | null
+  creado_por_id: string
+  creado_por_nombre?: string | null
+  creado_en: string
+  actualizado_en: string
+}
+
+export type DerivacionAsistencia = {
+  fecha: string
+  franja: string
+  asistio: boolean
+  marcado_por_nombre?: string | null
+}
+
+export type DerivacionDetalle = Derivacion & { asistencias: DerivacionAsistencia[] }
+
+export type DerivacionCreatePayload = {
+  alumno_id: string
+  fecha_inicio: string
+  fecha_fin: string
+  franjas: string[]
+  motivo: string
+  trabajo: string
+}
+
+export type DerivacionPatchPayload = Partial<Omit<DerivacionCreatePayload, 'alumno_id'>>
+
+export type Sustitucion = {
+  fecha: string
+  franja: string
+  usuario_id: string
+  usuario_nombre?: string | null
+  creado_por_id: string
+}
+
+export type AlumnoAula = {
+  derivacion_id: string
+  alumno_nombre: string
+  grupo: string
+  trabajo: string
+  asistio: boolean | null
+}
+
+export type AulaActual = {
+  fecha: string
+  franja: Franja
+  via: ViaConvivencia
+  alumnos: AlumnoAula[]
+}
+
+export type FranjaConvivencia = {
+  franja: Franja
+  responsable_id?: string | null
+  responsable_nombre?: string | null
+  via?: ViaConvivencia | null
+  titular_ausente: boolean
+  alumnos: AlumnoAula[]
+}
+
+export type MiFranjaConvivencia = { franja: Franja; via: ViaConvivencia }
