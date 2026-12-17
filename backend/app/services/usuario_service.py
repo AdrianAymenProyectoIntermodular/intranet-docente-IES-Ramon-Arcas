@@ -1,5 +1,6 @@
 """Servicio de usuarios (persistencia Mongo + reglas simples)."""
 
+import logging
 from typing import Any
 
 from bson import ObjectId
@@ -8,6 +9,7 @@ from motor.motor_asyncio import AsyncIOMotorDatabase
 from pymongo import ReturnDocument
 from pymongo.errors import DuplicateKeyError
 
+from app.models.google_calendar import GoogleCalendarExportacion
 from app.services import franja_service
 from app.models.usuario import (
     DIAS_SEMANA,
@@ -28,6 +30,8 @@ from app.models.usuario import (
 )
 
 COLLECTION = "usuarios"
+
+logger = logging.getLogger(__name__)
 
 
 async def ensure_indexes(db: AsyncIOMotorDatabase) -> None:
@@ -180,7 +184,19 @@ async def patch_usuario(db: AsyncIOMotorDatabase, user_id: str, payload: Usuario
     )
     if result is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Usuario no encontrado")
+    if updates.get("estado") == UsuarioEstado.inactivo.value:
+        await _desconectar_calendar(db, user_id)
     return doc_to_usuario(result)
+
+
+async def _desconectar_calendar(db: AsyncIOMotorDatabase, user_id: str) -> None:
+    """RF-5: al desactivar a un usuario se corta su Google Calendar (mejor esfuerzo)."""
+    from app.services import google_calendar_service  # import local: evita ciclos
+
+    try:
+        await google_calendar_service.desconectar(db, user_id, origen="admin")
+    except Exception:
+        logger.warning("No se pudo desconectar Google Calendar de %s al desactivarlo", user_id, exc_info=True)
 
 
 async def patch_me(
@@ -222,12 +238,17 @@ async def export_me_datos(db: AsyncIOMotorDatabase, user: UsuarioPublic) -> Usua
         }
         async for doc in db["ausencias"].find({"usuario_id": user.id})
     ]
+    conexion = await db["google_conexiones"].find_one({"usuario_id": user.id}, {"conectado_en": 1})
     return UsuarioDatosPersonales(
         usuario=user,
         exportado_en=utcnow(),
         ausencias=ausencias,
         tickets=tickets,
         suscripciones_push=[],
+        google_calendar=GoogleCalendarExportacion(
+            conectado=conexion is not None,
+            conectado_en=(conexion or {}).get("conectado_en"),
+        ),
     )
 
 

@@ -6,6 +6,7 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator, model_validator
 
+from app.models.google_calendar import GoogleCalendarExportacion
 from app.models.ticket import TicketTipo
 
 
@@ -126,6 +127,7 @@ class UsuarioDatosPersonales(BaseModel):
     ausencias: list[dict[str, Any]] = Field(default_factory=list)
     tickets: list[dict[str, Any]] = Field(default_factory=list)
     suscripciones_push: list[dict[str, Any]] = Field(default_factory=list)
+    google_calendar: GoogleCalendarExportacion = Field(default_factory=GoogleCalendarExportacion)
 
 
 class PaginatedUsuarios(BaseModel):
