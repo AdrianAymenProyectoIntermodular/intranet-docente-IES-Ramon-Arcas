@@ -2,7 +2,7 @@
 // Solo cachea el shell de la app; nunca la API ni peticiones con Authorization.
 
 // Subir la versión de CACHE a mano cuando cambien sw.js, iconos, logos o el manifest.
-const CACHE = 'intranet-shell-v2'
+const CACHE = 'intranet-shell-v3'
 const PRECACHE = [
   '/',
   '/index.html',
@@ -123,7 +123,7 @@ self.addEventListener('fetch', (event) => {
           }
           return res
         },
-        () => caches.match('/index.html').then((r) => r || Response.error()),
+        () => caches.match('/index.html', { ignoreVary: true }).then((r) => r || Response.error()),
       ),
     )
     return
@@ -131,7 +131,9 @@ self.addEventListener('fetch', (event) => {
 
   if (esRutaCacheable(url.pathname)) {
     event.respondWith(
-      caches.match(request).then(
+      // ignoreVary: el servidor puede responder con «Vary: Origin» y Vite pide CSS/JS con
+      // crossorigin; sin esto un asset cacheado no se encontraría sin conexión.
+      caches.match(request, { ignoreVary: true }).then(
         (cacheada) =>
           cacheada ||
           fetch(request).then((respuesta) => {

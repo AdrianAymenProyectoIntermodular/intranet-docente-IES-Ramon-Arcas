@@ -4,7 +4,7 @@
 |---|---|
 | Tarea | I4-03 (Fase 4) |
 | Responsable | Adrián |
-| Estado de la spec | Implementada, pendiente de comprobación manual (17-12-2026) |
+| Estado de la spec | Implementada y verificada (criterios 1–8, 17-12-2026); criterio 9 pendiente de I4-08 |
 | Requisitos de origen | memoria §5 (notificaciones push y email), `docs/architecture.md` (service worker pendiente, Fase 4), contrato de notificaciones ya publicado (`openapi/openapi.yaml`, tag `Notificaciones`) |
 | Depende de | Backend de notificaciones y envío Web Push: **I4-01 (Aymen)**. Esta spec fija el contrato que I4-01 debe cumplir (§5.3); no implementa nada del backend |
 
@@ -21,9 +21,10 @@ La PWA es instalable (manifest e iconos) pero no tiene service worker: no funcio
 ## 3. Requisitos funcionales
 
 - **RF-1** `frontend/public/sw.js` (JavaScript plano, sin dependencias ni build propio) se registra en el arranque (`src/main.tsx`) si `'serviceWorker' in navigator`, con `scope: '/'`.
-- **RF-2** Caché (`CACHE = 'intranet-shell-v2'`; al activar se borran las cachés con otro nombre):
+- **RF-2** Caché (`CACHE = 'intranet-shell-v3'`; al activar se borran las cachés con otro nombre):
   - navegaciones (`request.mode === 'navigate'`): red primero; si falla, `index.html` en caché;
   - mismo origen y ruta `/assets/*`, `/icons/*`, `/manifest.webmanifest`: caché primero (los assets de Vite llevan hash);
+  - las búsquedas en caché usan `ignoreVary: true` (el servidor puede enviar `Vary: Origin` y Vite pide CSS/JS con `crossorigin`; sin ello el respaldo sin conexión fallaba; corregido el 17-12-2026 tras la comprobación manual);
   - **cualquier otra petición** (en particular la API, otro origen, o con cabecera `Authorization`) no pasa por la caché: el SW no llama a `respondWith`.
   - en `install` se precachea `/`, `/index.html`, `/manifest.webmanifest`, iconos y logos (`/sol.png`, `/logoIES3.png`), y, best effort, los `/assets/*` que referencia `index.html`; `skipWaiting()` y `clients.claim()`.
 - **RF-3** Evento `push`: el cuerpo es el JSON de §5.3. Se muestra `showNotification(titulo, { body: mensaje, icon: '/icons/icon-192.png', badge: '/icons/icon-192.png', tag: id, data: { url } })`. Si el cuerpo no es JSON válido o le falta `titulo`, se muestra «Intranet docente» / «Tienes una notificación nueva» con `url: '/notificaciones'` (el navegador exige mostrar algo con `userVisibleOnly`).
@@ -77,6 +78,7 @@ El backend cifra y envía (VAPID) un JSON UTF-8 de máx. 3 KB:
 |---|---|
 | Navegador sin Push (Safari iOS fuera de la PWA instalada, Firefox privado) | `no-soportado`, sin botón |
 | Permiso denegado | `bloqueado`, texto de ayuda; no se vuelve a pedir |
+| `pushManager.subscribe()` falla (servicio push del navegador desactivado o inalcanzable, p. ej. Brave con «Usar los servicios de Google para la mensajería push» desactivado) | Toast en castellano «Este navegador no ha podido activar los avisos push. Comprueba que el servicio de notificaciones push del navegador está habilitado.»; nunca el mensaje técnico del navegador; estado `inactivo` (añadido el 17-12-2026 tras la comprobación manual) |
 | `localStorage` sin `id` pero el navegador tiene suscripción (otro login, borrado de datos) | Activar reenvía el `POST` con la misma suscripción (el backend responde 200 con el `id`); desactivar sin `id` solo hace `unsubscribe()` |
 | Dos usuarios en el mismo navegador | RF-6 borra la suscripción al cerrar sesión |
 | `push` con JSON inválido o `url` externa (`https://…`, `//evil`) | RF-3 / RF-4: texto genérico y `/notificaciones` |
@@ -96,11 +98,29 @@ El backend cifra y envía (VAPID) un JSON UTF-8 de máx. 3 KB:
 2. Con la app cargada una vez, en modo sin conexión al recargar `/guardias` se ve el shell de la app (los datos muestran su error de red).
 3. En la pestaña Network, ninguna respuesta de `:8000/api/v1/*` aparece servida «from ServiceWorker».
 4. DevTools → Application → Push con `{"id":"x","titulo":"Prueba","mensaje":"Hola","url":"/guardias"}` muestra la notificación y al pulsarla abre `/guardias`; con `"url":"https://example.com"` abre `/notificaciones`.
-5. Perfil: los cuatro estados se ven según el navegador/permisos; activar hace el `POST` (o muestra el mensaje de RF-10 mientras I4-01 no exista) y desactivar el `DELETE` + `unsubscribe`.
-6. Cerrar sesión con avisos activos deja `pushManager.getSubscription()` en `null`.
+5. Perfil: los estados `no-soportado` (sin clave VAPID), `bloqueado` e `inactivo` se ven según el navegador/permisos; activar hace el `POST` y, mientras I4-01 no exista, muestra el mensaje de RF-10 y deshace la suscripción del navegador (`getSubscription()` → `null`, `localStorage` sin `id`).
+6. Cerrar sesión con una suscripción en el navegador y un `id` guardado hace el `DELETE` (404 tratado como borrada) **antes** de `/auth/logout` y deja `pushManager.getSubscription()` en `null` y `localStorage` limpio; al iniciar sesión, una suscripción guardada a nombre de otro usuario se anula (`limpiarSuscripcionAjena`).
 7. `/notificaciones` aparece como disponible en el menú y muestra el estado de RF-10 contra el backend actual.
 8. `npm run lint` 0 errores y `npm run build` OK.
-9. Cuando I4-01 esté integrada (I4-08): una guardia asignada genera push y entrada en la bandeja, y el contador baja al marcarla leída.
+9. Cuando I4-01 esté integrada (I4-08): estado `activo` real (el `POST` devuelve `201`/`200` y se guarda el `id`), «Desactivar avisos» con `DELETE` → `204`, cierre de sesión con suscripción registrada en el servidor, una guardia asignada genera push y entrada en la bandeja, y el contador baja al marcarla leída.
+
+> **Cambio del 17-12-2026 (aprobado por Adrián):** la parte de los criterios 5 y 6 que exige un backend de notificaciones operativo (estado `activo` real y `DELETE` con `204`) pasa al criterio 9 (I4-08), porque sin I4-01 no puede comprobarse sin simular el servidor.
+
+### 8.1 Verificación (17-12-2026)
+
+Build de producción (`vite preview` en `localhost:5173`) contra el backend real en Docker, en Brave 159 (Chromium) con la mensajería push de Google activada; clave VAPID **de prueba** solo en `frontend/.env` local durante la prueba (privada descartada, `.env` restaurado después).
+
+| Criterio | Resultado |
+|---|---|
+| 1 | OK: SW `activated`, scope `http://localhost:5173/`, controla la página; caché solo con el shell |
+| 2 | OK: con el servidor del front parado, `/guardias` carga shell, CSS y JS desde la caché (tras corregir `ignoreVary`, ver RF-2) |
+| 3 | OK: ninguna entrada de `:8000` ni `/api/` en Cache Storage; las peticiones a la API llegan al servidor (200/404 reales) |
+| 4 | OK (Adrián, DevTools → Push): `/guardias` abre `/guardias`; `https://example.com` y `//evil.example` abren `/notificaciones`; payload no JSON → texto genérico. Además, `destinoSeguro`/`leerPayload` comprobadas en Node sobre `dist/sw.js` con 21 casos (`//`, `/\`, tabulador, `javascript:`, `/../..//`, JSON inválido) |
+| 5 | OK: `no-soportado` («no están configurados»), `bloqueado`, `inactivo`; activar → `POST` 404 → mensaje RF-10 y `getSubscription()` `null`. Si el servicio push del navegador falla, toast en castellano (§6) |
+| 6 | OK: `DELETE …/prueba-id-inexistente` 404 antes de `POST /auth/logout` 200 (logs del backend); `getSubscription()` `null`; suscripción marcada de otro usuario anulada al recargar con sesión |
+| 7 | OK: menú «Notificaciones» disponible; «Bandeja no disponible todavía» sin error rojo; sin insignia; sin errores de consola salvo el 404 de red |
+| 8 | OK: `lint` 0 errores (4 avisos previos), `build` OK |
+| 9 | Pendiente de I4-08 (con I4-01 de Aymen) |
 
 ## 9. Pruebas
 
@@ -131,3 +151,4 @@ Orden: SW y registro → servicios y tipos → perfil y logout → bandeja → c
 ## 11. Pendiente de decisión
 
 - **PD-F4-1** ¿Se expone la clave VAPID pública por API (`GET /notificaciones/vapid`) en lugar de variable de build? Decidir con Aymen en I4-01; esta spec usa la variable de build y no bloquea.
+- **PD-F4-2** `POST /suscripciones` con un `endpoint` ya registrado a nombre de otro usuario: propuesta de reasignarlo al usuario autenticado ([api-contract](../api-contract.md) §Notificaciones). Decidir con Aymen en I4-01.
