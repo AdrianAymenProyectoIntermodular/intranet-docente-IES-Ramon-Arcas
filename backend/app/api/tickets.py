@@ -8,6 +8,7 @@ from fastapi import APIRouter, BackgroundTasks, Depends, File, HTTPException, Re
 
 from app.core.database import get_db
 from app.core.deps import CurrentActiveUser, require_roles
+from app.core.rate_limit import limitar_por_usuario
 from app.models.ticket import (
     AdjuntoMeta,
     Comentario,
@@ -176,6 +177,16 @@ async def subir_adjunto(
     id: str,
     response: Response,
     current: CurrentActiveUser,
+    _limite: Annotated[
+        None,
+        Depends(
+            limitar_por_usuario(
+                "adjuntos",
+                lambda s: s.rate_limit_adjuntos,
+                lambda s: s.rate_limit_adjuntos_ventana_s,
+            )
+        ),
+    ],
     archivo: UploadFile = File(...),
 ) -> AdjuntoMeta:
     """Imágenes (RRSS, RMI) o presupuesto (compras). Máx. 5 MB y 10 por solicitud."""
