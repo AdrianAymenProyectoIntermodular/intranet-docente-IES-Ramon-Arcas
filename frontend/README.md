@@ -55,7 +55,7 @@ npm run lint    # oxlint
 src/
 ├── auth/              # AuthProvider, contexto de sesión y pantallas de acceso
 ├── components/
-│   ├── layout/        # AppShell, Sidebar, BottomNav, PageHeader, RequireRole
+│   ├── layout/        # AppShell, Sidebar, MobileNav, PageHeader, RequireRole
 │   └── ui/            # Button, Field, Modal, ConfirmDialog, DataTable, Tabs, Toast, Feedback…
 ├── hooks/             # useApi, useNombre, useMediaQuery
 ├── lib/               # permisos, navegación, etiquetas, formato de fechas, horario

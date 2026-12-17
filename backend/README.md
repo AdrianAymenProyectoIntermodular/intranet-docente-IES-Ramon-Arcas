@@ -4,8 +4,8 @@ API REST de la Intranet Docente.
 
 ## Módulos con runtime
 
-Auth, usuarios (RGPD), anuncios, tickets, FEM, dashboard, auditoría, alumnado + retrasos y health.  
-Contrato sin implementar aún: guardias, ausencias, notificaciones.
+Auth, usuarios (RGPD), anuncios, tickets, FEM, dashboard, auditoría, alumnado + retrasos, emplazamientos, franjas y horarios, guardias, aula de convivencia y health.  
+Contrato sin implementar aún: ausencias, notificaciones.
 
 ## Datos de demostración (solo desarrollo)
 
