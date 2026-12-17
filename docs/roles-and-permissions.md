@@ -8,7 +8,7 @@ Un usuario puede tener **uno o varios** roles.
 |-----|-------------|
 | `admin` | Gestión completa del sistema: usuarios, configuración, administración |
 | `directiva` | Anuncios, dashboard KPIs, visión directiva |
-| `jefatura` | Asignación y modificación de guardias |
+| `jefatura` | Asignación y modificación de guardias, edición de horarios docentes y gestión del aula de convivencia |
 | `docente` | Uso cotidiano: anuncios, ausencias, tickets, información propia |
 | `tutor` | Alumnado FEM asignado al docente |
 | `responsable_ticket` | Gestión de los tickets de los tipos en los que tiene competencia (RMI, compras, RRSS…) |

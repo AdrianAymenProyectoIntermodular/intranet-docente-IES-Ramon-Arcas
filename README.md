@@ -7,7 +7,7 @@ PWA de gestión interna para profesorado y equipo directivo. Forma parte del Pro
 ### Contrato (definición de endpoints)
 
 - OpenAPI 3.x ([`openapi/openapi.yaml`](openapi/openapi.yaml)) + tabla humana ([`docs/api-contract.md`](docs/api-contract.md))
-- 43 operaciones: Auth, Usuarios, Anuncios, Guardias, Ausencias (+ detalle), Tickets, FEM, Dashboard, Retrasos, Notificaciones, Auditoría, Health
+- 79 operaciones: Auth, Usuarios, Anuncios, Franjas, Guardias, Ausencias (+ detalle), Tickets, FEM, Dashboard, Alumnado, Retrasos, Emplazamientos, Convivencia, Notificaciones, Auditoría, Health
 - Normas: errores `{detail}`, `201` + `Location`, recurso en mutaciones; paginación `{items,page,limit,total}` con excepciones documentadas (anuncios / tickets / guardias)
 - Guardias: `asignado_id` vs `cubre_id` + regla de rondas; firma: `manuscrita` \| `autofirma` + `firma_base64`
 
@@ -15,18 +15,18 @@ PWA de gestión interna para profesorado y equipo directivo. Forma parte del Pro
 
 Base ejecutable (auth/usuarios + módulos Aymen + cierre de sesión Google + auditoría):
 
-- Backend FastAPI: health, auth Google + JWT + refresh HttpOnly (Redis), usuarios (+ RGPD), anuncios, tickets (+ adjuntos y borrador RRSS con generador mock), FEM (alumnado, horas, empresas geocodificadas), dashboard (KPIs FEM 5 y 6), **auditoría**, **alumnado + retrasos** (consultas auditadas), **emplazamiento en el aula**
-- Frontend PWA (React + Vite + TS, react-router, Lucide): navegación lateral en escritorio y barra inferior en móvil; Inicio ("Tu día"), tablón, solicitudes RMI/compras/RRSS, horario semanal, retrasos, FEM, indicadores de dirección, auditoría, usuarios y roles, perfil/RGPD y primeros pasos. Sin mocks: todo viene del backend; los módulos sin API aparecen como "Pronto".
+- Backend FastAPI: health, auth Google + JWT + refresh HttpOnly (Redis), usuarios (+ RGPD), anuncios, tickets (+ adjuntos y borrador RRSS con generador mock), FEM (alumnado, horas, empresas geocodificadas), dashboard (KPIs 3, 5, 6, 7 y 8), **auditoría**, **alumnado + retrasos** (consultas auditadas), **emplazamiento en el aula**, **franjas y horarios editables**, **guardias** (asignación por rondas), **aula de convivencia** (derivaciones, sustituciones y asistencia)
+- Frontend PWA (React + Vite + TS, react-router, Lucide): navegación lateral en escritorio y barra inferior en móvil; Inicio ("Tu día"), tablón, solicitudes RMI/compras/RRSS, horario semanal y su editor (admin/jefatura), guardias, aula de convivencia, emplazamiento en el aula, retrasos, FEM, indicadores de dirección, auditoría, usuarios y roles, perfil/RGPD y primeros pasos. Sin mocks: todo viene del backend; los módulos sin API aparecen como "Pronto".
 - Docker Compose: MongoDB, Redis, backend (healthchecks + red `intranet`)
 - Datos de demostración ficticios: `docker compose exec backend python -m scripts.seed_demo --admin-email tu@correo`
 
 ### Runtime pendiente (contrato ya definido)
 
-- Guardias, ausencias (+ justificante/PDF/firma), notificaciones (runtime completo)
+- Ausencias (+ justificante/PDF/firma), notificaciones (runtime completo)
 
 ### Fuera de contrato aún (fases posteriores)
 
-Convivencia, comparador de horarios, repositorio documental, reservas, comisiones, proveedor real de IA para RRSS, Google Calendar. Ver [docs/architecture.md](docs/architecture.md) (temporalización) y [docs/api-contract.md](docs/api-contract.md).
+Comparador de horarios, repositorio documental, reservas, comisiones, proveedor real de IA para RRSS, Google Calendar. Ver [docs/architecture.md](docs/architecture.md) (temporalización) y [docs/api-contract.md](docs/api-contract.md).
 
 ## Arranque rápido
 

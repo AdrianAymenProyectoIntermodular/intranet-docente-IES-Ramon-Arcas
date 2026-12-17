@@ -71,11 +71,11 @@ Cada tarea la implementa un subagente Sonnet con el texto de su tarea, la spec y
 **Interfaces:**
 - Produces: `Franja.tipo: Literal["lectiva", "recreo"] = "lectiva"`; `franja_service.reemplazar(db, franjas, actor) -> tuple[list[Franja], list[Franja], list[str]]` (antes, después, ids propagados); `franja_service.lectivas(db) -> list[Franja]`.
 
-- [ ] **Step 1: Write the failing tests** `test_put_franjas_cambio_hora_propaga_a_horarios` (un usuario con bloques de franja `"2"` y un bloque antiguo sin `franja`; `PUT` con `"2"` 09:15–10:05 → 200; `GET /usuarios/{id}/horario` devuelve el bloque de `"2"` con `inicio == "09:15"`; el bloque sin `franja` queda intacto; la auditoría `franjas.put` tiene `detalle.propagadas == ["2"]`), `test_put_franjas_eliminar_en_uso_409`, `test_put_franjas_pasar_a_recreo_con_clase_409`, `test_franja_sin_tipo_se_lee_lectiva` (insertar el documento `configuracion/franjas` sin `tipo` → `GET /franjas` devuelve `tipo == "lectiva"`). Eliminar `test_put_franjas_conflicto_con_horario_existente_409`.
-- [ ] **Step 2: Run** `.venv/Scripts/python -m pytest tests/test_horario_franjas.py -q` → los nuevos FAIL.
-- [ ] **Step 3: Implement.** `_ids_en_conflicto` pasa a devolver solo los ids eliminados y los que pasan a `recreo` con algún bloque `tipo != "guardia"` (409). La cascada se aplica con `update_many` por día, usando `array_filters=[{"b.franja": id}]` y `$set` de `horario.<dia>.$[b].inicio/fin`, después de guardar la configuración. `usuario_service.get_horario` ordena los bloques de cada día por `inicio`, porque la cascada puede alterar el orden. El router añade `propagadas` al `detalle`.
-- [ ] **Step 4: Run** la suite completa → PASS (incluido `test_guardias*`).
-- [ ] **Step 5: Revisión del orquestador** y fila en el seguimiento.
+- [x] **Step 1: Write the failing tests** `test_put_franjas_cambio_hora_propaga_a_horarios` (un usuario con bloques de franja `"2"` y un bloque antiguo sin `franja`; `PUT` con `"2"` 09:15–10:05 → 200; `GET /usuarios/{id}/horario` devuelve el bloque de `"2"` con `inicio == "09:15"`; el bloque sin `franja` queda intacto; la auditoría `franjas.put` tiene `detalle.propagadas == ["2"]`), `test_put_franjas_eliminar_en_uso_409`, `test_put_franjas_pasar_a_recreo_con_clase_409`, `test_franja_sin_tipo_se_lee_lectiva` (insertar el documento `configuracion/franjas` sin `tipo` → `GET /franjas` devuelve `tipo == "lectiva"`). Eliminar `test_put_franjas_conflicto_con_horario_existente_409`.
+- [x] **Step 2: Run** `.venv/Scripts/python -m pytest tests/test_horario_franjas.py -q` → los nuevos FAIL.
+- [x] **Step 3: Implement.** `_ids_en_conflicto` pasa a devolver solo los ids eliminados y los que pasan a `recreo` con algún bloque `tipo != "guardia"` (409). La cascada se aplica con `update_many` por día, usando `array_filters=[{"b.franja": id}]` y `$set` de `horario.<dia>.$[b].inicio/fin`, después de guardar la configuración. `usuario_service.get_horario` ordena los bloques de cada día por `inicio`, porque la cascada puede alterar el orden. El router añade `propagadas` al `detalle`.
+- [x] **Step 4: Run** la suite completa → PASS (incluido `test_guardias*`).
+- [x] **Step 5: Revisión del orquestador** y fila en el seguimiento.
 
 ### Task 2: Horario con `destino`, reglas de recreo, unicidad de convivencia, versión y permisos de jefatura
 
@@ -87,11 +87,11 @@ Cada tarea la implementa un subagente Sonnet con el texto de su tarea, la spec y
 - Consumes: `Franja.tipo` (T1).
 - Produces: `BloqueHorario.destino: Literal["ordinaria","convivencia"] | None`; `BloqueHorarioIn.destino` (igual); `HorarioPut.version: int` (obligatorio, `ge=0`); `Horario.version: int`; `usuario_service.put_horario(db, user_id, payload) -> tuple[Horario, Horario]` (sin cambio de firma). En Mongo: `usuarios.horario_version`. Los bloques `guardia` se guardan siempre con `destino` (por defecto `"ordinaria"`) y en la lectura se rellena `"ordinaria"` si falta.
 
-- [ ] **Step 1: Write the failing tests** de F3-01 §11.7: `test_put_horario_destino_sin_guardia_422`, `test_put_horario_clase_en_recreo_422`, `test_put_horario_convivencia_en_recreo_422`, `test_put_horario_guardia_recreo_valida`, `test_put_horario_convivencia_ocupada_409` (assert de que `detail` contiene el nombre del otro docente), `test_put_horario_convivencia_mismo_usuario_se_puede_reguardar`, `test_put_horario_version_obsoleta_409` (dos `PUT` con `version` 0 → 200 y 409; el `GET` devuelve el primero y `version == 1`), `test_put_horario_sin_version_422`, `test_permisos_jefatura_horarios_y_usuarios` (CA-13 completo), `test_bloque_guardia_sin_destino_se_lee_ordinaria`; en `test_guardias.py`, `test_guardia_convivencia_no_esta_disponible`. Adaptar los `PUT` existentes para que envíen `version`.
-- [ ] **Step 2: Run** → los nuevos FAIL.
-- [ ] **Step 3: Implement.** El orden de las comprobaciones en `put_horario` es este: 404 → 409 sin franjas → 422 de validación por bloque → 409 convivencia ocupada (`find_one` de otro `_id` con `horario.<dia>` `$elemMatch {franja, tipo: "guardia", destino: "convivencia"}`) → escritura condicional `{_id, horario_version: v}` (para `v == 0`, `$in: [0, null]` o `$exists: false`), con `$set` del horario y `$inc: {horario_version: 1}`; si `matched_count == 0` y el usuario existe → 409 por versión. Router: `require_roles("admin", "jefatura")` en `PUT .../horario` y `GET /usuarios`; `GET .../horario` admite `admin`, `jefatura` o el propio usuario; auditoría con `usuario_id` del actor. `guardia_service.disponibles` añade `"destino": {"$ne": "convivencia"}` al `$elemMatch`. Seed: las franjas de recreo `R1` (10:05–10:30) y `R2` (12:20–12:40) con `tipo: "recreo"`, si encajan sin solapes con su constante `FRANJAS`; si no, ajustar `FRANJAS` a esas horas. Una guardia de convivencia por franja lectiva repartida entre docentes del seed. OpenAPI, `api-contract.md` y matriz de roles según F3-01 §11.4.
-- [ ] **Step 4: Run** la suite completa, el `yaml.safe_load` del OpenAPI y `python -m scripts.seed_demo` contra la BD `_test` → PASS.
-- [ ] **Step 5: Revisión del orquestador**, incluida la comprobación de que un docente no puede elevar privilegios con `GET /usuarios`.
+- [x] **Step 1: Write the failing tests** de F3-01 §11.7: `test_put_horario_destino_sin_guardia_422`, `test_put_horario_clase_en_recreo_422`, `test_put_horario_convivencia_en_recreo_422`, `test_put_horario_guardia_recreo_valida`, `test_put_horario_convivencia_ocupada_409` (assert de que `detail` contiene el nombre del otro docente), `test_put_horario_convivencia_mismo_usuario_se_puede_reguardar`, `test_put_horario_version_obsoleta_409` (dos `PUT` con `version` 0 → 200 y 409; el `GET` devuelve el primero y `version == 1`), `test_put_horario_sin_version_422`, `test_permisos_jefatura_horarios_y_usuarios` (CA-13 completo), `test_bloque_guardia_sin_destino_se_lee_ordinaria`; en `test_guardias.py`, `test_guardia_convivencia_no_esta_disponible`. Adaptar los `PUT` existentes para que envíen `version`.
+- [x] **Step 2: Run** → los nuevos FAIL.
+- [x] **Step 3: Implement.** El orden de las comprobaciones en `put_horario` es este: 404 → 409 sin franjas → 422 de validación por bloque → 409 convivencia ocupada (`find_one` de otro `_id` con `horario.<dia>` `$elemMatch {franja, tipo: "guardia", destino: "convivencia"}`) → escritura condicional `{_id, horario_version: v}` (para `v == 0`, `$in: [0, null]` o `$exists: false`), con `$set` del horario y `$inc: {horario_version: 1}`; si `matched_count == 0` y el usuario existe → 409 por versión. Router: `require_roles("admin", "jefatura")` en `PUT .../horario` y `GET /usuarios`; `GET .../horario` admite `admin`, `jefatura` o el propio usuario; auditoría con `usuario_id` del actor. `guardia_service.disponibles` añade `"destino": {"$ne": "convivencia"}` al `$elemMatch`. Seed: las franjas de recreo `R1` (10:05–10:30) y `R2` (12:20–12:40) con `tipo: "recreo"`, si encajan sin solapes con su constante `FRANJAS`; si no, ajustar `FRANJAS` a esas horas. Una guardia de convivencia por franja lectiva repartida entre docentes del seed. OpenAPI, `api-contract.md` y matriz de roles según F3-01 §11.4.
+- [x] **Step 4: Run** la suite completa, el `yaml.safe_load` del OpenAPI y `python -m scripts.seed_demo` contra la BD `_test` → PASS.
+- [x] **Step 5: Revisión del orquestador**, incluida la comprobación de que un docente no puede elevar privilegios con `GET /usuarios`.
 
 ### Task 3: PWA Administración → Horarios
 
@@ -103,9 +103,9 @@ Cada tarea la implementa un subagente Sonnet con el texto de su tarea, la spec y
 - Consumes: el contrato de la T2 (`Horario.version`, `destino`, `Franja.tipo`).
 - Produces: las capacidades `'horarios.editar'` (`admin`, `jefatura`) y `'franjas.editar'` (`admin`); los servicios `listUsuarios(params)`, `fetchHorarioUsuario(id)`, `putHorarioUsuario(id, payload: HorarioPutPayload)` y `putFranjas(franjas)`; los helpers puros de `lib/horarioEditor.ts`: `aPayload(horario, cambios) -> HorarioPutPayload`, `siguienteIdFranja(franjas, tipo) -> string` y `diasConCambios(...)`.
 
-- [ ] **Step 1: Implement** la página según F3-01 §11.5: la ruta `/admin/horarios` protegida por `RequireRole` con `horarios.editar`, la entrada «Horarios» en el grupo de Administración, la pestaña de franjas solo con `franjas.editar` y el parámetro `?usuario=` para preseleccionar. El aviso de cambios sin guardar usa `beforeunload` y el bloqueo de navegación de react-router. Ante un 409 por versión se mantienen los cambios en pantalla y se ofrece «Recargar». Las franjas `recreo` no se muestran en `GuardiasPage`. `DiaTimeline` y `HorarioPage` muestran los recreos y la etiqueta «Guardia · Aula de convivencia».
-- [ ] **Step 2: Run** `npm run lint` (0 errores nuevos) y `npm run build` → OK.
-- [ ] **Step 3: Comprobación manual** con el seed:
+- [x] **Step 1: Implement** la página según F3-01 §11.5: la ruta `/admin/horarios` protegida por `RequireRole` con `horarios.editar`, la entrada «Horarios» en el grupo de Administración, la pestaña de franjas solo con `franjas.editar` y el parámetro `?usuario=` para preseleccionar. El aviso de cambios sin guardar usa `beforeunload` y el bloqueo de navegación de react-router. Ante un 409 por versión se mantienen los cambios en pantalla y se ofrece «Recargar». Las franjas `recreo` no se muestran en `GuardiasPage`. `DiaTimeline` y `HorarioPage` muestran los recreos y la etiqueta «Guardia · Aula de convivencia».
+- [x] **Step 2: Run** `npm run lint` (0 errores nuevos) y `npm run build` → OK.
+- [x] **Step 3: Comprobación manual** con el seed:
   - admin crea y edita un horario y guarda;
   - jefatura edita un horario y no ve la pestaña de franjas;
   - dos pestañas editan el mismo horario: la segunda recibe 409;
@@ -114,7 +114,7 @@ Cada tarea la implementa un subagente Sonnet con el texto de su tarea, la spec y
   - cambiar la hora de una franja actualiza la rejilla.
 
   Los resultados se anotan en el seguimiento.
-- [ ] **Step 4: Revisión del orquestador.**
+- [x] **Step 4: Revisión del orquestador.**
 
 ### Task 4: Contrato de convivencia (I3-01)
 
@@ -124,9 +124,9 @@ Cada tarea la implementa un subagente Sonnet con el texto de su tarea, la spec y
 **Interfaces:**
 - Produces: los esquemas y operaciones de F3-04 §5 con estos `operationId`: `listDerivaciones`, `createDerivacion`, `getDerivacion`, `patchDerivacion`, `anularDerivacion`, `listSustituciones`, `putSustitucion`, `deleteSustitucion`, `getCuadranteConvivencia`, `getAulaConvivencia`, `putAsistenciaConvivencia`, `listMisFranjasConvivencia` y `getDashboardConvivencia`; y `jefatura` en `GET /alumnos`.
 
-- [ ] **Step 1: Write** el contrato con `additionalProperties: false` en las entradas, `maxLength` según RNF-7 y respuestas de error 401, 403, 404, 409, 422 y 503 donde indica §5.
-- [ ] **Step 2: Run** `yaml.safe_load` y `pytest tests/test_api.py -q` → OK.
-- [ ] **Step 3: Revisión del orquestador** contra §5 y §6 de F3-04.
+- [x] **Step 1: Write** el contrato con `additionalProperties: false` en las entradas, `maxLength` según RNF-7 y respuestas de error 401, 403, 404, 409, 422 y 503 donde indica §5.
+- [x] **Step 2: Run** `yaml.safe_load` y `pytest tests/test_api.py -q` → OK.
+- [x] **Step 3: Revisión del orquestador** contra §5 y §6 de F3-04.
 
 ### Task 5: Backend de derivaciones
 
@@ -139,16 +139,16 @@ Cada tarea la implementa un subagente Sonnet con el texto de su tarea, la spec y
 - Consumes: `franja_service.lectivas` (T1), el contrato de la T4 y `guardia_service.hoy()`.
 - Produces: en `convivencia_service` las funciones `crear(db, payload, actor) -> Derivacion`, `editar(db, id, payload) -> tuple[Derivacion, Derivacion, list[str]]` (antes, después y campos cambiados), `anular(db, id, payload, actor) -> Derivacion`, `listar(db, vigencia, alumno_id) -> list[Derivacion]`, `detalle(db, id) -> DerivacionDetalle`, `vigentes(db, fecha, franja) -> list[dict]` (documentos crudos con el alumno resuelto) y `ensure_indexes(db)`; `COLLECTION_DERIVACIONES = "convivencia_derivaciones"`.
 
-- [ ] **Step 1: Write the failing tests** de F3-04 §9 del archivo `test_convivencia_derivaciones.py`. `test_altas_concurrentes_solapadas_una_409` lanza dos `POST` con `asyncio.gather` y comprueba que hay exactamente un 201, un 409 y un documento en la colección. `test_mutaciones_auditadas_sin_textos` comprueba que el texto de `motivo` no aparece en ningún `detalle` de la colección `auditoria`.
-- [ ] **Step 2: Run** → FAIL.
-- [ ] **Step 3: Implement** según F3-04 §3 (RF-1 a RF-5), §5 (persistencia y serialización con `alumnos.convivencia_version` y deshacer la escritura) y §6. Las vigencias se calculan así:
+- [x] **Step 1: Write the failing tests** de F3-04 §9 del archivo `test_convivencia_derivaciones.py`. `test_altas_concurrentes_solapadas_una_409` lanza dos `POST` con `asyncio.gather` y comprueba que hay exactamente un 201, un 409 y un documento en la colección. `test_mutaciones_auditadas_sin_textos` comprueba que el texto de `motivo` no aparece en ningún `detalle` de la colección `auditoria`.
+- [x] **Step 2: Run** → FAIL.
+- [x] **Step 3: Implement** según F3-04 §3 (RF-1 a RF-5), §5 (persistencia y serialización con `alumnos.convivencia_version` y deshacer la escritura) y §6. Las vigencias se calculan así:
   - `hoy`: el rango contiene hoy.
   - `proximas`: `fecha_inicio > hoy`.
   - `historico`: todas.
 
   Todas excluyen las anuladas salvo `historico`, y se ordenan por `fecha_inicio`. Los nombres de alumno y de creador se resuelven en lote, sin N+1.
-- [ ] **Step 4: Run** la suite completa → PASS.
-- [ ] **Step 5: Revisión del orquestador**, que incluye:
+- [x] **Step 4: Run** la suite completa → PASS.
+- [x] **Step 5: Revisión del orquestador**, que incluye:
   - intentos de asignación masiva (mass assignment);
   - ids no válidos;
   - el 404 frente al 422 de un `alumno_id`.
@@ -168,19 +168,19 @@ Cada tarea la implementa un subagente Sonnet con el texto de su tarea, la spec y
   - `responsable(db, fecha: date, franja: str) -> tuple[str, Literal["titular","sustituto"]] | None`.
   - `acceso_actual(db, usuario_id: str) -> AccesoAula | None`, donde `AccesoAula = (fecha, franja, via)`.
 
-- [ ] **Step 1: Write the failing tests** de F3-04 §9 del archivo `test_convivencia_aula.py`:
+- [x] **Step 1: Write the failing tests** de F3-04 §9 del archivo `test_convivencia_aula.py`:
   - **Cambio de hora:** fijar el reloj a `2027-03-29T06:30Z` (08:30 de Madrid en horario de verano) y a `2026-10-26T07:30Z` (08:30 en horario de invierno), con una franja de 08:15 a 09:10 → acceso en ambos casos. Fijarlo además a `2027-03-29T07:30Z` (09:30 de Madrid) → 403.
   - **Bordes de franja:** acceso a las `inicio` exactas y 403 a las `fin` exactas.
   - **Manipulación de parámetros:** `test_parametros_extra_ignorados_no_cambian_identidad` llama a `GET /aula?usuario_id=<titular>&franja=3&fecha=...` con otro usuario y espera 403.
   - **Fallo de auditoría:** `test_auditoria_falla_503_sin_datos` sustituye `auditoria_service._insert` por una función que lanza una excepción y comprueba que la respuesta es 503 sin campo `alumnos`.
-- [ ] **Step 2: Run** → FAIL.
-- [ ] **Step 3: Implement** RF-6…RF-10. `GET /aula` hace lo siguiente:
+- [x] **Step 2: Run** → FAIL.
+- [x] **Step 3: Implement** RF-6…RF-10. `GET /aula` hace lo siguiente:
   - Si `acceso_actual` no da acceso: `record` de `aula_denegado` y 403.
   - Si da acceso: `vigentes`, asistencias de esa `(fecha, franja)`, `record_required` de `aula_consultar` y respuesta `AulaActual`.
 
   `PUT /aula/asistencias/{id}` recalcula `acceso_actual` en cada petición y responde 404 si el id no está en las vigentes. El cuadrante calcula el responsable de cada franja lectiva en lote: una consulta para los titulares, una para las sustituciones y `ausentes_en` por franja.
-- [ ] **Step 4: Run** la suite completa → PASS.
-- [ ] **Step 5: Revisión de seguridad del orquestador.** Se repasa toda la lista de F3-04 §6 y CA-2 frente al código. Se confirma que ninguna ruta del aula lee usuario, fecha ni franja de la petición.
+- [x] **Step 4: Run** la suite completa → PASS.
+- [x] **Step 5: Revisión de seguridad del orquestador.** Se repasa toda la lista de F3-04 §6 y CA-2 frente al código. Se confirma que ninguna ruta del aula lee usuario, fecha ni franja de la petición.
 
 ### Task 7: PWA convivencia — jefatura
 
@@ -192,16 +192,16 @@ Cada tarea la implementa un subagente Sonnet con el texto de su tarea, la spec y
 - Consumes: el contrato de la T4.
 - Produces: `ConvivenciaPage` con un hueco para el `AulaPanel` de la T8, que muestra un marcador mientras tanto. `services/convivencia.ts` exporta una función por operación de la T4, con el mismo nombre que su `operationId`.
 
-- [ ] **Step 1: Implement** según F3-04 §7 (vista de jefatura).
-- [ ] **Step 2: Run** `npm run lint` y `npm run build` → OK.
-- [ ] **Step 3: Comprobación manual** con el seed:
+- [x] **Step 1: Implement** según F3-04 §7 (vista de jefatura).
+- [x] **Step 2: Run** `npm run lint` y `npm run build` → OK.
+- [x] **Step 3: Comprobación manual** con el seed:
   - alta, edición y anulación;
   - 409 por solape;
   - nombrar y quitar sustitución;
   - cuadrante con «sin docente»;
   - docente sin jefatura no ve las pestañas;
   - vista móvil.
-- [ ] **Step 4: Revisión del orquestador.**
+- [x] **Step 4: Revisión del orquestador.**
 
 ### Task 8: PWA convivencia — aula del docente y «Tu día»
 
@@ -212,17 +212,17 @@ Cada tarea la implementa un subagente Sonnet con el texto de su tarea, la spec y
 **Interfaces:**
 - Consumes: `getAulaConvivencia`, `putAsistenciaConvivencia` y `listMisFranjasConvivencia` (T7).
 
-- [ ] **Step 1: Implement** la vista Aula de F3-04 §7:
+- [x] **Step 1: Implement** la vista Aula de F3-04 §7:
   - Un 403 en la carga muestra «No tienes guardia…» y las franjas de `mis-franjas`.
   - Un 403 en una acción muestra «Tu franja ha terminado».
   - Desde «Tu día» se enlaza a `/convivencia`.
-- [ ] **Step 2: Run** `npm run lint` y `npm run build` → OK.
-- [ ] **Step 3: Comprobación manual.** Se usa un seed con una guardia de convivencia en la franja actual, o se ajusta la hora del equipo. Hay que verificar:
+- [x] **Step 2: Run** `npm run lint` y `npm run build` → OK.
+- [x] **Step 3: Comprobación manual.** Se usa un seed con una guardia de convivencia en la franja actual, o se ajusta la hora del equipo. Hay que verificar:
   - la lista de alumnos;
   - que se marca la asistencia;
   - que fuera de la franja aparece el mensaje;
   - que en la red no viaja ningún motivo.
-- [ ] **Step 4: Revisión del orquestador.**
+- [x] **Step 4: Revisión del orquestador.**
 
 ### Task 9: KPI 8 (I3-14a)
 

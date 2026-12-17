@@ -328,6 +328,7 @@ Acciones runtime por módulo:
 | Retrasos | `retrasos.create`, `retrasos.consulta_historico` |
 | Emplazamientos | `emplazamientos.create`, `emplazamientos.update`, `emplazamientos.delete` |
 | FEM | `fem.horas_patch`, `fem.empresa_create`, `fem.empresa_patch`, `fem.empresa_geocodificar` |
+| Convivencia | `convivencia.listar`, `convivencia.crear`, `convivencia.detalle`, `convivencia.editar`, `convivencia.anular`, `convivencia.sustitucion_put`, `convivencia.sustitucion_delete`, `convivencia.cuadrante`, `convivencia.aula_consultar`, `convivencia.aula_denegado`, `convivencia.asistencia` |
 | Dashboard | `dashboard.configuracion_put` |
 
 En `usuarios.patch` / `usuarios.put_roles` y `tickets.patch` el `detalle` incluye `antes` y `despues`; en `fem.horas_patch`, las horas antes y después.
@@ -360,7 +361,6 @@ Módulos de la memoria del proyecto **sin endpoints** en este OpenAPI (se defini
 | Reserva de espacios y recursos | Con detección de solapamientos |
 | Comisiones de servicio | Reutilizará flujo de PDF/firma de ausencias |
 | Onboarding / primeros pasos | Guía de bienvenida (contenido, no solo `pendiente→activo`) |
-| Generación IA borrador RRSS | Entrada al ticket `tipo=rrss`; no publica en redes |
 | Google Calendar | Sincronización de horarios/ausencias |
 
 ## Pendiente de decisión (módulos posteriores)

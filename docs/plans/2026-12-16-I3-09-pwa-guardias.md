@@ -79,9 +79,9 @@ Casos que la spec implica y que ningún test automático del front cubrirá (D1)
 **Interfaces:**
 - Produces: la fuente de verdad de las Tareas 2–7. Debe fijar, como mínimo, todo lo de «Decisiones cerradas», los contratos de las Tareas 2 y 3, los textos de los estados vacíos y de error, los criterios de aceptación (CA-x) y la lista de comprobación manual.
 
-- [ ] **Paso 1:** redactar la spec con la plantilla del proyecto (problema, objetivo, RF/RNF, comportamiento por rol, casos límite y errores, seguridad, contratos, criterios de aceptación, pruebas y diseño técnico), copiando las decisiones D1–D6.
-- [ ] **Paso 2:** incluir en «Casos límite» los cinco puntos del Review Focus con el comportamiento esperado.
-- [ ] **Paso 3:** revisión de Adrián. La implementación no empieza sin su visto bueno.
+- [x] **Paso 1:** redactar la spec con la plantilla del proyecto (problema, objetivo, RF/RNF, comportamiento por rol, casos límite y errores, seguridad, contratos, criterios de aceptación, pruebas y diseño técnico), copiando las decisiones D1–D6.
+- [x] **Paso 2:** incluir en «Casos límite» los cinco puntos del Review Focus con el comportamiento esperado.
+- [x] **Paso 3:** revisión de Adrián. La implementación no empieza sin su visto bueno.
 
 ### Task 2: Backend — `GET /api/v1/guardias/{id}/disponibles`
 
@@ -95,7 +95,7 @@ Casos que la spec implica y que ningún test automático del front cubrirá (D1)
 
 Reglas: lista ordenada por `realizadas` ascendente y después por `name`; se calcula con `excluir_guardia_id` = la propia guardia (su `cubre_id` actual aparece en la lista); id no válido o inexistente → 404; guardia `cubierta` → 409; es una lectura, **no se audita**.
 
-- [ ] **Paso 1: escribir los tests que fallan** en `backend/tests/test_guardias.py`, reutilizando los helpers del archivo (`_jefatura`, `_con_guardia`, `_con_clase`, `_ausencia`, `_contador`, `_asignar`):
+- [x] **Paso 1: escribir los tests que fallan** en `backend/tests/test_guardias.py`, reutilizando los helpers del archivo (`_jefatura`, `_con_guardia`, `_con_clase`, `_ausencia`, `_contador`, `_asignar`):
 
 ```python
 async def test_disponibles_ordenados_por_contador_y_nombre(client, monkeypatch):
@@ -118,10 +118,10 @@ async def test_disponibles_permisos(client, monkeypatch):
     # docente → 403, sin token → 401, admin → 200
 ```
 
-- [ ] **Paso 2:** `cd backend && .venv/Scripts/python -m pytest -q tests/test_guardias.py -k disponibles` → FAIL (404 de ruta inexistente).
-- [ ] **Paso 3:** implementar `DocenteDisponible`, `disponibles_detalle` (lee la guardia; 404/409; llama a `disponibles` con `excluir_guardia_id`; une contadores y nombres; ordena) y la ruta en `app/api/guardias.py`.
-- [ ] **Paso 4:** mismo comando → PASS; después la suite completa `.venv/Scripts/python -m pytest -q` → todo en verde (133 + 5).
-- [ ] **Paso 5:** documentar el endpoint y el esquema en `openapi/openapi.yaml` y `docs/api-contract.md`; comprobar `yaml.safe_load` del OpenAPI.
+- [x] **Paso 2:** `cd backend && .venv/Scripts/python -m pytest -q tests/test_guardias.py -k disponibles` → FAIL (404 de ruta inexistente).
+- [x] **Paso 3:** implementar `DocenteDisponible`, `disponibles_detalle` (lee la guardia; 404/409; llama a `disponibles` con `excluir_guardia_id`; une contadores y nombres; ordena) y la ruta en `app/api/guardias.py`.
+- [x] **Paso 4:** mismo comando → PASS; después la suite completa `.venv/Scripts/python -m pytest -q` → todo en verde (133 + 5).
+- [x] **Paso 5:** documentar el endpoint y el esquema en `openapi/openapi.yaml` y `docs/api-contract.md`; comprobar `yaml.safe_load` del OpenAPI.
 
 ### Task 3: Frontend — tipos, servicios, funciones puras y etiquetas
 
@@ -170,8 +170,8 @@ ACCION_AUDITORIA += 'guardias.asignar': 'Asignó guardias', 'guardias.patch': 'M
                     'franjas.put': 'Cambió las franjas del centro', 'usuarios.put_horario': 'Cambió un horario'
 ```
 
-- [ ] **Paso 1:** añadir tipos, servicios, `lib/guardias.ts` y etiquetas con las firmas de arriba. Los servicios usan `toISOString`/`isoLocal` solo en la página; aquí reciben ya la fecha en texto `YYYY-MM-DD`.
-- [ ] **Paso 2:** `cd frontend && npm run lint && npm run build` → sin errores.
+- [x] **Paso 1:** añadir tipos, servicios, `lib/guardias.ts` y etiquetas con las firmas de arriba. Los servicios usan `toISOString`/`isoLocal` solo en la página; aquí reciben ya la fecha en texto `YYYY-MM-DD`.
+- [x] **Paso 2:** `cd frontend && npm run lint && npm run build` → sin errores.
 
 ### Task 4: Página `/guardias` — cuadrante en solo lectura
 
@@ -190,8 +190,8 @@ Comportamiento:
 - Estados: `Skeleton` al cargar; `ErrorState` con reintento; `EmptyState` «No hay guardias para este día» (y, si no hay franjas, «El centro aún no tiene franjas configuradas»).
 - `navigation.ts`: el módulo `guardias` pasa a `disponible: true` (sale de `MODULOS_EN_DESARROLLO`). `onboarding.ts`: entrada `guardias` con duración y guion.
 
-- [ ] **Paso 1:** implementar `GuardiaItem` y `GuardiasPage` (sin acciones de jefatura todavía), ruta, navegación y onboarding.
-- [ ] **Paso 2:** `npm run lint && npm run build` → sin errores.
+- [x] **Paso 1:** implementar `GuardiaItem` y `GuardiasPage` (sin acciones de jefatura todavía), ruta, navegación y onboarding.
+- [x] **Paso 2:** `npm run lint && npm run build` → sin errores.
 
 ### Task 5: Acciones de jefatura
 
@@ -209,8 +209,8 @@ Comportamiento (solo si `puede(user.roles, 'guardias.asignar')`):
 - En cada guardia `asignada`: «Marcar como cubierta» → `ConfirmDialog` con el texto «Se sumará una guardia realizada a {cubre_nombre} en este hueco. No se puede deshacer.» → `patchGuardia(id, { estado: 'cubierta' })`.
 - Errores: 409 → toast «Esta guardia ya estaba cubierta» y `reload()`; 422 → toast con el `detail` del servidor, `reload()` de la página y de los disponibles; cualquier otro → toast con `errorMessage(err)`. Los botones quedan ocupados mientras dura la petición (Review Focus 1, 2 y 5).
 
-- [ ] **Paso 1:** implementar `CubrirGuardiaModal` y las acciones en `GuardiasPage`.
-- [ ] **Paso 2:** `npm run lint && npm run build` → sin errores.
+- [x] **Paso 1:** implementar `CubrirGuardiaModal` y las acciones en `GuardiasPage`.
+- [x] **Paso 2:** `npm run lint && npm run build` → sin errores.
 
 ### Task 6: «Tu día» — mis guardias de hoy
 
@@ -223,16 +223,16 @@ Comportamiento (solo si `puede(user.roles, 'guardias.asignar')`):
 
 Reglas: solo se pide `listGuardias` si `claveDia(hoy)` no es `null` (no hay petición en fin de semana, D4); si la petición falla, la lista no se muestra y el resto de «Tu día» sigue funcionando (un fallo de guardias no rompe la portada); sin guardias, no se muestra nada.
 
-- [ ] **Paso 1:** implementar en `InicioPage.tsx` (componente interno `MisGuardiasHoy`).
-- [ ] **Paso 2:** `npm run lint && npm run build` → sin errores.
+- [x] **Paso 1:** implementar en `InicioPage.tsx` (componente interno `MisGuardiasHoy`).
+- [x] **Paso 2:** `npm run lint && npm run build` → sin errores.
 
 ### Task 7: Verificación y seguimiento
 
 **Files:**
 - Modify: `docs/specs/F3-03-pwa-guardias.md` (decisiones de implementación, si las hay), `docs/seguimiento.md`, `proyects/SEGUIMIENTO.md`
 
-- [ ] **Paso 1:** `backend: .venv/Scripts/python -m pytest -q` → todo en verde · `frontend: npm run lint && npm run build` → sin errores.
-- [ ] **Paso 2: comprobación manual** con el seed (`python -m scripts.seed_demo --admin-email <tu correo>`, que configura franjas y horarios) y Adrián con sesión iniciada en `http://localhost:5173`. Sin ausencias en el seed, se crean dos a mano en la BD de desarrollo (`ausencias` con el esquema de F3-02 §4.3) para un día lectivo. Comprobar en escritorio y en móvil (375 px):
+- [x] **Paso 1:** `backend: .venv/Scripts/python -m pytest -q` → todo en verde · `frontend: npm run lint && npm run build` → sin errores.
+- [x] **Paso 2: comprobación manual** con el seed (`python -m scripts.seed_demo --admin-email <tu correo>`, que configura franjas y horarios) y Adrián con sesión iniciada en `http://localhost:5173`. Sin ausencias en el seed, se crean dos a mano en la BD de desarrollo (`ausencias` con el esquema de F3-02 §4.3) para un día lectivo. Comprobar en escritorio y en móvil (375 px):
   1. Como jefatura/admin: «Asignar guardias del día» crea y asigna; el toast cuadra con el cuadrante.
   2. «Cambiar quién la cubre» lista disponibles con contadores en orden ascendente; al elegir otro, aparece «La cubre: …» y «Le corresponde» no cambia.
   3. «Marcar como cubierta» pide confirmación; tras ella el estado es «Cubierta» y no quedan acciones.
@@ -244,5 +244,5 @@ Reglas: solo se pide `listGuardias` si `claveDia(hoy)` no es `null` (no hay peti
   9. Como docente: ve el cuadrante sin botones de acción y sus guardias resaltadas; «Tu día» muestra la suya.
   10. Navegar a sábado o domingo con el selector → salta al lunes; la portada en fin de semana no hace petición de guardias.
   11. Teclado: todas las acciones se pueden hacer con Tab/Enter/Espacio y el foco es visible.
-- [ ] **Paso 3:** registrar las pruebas en `docs/seguimiento.md`: I3-09 → `COMPLETADA` si todo pasa, o `EN CURSO` con lo que falte; anotar que los tests de front quedan pendientes de M-4 (Aymen). Actualizar el tablero maestro.
-- [ ] **Paso 4:** commit solo cuando Adrián lo pida.
+- [x] **Paso 3:** registrar las pruebas en `docs/seguimiento.md`: I3-09 → `COMPLETADA` si todo pasa, o `EN CURSO` con lo que falte; anotar que los tests de front quedan pendientes de M-4 (Aymen). Actualizar el tablero maestro.
+- [x] **Paso 4:** commit solo cuando Adrián lo pida.
