@@ -246,7 +246,7 @@ Campo flexible validado según `tipo` (memoria, apartado 5.7). Campos no previst
 
 ## Convivencia (aula de convivencia)
 
-Contrato definido en [F3-04](specs/F3-04-convivencia.md) (I3-01); runtime pendiente (I3-10, I3-11). Todos los endpoints exigen JWT. Entradas con `extra="forbid"` (campos desconocidos como `estado` o `creado_por_id` → `422`). Las operaciones auditadas con registro obligatorio (`record_required`) responden `503` si no se puede auditar, y no devuelven datos.
+Contrato definido e implementado según [F3-04](specs/F3-04-convivencia.md) (I3-01, I3-10, I3-11). Todos los endpoints exigen JWT. Entradas con `extra="forbid"` (campos desconocidos como `estado` o `creado_por_id` → `422`). Las operaciones auditadas con registro obligatorio (`record_required`) responden `503` si no se puede auditar, y no devuelven datos.
 
 | Método | Endpoint | Auth | Roles | Descripción |
 |--------|----------|------|-------|-------------|
@@ -355,7 +355,6 @@ Módulos de la memoria del proyecto **sin endpoints** en este OpenAPI (se defini
 
 | Módulo memoria | Notas |
 |----------------|-------|
-| Aula de convivencia | Contrato definido (ver «Convivencia»); runtime y PWA pendientes. Fuera: vínculo con partes disciplinarios y retención |
 | Comparador de horarios | Intersección de huecos libres entre docentes |
 | Repositorio documental | Docs por departamento / proyecto |
 | Reserva de espacios y recursos | Con detección de solapamientos |

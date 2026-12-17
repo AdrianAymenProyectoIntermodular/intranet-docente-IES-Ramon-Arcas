@@ -92,6 +92,8 @@ async def _es_activo(db: AsyncIOMotorDatabase, usuario_id: str) -> bool:
         {"_id": ObjectId(usuario_id), "estado": UsuarioEstado.activo.value}, {"_id": 1}
     )
     return doc is not None
+
+
 def decidir_responsable(
     titulares_ids: list[str], sustituto: str | None, sustituto_activo: bool, ausentes: set[str]
 ) -> tuple[str, Via] | None:

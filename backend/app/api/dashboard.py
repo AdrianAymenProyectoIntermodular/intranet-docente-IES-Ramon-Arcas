@@ -9,6 +9,7 @@ from app.core.deps import require_roles
 from app.models.dashboard import (
     ConfiguracionDashboard,
     ConfiguracionDashboardPut,
+    DashboardConvivencia,
     DashboardFem,
     DashboardKpis,
     DashboardRetrasos,
@@ -47,6 +48,15 @@ async def get_dashboard_retrasos(
 ) -> DashboardRetrasos:
     """KPI 3: retrasos por grupo y módulo y alumnado sobre el umbral (por defecto, curso escolar actual)."""
     return await dashboard_service.get_retrasos(get_db(), curso_escolar=curso_escolar)
+
+
+@router.get("/convivencia", response_model=DashboardConvivencia)
+async def get_dashboard_convivencia(
+    _current: Direccion,
+    curso_escolar: Annotated[str | None, Query(pattern=r"^\d{4}/\d{4}$", examples=["2026/2027"])] = None,
+) -> DashboardConvivencia:
+    """KPI 8: uso del aula de convivencia del curso escolar (solo agregados, sin nombres ni ids)."""
+    return await dashboard_service.get_convivencia(get_db(), curso_escolar=curso_escolar)
 
 
 @router.get("/configuracion", response_model=ConfiguracionDashboard)

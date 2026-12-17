@@ -1,6 +1,7 @@
 import { CircleCheck, CircleDashed, CircleDot, RefreshCw } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { useState } from 'react'
+import { ConvivenciaPanel } from './direccion/ConvivenciaPanel'
 import { RetrasosPanel } from './direccion/RetrasosPanel'
 import { PageHeader } from '../components/layout/PageHeader'
 import { Button } from '../components/ui/Button'
@@ -40,7 +41,11 @@ const INDICADORES: { nombre: string; estado: EstadoKpi; nota: string }[] = [
     estado: 'disponible',
     nota: 'Publicada = solicitud resuelta o cerrada por el administrador de RRSS.',
   },
-  { nombre: 'Uso del aula de convivencia', estado: 'pendiente', nota: 'Módulo no iniciado.' },
+  {
+    nombre: 'Uso del aula de convivencia',
+    estado: 'disponible',
+    nota: 'Derivaciones, franjas previstas, asistencia y franjas sin docente por curso escolar (solo agregados).',
+  },
   { nombre: 'Comisiones de servicio gestionadas', estado: 'pendiente', nota: 'Módulo no iniciado.' },
 ]
 
@@ -126,6 +131,8 @@ export function DireccionPage() {
       </div>
 
       <RetrasosPanel recarga={recarga} />
+
+      <ConvivenciaPanel recarga={recarga} />
 
       <Panel
         title="Empresas FEM activas"

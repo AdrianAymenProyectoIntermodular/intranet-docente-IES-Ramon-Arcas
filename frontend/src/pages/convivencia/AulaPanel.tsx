@@ -32,14 +32,12 @@ export function AulaPanel() {
   const [guardando, setGuardando] = useState<ReadonlySet<string>>(new Set())
   const peticion = useRef(0)
 
-  const cargarSinAcceso = useCallback(async (aviso?: string) => {
-    let franjas: MiFranjaConvivencia[] | null = null
+  const leerSinAcceso = useCallback(async (): Promise<MiFranjaConvivencia[] | null> => {
     try {
-      franjas = await listMisFranjasConvivencia()
+      return await listMisFranjasConvivencia()
     } catch {
-      franjas = null
+      return null
     }
-    setEstado({ tipo: 'sin-acceso', franjas, aviso })
   }, [])
 
   const cargar = useCallback(async (mostrarCarga = true) => {
@@ -50,14 +48,31 @@ export function AulaPanel() {
       if (id === peticion.current) setEstado({ tipo: 'aula', aula })
     } catch (err) {
       if (id !== peticion.current) return
-      if (err instanceof ApiError && err.status === 403) await cargarSinAcceso()
-      else setEstado({ tipo: 'error', mensaje: errorMessage(err) })
+      if (err instanceof ApiError && err.status === 403) {
+        const franjas = await leerSinAcceso()
+        if (id === peticion.current) setEstado({ tipo: 'sin-acceso', franjas })
+      } else {
+        setEstado({ tipo: 'error', mensaje: errorMessage(err) })
+      }
     }
-  }, [cargarSinAcceso])
+  }, [leerSinAcceso])
 
   useEffect(() => {
-    void cargar(false)
-  }, [cargar])
+    const id = ++peticion.current
+    void getAulaConvivencia()
+      .then((aula) => {
+        if (id === peticion.current) setEstado({ tipo: 'aula', aula })
+      })
+      .catch(async (err: unknown) => {
+        if (id !== peticion.current) return
+        if (err instanceof ApiError && err.status === 403) {
+          const franjas = await leerSinAcceso()
+          if (id === peticion.current) setEstado({ tipo: 'sin-acceso', franjas })
+        } else {
+          setEstado({ tipo: 'error', mensaje: errorMessage(err) })
+        }
+      })
+  }, [leerSinAcceso])
 
   async function marcar(derivacionId: string, asistio: boolean) {
     setGuardando((prev) => new Set(prev).add(derivacionId))
@@ -78,7 +93,9 @@ export function AulaPanel() {
       )
     } catch (err) {
       if (err instanceof ApiError && err.status === 403) {
-        await cargarSinAcceso('Tu franja ha terminado')
+        const id = ++peticion.current
+        const franjas = await leerSinAcceso()
+        if (id === peticion.current) setEstado({ tipo: 'sin-acceso', franjas, aviso: 'Tu franja ha terminado' })
       } else if (err instanceof ApiError && err.status === 404) {
         toast.error(err.message)
         await cargar()

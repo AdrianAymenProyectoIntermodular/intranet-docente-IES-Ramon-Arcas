@@ -1,13 +1,17 @@
 """Servicio de KPIs del dashboard."""
 
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, timedelta
 
 from bson import ObjectId
 from motor.motor_asyncio import AsyncIOMotorDatabase
 
 from app.models.dashboard import (
     AlumnoSobreUmbral,
+    AsistenciasConvivencia,
     ConfiguracionDashboard,
+    ConvivenciaPorGrupo,
+    ConvivenciaPorMes,
+    DashboardConvivencia,
     DashboardFem,
     DashboardKpis,
     DashboardRetrasos,
@@ -18,11 +22,13 @@ from app.models.dashboard import (
     RetrasosGrupo,
     RetrasosModulo,
 )
-from app.models.usuario import UsuarioPublic
-from app.services.retraso_service import curso_escolar_de
 from app.models.fem import FemEstado
 from app.models.ticket import TicketEstado, TicketTipo
-from app.models.usuario import UsuarioEstado
+from app.models.usuario import UsuarioEstado, UsuarioPublic
+from app.services import convivencia_acceso, franja_service
+from app.services.ausencias_consulta import ausentes_en
+from app.services.guardia_service import DIAS, ZONA_CENTRO, dia_semana
+from app.services.retraso_service import curso_escolar_de
 
 
 async def get_kpis(db: AsyncIOMotorDatabase) -> DashboardKpis:
@@ -235,4 +241,188 @@ async def get_fem(db: AsyncIOMotorDatabase) -> DashboardFem:
             previstas=float(h["previstas"]),
             porcentaje=_porcentaje(h["cursadas"], h["previstas"]),
         ),
+    )
+
+
+def _rango_curso(curso_escolar: str) -> tuple[date, date]:
+    inicio = int(curso_escolar.split("/")[0])
+    return date(inicio, 9, 1), date(inicio + 1, 8, 31)
+
+
+async def _titulares_convivencia(db: AsyncIOMotorDatabase) -> dict[tuple[str, str], list[str]]:
+    """Mapa `(dia_semana, franja_id) -> [usuario_id]` con guardia de convivencia activa."""
+    filtro = {
+        "estado": UsuarioEstado.activo.value,
+        "$or": [
+            {f"horario.{dia}": {"$elemMatch": {"tipo": "guardia", "destino": "convivencia"}}}
+            for dia in DIAS
+        ],
+    }
+    mapa: dict[tuple[str, str], list[str]] = {}
+    async for u in db["usuarios"].find(filtro, {"horario": 1}):
+        uid = str(u["_id"])
+        horario = u.get("horario") or {}
+        for dia in DIAS:
+            for bloque in horario.get(dia, []):
+                if bloque.get("tipo") == "guardia" and bloque.get("destino") == "convivencia" and bloque.get("franja"):
+                    mapa.setdefault((dia, bloque["franja"]), []).append(uid)
+    return mapa
+
+
+async def _contar_franjas_sin_docente(
+    db: AsyncIOMotorDatabase, terminadas: set[tuple[date, str]]
+) -> int:
+    if not terminadas:
+        return 0
+    titulares = await _titulares_convivencia(db)
+    fechas_iso = sorted({d.isoformat() for d, _ in terminadas})
+    sustitutos = {
+        (s["fecha"], s["franja"]): s["usuario_id"]
+        async for s in db["convivencia_sustituciones"].find({"fecha": {"$in": fechas_iso}})
+    }
+    oids = [ObjectId(uid) for uid in set(sustitutos.values()) if ObjectId.is_valid(uid)]
+    activos = (
+        {
+            str(u["_id"])
+            async for u in db["usuarios"].find(
+                {"_id": {"$in": oids}, "estado": UsuarioEstado.activo.value}, {"_id": 1}
+            )
+        }
+        if oids
+        else set()
+    )
+    sin_docente = 0
+    for fecha, franja_id in terminadas:
+        sustituto = sustitutos.get((fecha.isoformat(), franja_id))
+        ausentes = await ausentes_en(db, fecha, franja_id) if sustituto is None else set()
+        if (
+            convivencia_acceso.decidir_responsable(
+                titulares.get((dia_semana(fecha), franja_id), []),
+                sustituto,
+                sustituto in activos,
+                ausentes,
+            )
+            is None
+        ):
+            sin_docente += 1
+    return sin_docente
+
+
+async def get_convivencia(
+    db: AsyncIOMotorDatabase,
+    curso_escolar: str | None = None,
+    momento: datetime | None = None,
+) -> DashboardConvivencia:
+    """KPI 8: uso del aula de convivencia en el curso escolar (solo agregados, sin nombres ni ids)."""
+    momento = momento if momento is not None else convivencia_acceso.ahora()
+    local = momento.astimezone(ZONA_CENTRO)
+    hoy_local = local.date()
+    hora_local = local.strftime("%H:%M")
+
+    curso = curso_escolar or curso_escolar_de(hoy_local)
+    inicio_curso, fin_curso = _rango_curso(curso)
+
+    docs = [
+        d
+        async for d in db["convivencia_derivaciones"].find(
+            {
+                "estado": "activa",
+                "fecha_inicio": {"$lte": fin_curso.isoformat()},
+                "fecha_fin": {"$gte": inicio_curso.isoformat()},
+            }
+        )
+    ]
+
+    lectivas = await franja_service.lectivas(db)
+    lectivas_por_id = {f.id: f for f in lectivas}
+    ids_lectivas = [f.id for f in lectivas]
+
+    oids = [ObjectId(aid) for aid in {d["alumno_id"] for d in docs} if ObjectId.is_valid(aid)]
+    grupos_alumno = (
+        {
+            str(a["_id"]): (a.get("grupo") or "Sin grupo")
+            async for a in db["alumnos"].find({"_id": {"$in": oids}}, {"grupo": 1})
+        }
+        if oids
+        else {}
+    )
+
+    derivaciones_curso = 0
+    alumnos_unicos: set[str] = set()
+    por_grupo: dict[str, list[int]] = {}
+    por_mes: dict[str, list[int]] = {}
+    previstas_unicas: set[tuple[str, date, str]] = set()
+    slots: list[tuple[str, date, str, bool]] = []
+    terminadas_con_derivacion: set[tuple[date, str]] = set()
+
+    for d in docs:
+        f_ini = date.fromisoformat(d["fecha_inicio"])
+        f_fin = date.fromisoformat(d["fecha_fin"])
+        grupo = grupos_alumno.get(d["alumno_id"], "Sin grupo")
+        if inicio_curso <= f_ini <= fin_curso:
+            derivaciones_curso += 1
+            alumnos_unicos.add(d["alumno_id"])
+            por_grupo.setdefault(grupo, [0, 0])[0] += 1
+            por_mes.setdefault(f_ini.strftime("%Y-%m"), [0, 0])[0] += 1
+
+        franjas_deriv = [fid for fid in (d.get("franjas") or ids_lectivas) if fid in lectivas_por_id]
+        dia = max(f_ini, inicio_curso)
+        limite = min(f_fin, fin_curso)
+        while dia <= limite:
+            if dia.weekday() <= 4:
+                mes = dia.strftime("%Y-%m")
+                for fid in franjas_deriv:
+                    clave = (d["alumno_id"], dia, fid)
+                    if clave in previstas_unicas:
+                        continue
+                    previstas_unicas.add(clave)
+                    por_grupo.setdefault(grupo, [0, 0])[1] += 1
+                    por_mes.setdefault(mes, [0, 0])[1] += 1
+                    terminada = dia < hoy_local or (dia == hoy_local and lectivas_por_id[fid].fin <= hora_local)
+                    slots.append((str(d["_id"]), dia, fid, terminada))
+                    if terminada:
+                        terminadas_con_derivacion.add((dia, fid))
+            dia += timedelta(days=1)
+
+    asistio = 0
+    no_asistio = 0
+    sin_marcar = 0
+    if slots:
+        deriv_ids = [str(d["_id"]) for d in docs]
+        marcas = {
+            (m["derivacion_id"], m["fecha"], m["franja"]): bool(m["asistio"])
+            async for m in db["convivencia_asistencias"].find(
+                {
+                    "derivacion_id": {"$in": deriv_ids},
+                    "fecha": {"$gte": inicio_curso.isoformat(), "$lte": fin_curso.isoformat()},
+                },
+                {"derivacion_id": 1, "fecha": 1, "franja": 1, "asistio": 1},
+            )
+        }
+        for did, dia, fid, terminada in slots:
+            marca = marcas.get((did, dia.isoformat(), fid))
+            if marca is True:
+                asistio += 1
+            elif marca is False:
+                no_asistio += 1
+            elif terminada:
+                sin_marcar += 1
+
+    franjas_sin_docente = await _contar_franjas_sin_docente(db, terminadas_con_derivacion)
+
+    return DashboardConvivencia(
+        curso_escolar=curso,
+        derivaciones=derivaciones_curso,
+        alumnos_distintos=len(alumnos_unicos),
+        franjas_previstas=len(previstas_unicas),
+        asistencias=AsistenciasConvivencia(asistio=asistio, no_asistio=no_asistio, sin_marcar=sin_marcar),
+        por_grupo=[
+            ConvivenciaPorGrupo(grupo=g, derivaciones=vals[0], franjas_previstas=vals[1])
+            for g, vals in sorted(por_grupo.items(), key=lambda kv: (-kv[1][1], -kv[1][0], kv[0]))
+        ],
+        por_mes=[
+            ConvivenciaPorMes(mes=m, derivaciones=vals[0], franjas_previstas=vals[1])
+            for m, vals in sorted(por_mes.items(), key=lambda kv: kv[0])
+        ],
+        franjas_sin_docente=franjas_sin_docente,
     )

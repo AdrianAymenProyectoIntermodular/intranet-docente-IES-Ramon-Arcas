@@ -284,18 +284,18 @@ async def put_horario(
             franja = franjas.get(b.franja)
             if franja is None:
                 raise HTTPException(
-                    status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                    status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
                     detail=f"La franja '{b.franja}' no existe",
                 )
             if b.franja in usadas:
                 raise HTTPException(
-                    status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                    status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
                     detail=f"La franja '{b.franja}' está repetida el {dia}",
                 )
             usadas.add(b.franja)
             if franja.tipo == "recreo" and (b.tipo != "guardia" or b.destino == "convivencia"):
                 raise HTTPException(
-                    status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                    status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
                     detail=f"La franja '{franja.id}' es un recreo: solo admite guardias ordinarias",
                 )
             bloque = {"inicio": franja.inicio, "fin": franja.fin, "franja": franja.id, "tipo": b.tipo}

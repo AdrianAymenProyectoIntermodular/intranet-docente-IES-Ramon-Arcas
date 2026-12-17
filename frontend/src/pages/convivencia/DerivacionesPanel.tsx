@@ -12,7 +12,7 @@ import { listDerivaciones } from '../../services/convivencia'
 import { listFranjas } from '../../services/modulos'
 import type { Derivacion, DerivacionVigencia } from '../../services/types'
 import { AnularDerivacionModal, DerivacionModal } from './DerivacionModal'
-import { soloLectivas } from './utils'
+import { etiquetaFranja, soloLectivas } from './utils'
 
 const VIGENCIAS: TabItem<DerivacionVigencia>[] = [
   { value: 'hoy', label: 'Hoy' },
@@ -43,6 +43,7 @@ export function DerivacionesPanel() {
   const derivaciones = useApi(() => listDerivaciones({ vigencia }), [vigencia])
   const franjas = useApi(listFranjas)
   const lectivas = useMemo(() => soloLectivas(franjas.data ?? []), [franjas.data])
+  const franjaPorId = useMemo(() => new Map(lectivas.map((f) => [f.id, f])), [lectivas])
 
   const alGuardar = (mensaje: string) => {
     setNueva(false)
@@ -92,7 +93,14 @@ export function DerivacionesPanel() {
                     {formatFecha(d.fecha_inicio)}
                     {d.fecha_fin !== d.fecha_inicio && ` – ${formatFecha(d.fecha_fin)}`}
                     {' · '}
-                    {d.franjas.length === 0 ? 'Día completo' : `Franjas ${d.franjas.join(', ')}`}
+                    {d.franjas.length === 0
+                      ? 'Día completo'
+                      : d.franjas
+                          .map((fid) => {
+                            const f = franjaPorId.get(fid)
+                            return f ? etiquetaFranja(f) : `Franja ${fid}`
+                          })
+                          .join(' · ')}
                   </p>
                   <p>
                     <span className="subtle">Motivo: </span>

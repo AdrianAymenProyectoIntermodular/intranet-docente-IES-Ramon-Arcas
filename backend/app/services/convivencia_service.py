@@ -78,18 +78,18 @@ def _tiene_dia_lectivo(inicio: date, fin: date) -> bool:
 
 async def _validar_franjas(db: AsyncIOMotorDatabase, franjas: list[str]) -> None:
     if len(set(franjas)) != len(franjas):
-        raise _error(status.HTTP_422_UNPROCESSABLE_ENTITY, "Hay franjas repetidas")
+        raise _error(status.HTTP_422_UNPROCESSABLE_CONTENT, "Hay franjas repetidas")
     lectivas = {f.id for f in await franja_service.lectivas(db)}
     for franja in franjas:
         if franja not in lectivas:
-            raise _error(status.HTTP_422_UNPROCESSABLE_ENTITY, f"La franja «{franja}» no existe o no es lectiva")
+            raise _error(status.HTTP_422_UNPROCESSABLE_CONTENT, f"La franja «{franja}» no existe o no es lectiva")
 
 
 def _validar_rango(inicio: date, fin: date) -> None:
     if fin < inicio:
-        raise _error(status.HTTP_422_UNPROCESSABLE_ENTITY, "fecha_fin no puede ser anterior a fecha_inicio")
+        raise _error(status.HTTP_422_UNPROCESSABLE_CONTENT, "fecha_fin no puede ser anterior a fecha_inicio")
     if not _tiene_dia_lectivo(inicio, fin):
-        raise _error(status.HTTP_422_UNPROCESSABLE_ENTITY, "El rango no contiene ningún día lectivo (lunes a viernes)")
+        raise _error(status.HTTP_422_UNPROCESSABLE_CONTENT, "El rango no contiene ningún día lectivo (lunes a viernes)")
 
 
 def _franjas_se_cruzan(a: list[str], b: list[str]) -> bool:
@@ -127,7 +127,7 @@ async def _alumno_o_422(db: AsyncIOMotorDatabase, alumno_id: str) -> dict[str, A
     oid = _oid_o_none(alumno_id)
     doc = await db[COLLECTION_ALUMNOS].find_one({"_id": oid}) if oid else None
     if doc is None:
-        raise _error(status.HTTP_422_UNPROCESSABLE_ENTITY, "El alumno no existe")
+        raise _error(status.HTTP_422_UNPROCESSABLE_CONTENT, "El alumno no existe")
     return doc
 
 
@@ -188,7 +188,7 @@ def _exigir_editable(doc: dict[str, Any], hoy: date) -> None:
 async def crear(db: AsyncIOMotorDatabase, payload: DerivacionCreate, actor: UsuarioPublic) -> Derivacion:
     hoy = guardia_service.hoy()
     if payload.fecha_inicio < hoy:
-        raise _error(status.HTTP_422_UNPROCESSABLE_ENTITY, "fecha_inicio no puede ser anterior a hoy")
+        raise _error(status.HTTP_422_UNPROCESSABLE_CONTENT, "fecha_inicio no puede ser anterior a hoy")
     _validar_rango(payload.fecha_inicio, payload.fecha_fin)
     await _validar_franjas(db, payload.franjas)
     alumno = await _alumno_o_422(db, payload.alumno_id)
@@ -261,9 +261,9 @@ async def editar(
     franjas = payload.franjas if payload.franjas is not None else list(antes_doc.get("franjas", []))
 
     if payload.fecha_inicio is not None and payload.fecha_inicio != inicio_actual and inicio < hoy:
-        raise _error(status.HTTP_422_UNPROCESSABLE_ENTITY, "fecha_inicio no puede ser anterior a hoy")
+        raise _error(status.HTTP_422_UNPROCESSABLE_CONTENT, "fecha_inicio no puede ser anterior a hoy")
     if fin < hoy:
-        raise _error(status.HTTP_422_UNPROCESSABLE_ENTITY, "fecha_fin no puede ser anterior a hoy")
+        raise _error(status.HTTP_422_UNPROCESSABLE_CONTENT, "fecha_fin no puede ser anterior a hoy")
     _validar_rango(inicio, fin)
     if payload.franjas is not None:
         await _validar_franjas(db, franjas)
@@ -329,7 +329,7 @@ async def listar(db: AsyncIOMotorDatabase, vigencia: str, alumno_id: str | None)
         filtro = {"estado": "activa", "fecha_inicio": {"$gt": hoy}}
     if alumno_id is not None:
         if _oid_o_none(alumno_id) is None:
-            raise _error(status.HTTP_422_UNPROCESSABLE_ENTITY, "alumno_id no válido")
+            raise _error(status.HTTP_422_UNPROCESSABLE_CONTENT, "alumno_id no válido")
         filtro["alumno_id"] = alumno_id
     cursor = db[COLLECTION_DERIVACIONES].find(filtro).sort([("fecha_inicio", 1), ("creado_en", 1)])
     return await _a_modelos(db, [d async for d in cursor])
@@ -407,7 +407,7 @@ async def poner_sustitucion(
 ) -> tuple[Sustitucion, str | None]:
     """Devuelve (sustitución vigente, usuario_id anterior o None)."""
     if fecha < convivencia_acceso.hoy():
-        raise _error(status.HTTP_422_UNPROCESSABLE_ENTITY, "La fecha no puede ser anterior a hoy")
+        raise _error(status.HTTP_422_UNPROCESSABLE_CONTENT, "La fecha no puede ser anterior a hoy")
     guardia_service.dia_semana(fecha)  # 422 en fin de semana
     await _validar_franjas(db, [franja])
     oid = _oid_o_none(payload.usuario_id)
@@ -415,7 +415,7 @@ async def poner_sustitucion(
         await db["usuarios"].find_one({"_id": oid, "estado": UsuarioEstado.activo.value}) if oid else None
     )
     if usuario is None:
-        raise _error(status.HTTP_422_UNPROCESSABLE_ENTITY, "El usuario no existe o no está activo")
+        raise _error(status.HTTP_422_UNPROCESSABLE_CONTENT, "El usuario no existe o no está activo")
 
     filtro = {"fecha": fecha.isoformat(), "franja": franja}
     cambios = {"usuario_id": payload.usuario_id, "creado_por_id": actor.id, "creado_en": utcnow()}

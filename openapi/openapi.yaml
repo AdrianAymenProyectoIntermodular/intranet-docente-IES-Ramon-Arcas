@@ -4383,7 +4383,7 @@ components:
         via:
           type: string
           nullable: true
-          enum: [titular, sustituto]
+          enum: [titular, sustituto, null]
           description: "`null` si no hay responsable"
         titular_ausente:
           type: boolean

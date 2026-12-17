@@ -56,7 +56,7 @@ def hoy() -> date:
 def dia_semana(fecha: date) -> str:
     if fecha.weekday() > 4:
         raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             detail="Las guardias solo existen de lunes a viernes",
         )
     return DIAS[fecha.weekday()]
@@ -84,7 +84,7 @@ async def _franjas_objetivo(db: AsyncIOMotorDatabase, franja: str | None) -> lis
     elegida = [f for f in franjas if f.id == franja]
     if not elegida:
         raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             detail=f"La franja '{franja}' no existe",
         )
     return elegida
@@ -223,7 +223,7 @@ def _oid_guardia(guardia_id: str) -> ObjectId:
 
 
 def _unprocessable(detail: str) -> HTTPException:
-    return HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=detail)
+    return HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=detail)
 
 
 def _nombre_plegado(name: str) -> str:
