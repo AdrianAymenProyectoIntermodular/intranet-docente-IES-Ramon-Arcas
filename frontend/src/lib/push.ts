@@ -5,6 +5,8 @@ export type EstadoPush = 'no-soportado' | 'bloqueado' | 'inactivo' | 'activo'
 
 const CLAVE_SUSCRIPCION = 'intranet.push.suscripcion_id'
 const CLAVE_PROPIETARIO = 'intranet.push.suscripcion_usuario'
+const MSG_SUSCRIPCION_FALLIDA =
+  'Este navegador no ha podido activar los avisos push. Comprueba que el servicio de notificaciones push del navegador está habilitado.'
 
 function clavePublica(): string {
   return (import.meta.env.VITE_VAPID_PUBLIC_KEY ?? '').trim()
@@ -112,9 +114,16 @@ export async function activarPush(usuarioId: string): Promise<EstadoPush> {
     await existente.unsubscribe().catch(() => false)
     existente = null
   }
-  const sub =
-    existente ??
-    (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: clave }))
+  let sub = existente
+  if (!sub) {
+    try {
+      sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: clave })
+    } catch {
+      // Servicio push del navegador desactivado o inalcanzable (p. ej. Brave por defecto): el
+      // mensaje técnico del navegador (en inglés) no se muestra al usuario.
+      throw new Error(MSG_SUSCRIPCION_FALLIDA)
+    }
+  }
   const json = sub.toJSON()
   const p256dh = json.keys?.p256dh
   const auth = json.keys?.auth

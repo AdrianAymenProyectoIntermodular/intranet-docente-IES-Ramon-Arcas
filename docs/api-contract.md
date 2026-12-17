@@ -330,6 +330,7 @@ El backend cifra y envía (VAPID) un JSON UTF-8 de máx. 3 KB que consume el ser
 - Sin datos personales de terceros en `mensaje` (el aviso puede verse en la pantalla bloqueada).
 - I4-01 debe borrar la suscripción cuando el servicio push responda `404` o `410` (suscripción caducada o revocada).
 - La clave VAPID pública se entrega al front como variable de build `VITE_VAPID_PUBLIC_KEY`. **PD-F4-1:** PENDIENTE DE DECISIÓN si se expone por API (`GET /notificaciones/vapid`); se decide con Aymen en I4-01.
+- **PD-F4-2:** PENDIENTE DE DECISIÓN con Aymen en I4-01. Si `POST /notificaciones/suscripciones` recibe un `endpoint` que ya está registrado a nombre de **otro** usuario (equipo compartido en el que se borraron los datos del sitio sin cerrar sesión), propuesta del front: el backend reasigna la suscripción al usuario autenticado (o borra la antigua y crea una nueva) y nunca sigue enviando avisos del usuario anterior a ese dispositivo.
 
 ## Auditoría
 
