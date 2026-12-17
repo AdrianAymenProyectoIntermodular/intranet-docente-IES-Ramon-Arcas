@@ -6,13 +6,26 @@ from fastapi import APIRouter, Cookie, Depends, Response
 
 from app.core.database import get_db, get_redis
 from app.core.deps import CurrentUser
+from app.core.rate_limit import limitar_por_ip
 from app.models.usuario import AccessTokenResponse, GoogleAuthRequest, UsuarioMe
 from app.services import auth_service
 
 router = APIRouter(prefix="/auth", tags=["Auth"])
 
 
-@router.post("/google", response_model=AccessTokenResponse)
+@router.post(
+    "/google",
+    response_model=AccessTokenResponse,
+    dependencies=[
+        Depends(
+            limitar_por_ip(
+                "auth_google",
+                lambda s: s.rate_limit_login,
+                lambda s: s.rate_limit_login_ventana_s,
+            )
+        )
+    ],
+)
 async def auth_google(payload: GoogleAuthRequest, response: Response) -> AccessTokenResponse:
     """Login con id_token de Google; setea cookie refresh HttpOnly."""
     return await auth_service.login_with_google(

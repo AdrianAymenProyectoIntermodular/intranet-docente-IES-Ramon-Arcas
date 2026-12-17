@@ -85,6 +85,8 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '422':
           $ref: '#/components/responses/UnprocessableEntity'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
 
   /api/v1/auth/refresh:
     post:
@@ -1270,6 +1272,8 @@ paths:
           description: Archivo mayor de 5 MB
         '415':
           description: Formato no permitido para este tipo de solicitud
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
 
   /api/v1/tickets/{id}/adjuntos/{adjunto_id}:
     parameters:
@@ -2793,6 +2797,20 @@ components:
         application/json:
           schema:
             $ref: '#/components/schemas/ErrorDetail'
+    TooManyRequests:
+      description: Límite de peticiones superado (rate limit); reintentar tras `Retry-After` segundos
+      headers:
+        Retry-After:
+          description: Segundos que le quedan a la ventana
+          schema:
+            type: integer
+            minimum: 1
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorDetail'
+          example:
+            detail: Demasiadas peticiones. Inténtalo de nuevo en 120 s.
     ServiceUnavailable:
       description: Servicio no disponible (p. ej. no se pudo registrar la auditoría obligatoria)
       content:

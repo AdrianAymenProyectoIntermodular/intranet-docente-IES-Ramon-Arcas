@@ -6,6 +6,7 @@ import { navegacionPara } from '../../lib/navigation'
 import { Avatar } from '../ui/Avatar'
 import { Button } from '../ui/Button'
 import { Modal } from '../ui/Modal'
+import { NavBadge } from './NavBadge'
 import { esActivo } from './nav-utils'
 
 const PRINCIPALES = [
@@ -64,6 +65,7 @@ export function BottomNav() {
         >
           <Ellipsis size={22} aria-hidden />
           <span>Más</span>
+          <NavBadge moduloId="notificaciones" className="nav-badge-mas" />
         </button>
       </nav>
       <MoreSheet open={moreOpen} onClose={() => setMoreOpen(false)} />
@@ -101,6 +103,7 @@ function MoreSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
                       </span>
                       <span className="more-label">{m.label}</span>
                       {!m.disponible && <span className="nav-soon">Pronto</span>}
+                      <NavBadge moduloId={m.id} />
                     </Link>
                   </li>
                 )

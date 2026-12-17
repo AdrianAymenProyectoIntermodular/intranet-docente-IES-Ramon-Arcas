@@ -49,6 +49,13 @@ class Settings(BaseSettings):
     geocodificacion_activa: bool = True
     nominatim_url: str = "https://nominatim.openstreetmap.org/search"
 
+    # Rate limit (M-3): ventana fija en Redis.
+    rate_limit_activo: bool = True
+    rate_limit_login: int = 60
+    rate_limit_login_ventana_s: int = 300
+    rate_limit_adjuntos: int = 20
+    rate_limit_adjuntos_ventana_s: int = 600
+
     @model_validator(mode="after")
     def jwt_secret_must_be_strong_outside_dev(self) -> "Settings":
         """Fuera de development, exige un secreto JWT fuerte y no el default inseguro."""

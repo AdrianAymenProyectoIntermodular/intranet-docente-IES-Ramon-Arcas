@@ -30,7 +30,8 @@ No comparten base de datos, sesión ni autenticación.
 - `react-router` (rutas reales sin recarga), `lucide-react` (iconografía), fuentes autoalojadas `@fontsource-variable` (Roboto Slab + Figtree)
 - `leaflet` + `react-leaflet` para el mapa FEM (teselas OpenStreetMap; geocodificación Nominatim en el backend)
 - Animaciones solo con CSS (sin librería de animación), respetando `prefers-reduced-motion`
-- Manifest + iconos instalables; service worker pendiente (Fase 4, junto a Web Push)
+- Manifest + iconos instalables y service worker escrito a mano (`frontend/public/sw.js`, sin Workbox; registrado en `src/lib/pwa.ts`). Estrategia de caché `intranet-shell-v2` (se sube a mano cuando cambian `sw.js`, iconos, logos o el manifest): navegaciones network-first; `index.html` en caché como respaldo sin conexión, refrescado en cada navegación online; `/assets`, `/icons` y manifest cache-first; **la API nunca se cachea**. Gestiona los eventos `push` y `notificationclick` (el destino se valida: solo rutas relativas internas, si no `/notificaciones`). Suscripción Web Push desde Perfil (`VITE_VAPID_PUBLIC_KEY`) y bandeja `/notificaciones` con contador de no leídas; el envío del push es del backend (I4-01)
+- Rate limit (M-3): ventana fija en Redis (`app/core/rate_limit.py`, `INCR` + `EXPIRE NX`, requiere Redis ≥ 7) en `POST /auth/google` (por IP) y subida de adjuntos (por usuario); responde `429` con `Retry-After`; si Redis falla, deja pasar (fail-open)
 
 ### Infraestructura local
 

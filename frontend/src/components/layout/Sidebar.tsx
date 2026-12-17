@@ -6,6 +6,7 @@ import { navegacionPara, type GrupoNav } from '../../lib/navigation'
 import { ROL_LABEL } from '../../lib/permissions'
 import { Avatar } from '../ui/Avatar'
 import { IconButton } from '../ui/Button'
+import { NavBadge } from './NavBadge'
 import { esActivo } from './nav-utils'
 
 const GRUPOS_KEY = 'intranet.sidebar.gruposCerrados'
@@ -138,6 +139,7 @@ function SidebarGroup({
                 <Icon size={18} aria-hidden className="nav-icon" />
                 <span className="nav-label">{m.label}</span>
                 {!m.disponible && !collapsed && <span className="nav-soon">Pronto</span>}
+                <NavBadge moduloId={m.id} />
               </Link>
             </li>
           )

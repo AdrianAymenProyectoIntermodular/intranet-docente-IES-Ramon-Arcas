@@ -18,6 +18,7 @@ import { HorariosPage } from './pages/horarios/HorariosPage'
 import { InicioPage } from './pages/InicioPage'
 import { ModuloEnDesarrolloPage } from './pages/ModuloEnDesarrolloPage'
 import { NotFoundPage } from './pages/NotFoundPage'
+import { NotificacionesPage } from './pages/NotificacionesPage'
 import { PerfilPage } from './pages/PerfilPage'
 import { RetrasosPage } from './pages/RetrasosPage'
 import { SolicitudesPage } from './pages/solicitudes/SolicitudesPage'
@@ -43,6 +44,7 @@ export default function App() {
         <Route path="guardias" element={<GuardiasPage />} />
         <Route path="horario" element={<HorarioPage />} />
         <Route path="convivencia" element={<ConvivenciaPage />} />
+        <Route path="notificaciones" element={<NotificacionesPage />} />
         <Route path="perfil" element={<PerfilPage />} />
         <Route
           path="retrasos"

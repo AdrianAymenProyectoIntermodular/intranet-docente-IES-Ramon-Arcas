@@ -66,10 +66,7 @@ export const NAVEGACION: GrupoNav[] = [
         label: 'Notificaciones',
         path: '/notificaciones',
         icon: Bell,
-        disponible: false,
-        descripcion:
-          'Avisos push y por correo cuando se publique un anuncio destacado, se te asigne una guardia, cambie tu horario o cambie el estado de una de tus solicitudes.',
-        fase: 'Fase 4 — Integraciones',
+        disponible: true,
       },
       {
         id: 'rrss',

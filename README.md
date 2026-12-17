@@ -63,6 +63,13 @@ Compose espera a que Mongo y Redis estén healthy antes de arrancar el backend. 
 4. Recrea el backend (`docker compose up -d --force-recreate backend`) y reinicia Vite.
 5. Abre el front en **Chrome o Edge del sistema** (el preview embebido del editor suele bloquear el popup de Google). Si hace falta, permite ventanas emergentes para `localhost:5173`.
 
+### Service worker, avisos push y rate limit
+
+- El service worker (`frontend/public/sw.js`) se registra al cargar la página (`load`); para probarlo con la caché real usa `npm run build && npm run preview`. La API nunca se cachea.
+- **Clave VAPID:** el panel Perfil → «Avisos en este dispositivo» necesita `VITE_VAPID_PUBLIC_KEY` en `frontend/.env`. Para generar un par de claves: `npx web-push generate-vapid-keys` (la pública va al front; la privada es del backend, I4-01). Sin la variable el panel indica que los avisos no están disponibles.
+- **Probar un push sin backend:** Chrome DevTools → Application → Service Workers → campo *Push* con un JSON como `{"id":"1","tipo":"guardia_asignada","titulo":"Guardia","mensaje":"Tienes una guardia","url":"/guardias"}`. Con una `url` externa (`https://…`, `//host`) la notificación abre `/notificaciones`. El contrato del payload está en [docs/api-contract.md](docs/api-contract.md) (Notificaciones).
+- **Rate limit (M-3):** variables opcionales de `backend/.env` (ver `.env.example`): `RATE_LIMIT_ACTIVO` (`true`), `RATE_LIMIT_LOGIN` / `RATE_LIMIT_LOGIN_VENTANA_S` (60 por 300 s y por IP en `POST /auth/google`; el centro sale a Internet con una IP compartida (NAT), así que conviene ajustar `RATE_LIMIT_LOGIN` según el claustro), `RATE_LIMIT_ADJUNTOS` / `RATE_LIMIT_ADJUNTOS_VENTANA_S` (20 por 600 s y por usuario en subidas). Superado el límite: `429` con `Retry-After`. Requiere Redis ≥ 7 (`EXPIRE NX`; Compose usa `redis:7-alpine`). Detrás de un proxy, Uvicorn debe arrancar con `--proxy-headers` (despliegue, I4-06). Todo el profesorado tras la NAT del centro comparte el límite de login por IP.
+
 ### Altas y aprobación admin
 
 - El primer login OAuth crea el usuario en estado `pendiente` (puede ver `/auth/me`, no el resto de negocio).
