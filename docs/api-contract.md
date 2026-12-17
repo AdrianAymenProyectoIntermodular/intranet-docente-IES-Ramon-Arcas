@@ -20,7 +20,7 @@ Alineadas a los apuntes del profesorado (FastAPI + diseño REST):
 | POST creado | `201` + cuerpo del recurso + cabecera `Location: /api/v1/.../{id}` |
 | Mutación OK | Recurso actualizado (sin wrapper `{code, msg}`) |
 
-Códigos habituales: `200`, `201`, `204`, `400`, `401`, `403`, `404`, `409`, `422`, `503`.
+Códigos habituales: `200`, `201`, `204`, `400`, `401`, `403`, `404`, `409`, `422`, `429`, `503`.
 
 Paginación (cuando aplica): `page` (default 1), `limit` (default 10, máx. 50).
 
@@ -184,6 +184,17 @@ Campo flexible validado según `tipo` (memoria, apartado 5.7). Campos no previst
 - Conectar un modelo real: nuevo módulo en `app/services/ia/` que cumpla `GeneradorBorrador`, registrarlo en `PROVEEDORES` y configurar `IA_PROVEEDOR`, `IA_API_KEY`, `IA_MODELO`. El contrato no cambia.
 - Nada se publica automáticamente en redes.
 
+### Límite de peticiones (rate limit)
+
+Ventana fija en Redis. Al superarlo: `429`, cuerpo `{"detail": "Demasiadas peticiones. Inténtalo de nuevo en N s."}` y cabecera `Retry-After: N` (segundos restantes de la ventana, mínimo 1). Si Redis falla, la petición pasa (se registra un aviso).
+
+| Endpoint | Clave | Límite | Ventana | Ajustes |
+|----------|-------|--------|---------|---------|
+| `POST /api/v1/auth/google` | IP de la conexión (`X-Forwarded-For` se ignora) | 60 | 300 s | `RATE_LIMIT_LOGIN`, `RATE_LIMIT_LOGIN_VENTANA_S` |
+| `POST /api/v1/tickets/{id}/adjuntos` | Usuario autenticado | 20 | 600 s | `RATE_LIMIT_ADJUNTOS`, `RATE_LIMIT_ADJUNTOS_VENTANA_S` |
+
+`RATE_LIMIT_ACTIVO=false` lo desactiva (la suite de tests lo hace por defecto).
+
 ### Adjuntos
 
 - Almacenados en GridFS (MongoDB); el ticket guarda sus metadatos en `adjuntos`.
@@ -306,6 +317,19 @@ Contrato definido e implementado según [F3-04](specs/F3-04-convivencia.md) (I3-
 | DELETE | `/api/v1/notificaciones/suscripciones/{id}` | Auth | dueño | Eliminar suscripción (`204`) |
 
 Las notificaciones **no se crean desde la API**: las generan los servicios ante eventos de negocio.
+
+### Payload del Web Push (contrato para I4-01)
+
+El backend cifra y envía (VAPID) un JSON UTF-8 de máx. 3 KB que consume el service worker de la PWA ([F4-01 §5.3](specs/F4-01-pwa-push-bandeja.md)):
+
+```json
+{ "id": "<id de la notificación>", "tipo": "guardia_asignada", "titulo": "…", "mensaje": "…", "url": "/guardias" }
+```
+
+- `url` se calcula con la tabla de destinos de F4-01 §5.2 y es siempre una ruta relativa interna (el service worker descarta URLs externas, `//host` y `\`, y abre `/notificaciones`).
+- Sin datos personales de terceros en `mensaje` (el aviso puede verse en la pantalla bloqueada).
+- I4-01 debe borrar la suscripción cuando el servicio push responda `404` o `410` (suscripción caducada o revocada).
+- La clave VAPID pública se entrega al front como variable de build `VITE_VAPID_PUBLIC_KEY`. **PD-F4-1:** PENDIENTE DE DECISIÓN si se expone por API (`GET /notificaciones/vapid`); se decide con Aymen en I4-01.
 
 ## Auditoría
 

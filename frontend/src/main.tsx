@@ -4,6 +4,7 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { BrowserRouter } from 'react-router'
 import App from './App'
+import { registrarServiceWorker } from './lib/pwa'
 import { AuthProvider } from './auth/AuthProvider'
 import { ToastProvider } from './components/ui/ToastProvider'
 import './styles/tokens.css'
@@ -24,3 +25,7 @@ createRoot(document.getElementById('root')!).render(
     </BrowserRouter>
   </StrictMode>,
 )
+
+window.addEventListener('load', () => {
+  void registrarServiceWorker()
+})

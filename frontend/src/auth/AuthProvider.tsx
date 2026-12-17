@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { desactivarPush, limpiarSuscripcionAjena } from '../lib/push'
 import { ApiError, bootstrapSession, errorMessage } from '../services/api'
 import { fetchMe, logout as apiLogout } from '../services/auth'
 import type { UsuarioMe } from '../services/types'
@@ -29,6 +30,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         return
       }
       const me = await fetchMe()
+      void limpiarSuscripcionAjena(me.id)
       setUser(me)
       setStatus(statusDe(me))
     } catch (err) {
@@ -45,6 +47,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const logout = useCallback(async () => {
     try {
+      // RF-6: mejor esfuerzo; un equipo compartido no debe seguir recibiendo avisos del usuario anterior.
+      await Promise.race([
+        desactivarPush().catch(() => {}),
+        new Promise<void>((resolve) => setTimeout(resolve, 3000)),
+      ])
       await apiLogout()
     } finally {
       setUser(null)

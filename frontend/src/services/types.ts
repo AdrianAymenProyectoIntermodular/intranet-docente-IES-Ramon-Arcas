@@ -438,3 +438,38 @@ export type DashboardConvivencia = {
   por_mes: { mes: string; derivaciones: number; franjas_previstas: number }[]
   franjas_sin_docente: number
 }
+
+// --- Notificaciones (contrato OpenAPI /api/v1/notificaciones) ---
+
+export type NotificacionTipo = 'anuncio_destacado' | 'guardia_asignada' | 'horario_modificado' | 'ticket_estado'
+
+export type Notificacion = {
+  id: string
+  tipo: NotificacionTipo
+  titulo: string
+  mensaje?: string
+  recurso_tipo: string | null
+  recurso_id: string | null
+  leida: boolean
+  creada_en: string
+}
+
+export type NotificacionPaginated = {
+  items: Notificacion[]
+  page: number
+  limit: number
+  total: number
+  no_leidas: number
+}
+
+export type SuscripcionPush = {
+  id: string
+  dispositivo: string | null
+  creada_en: string
+}
+
+export type SuscripcionPushPayload = {
+  endpoint: string
+  keys: { p256dh: string; auth: string }
+  dispositivo?: string
+}
