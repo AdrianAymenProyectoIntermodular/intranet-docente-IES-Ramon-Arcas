@@ -26,7 +26,7 @@ Base ejecutable (auth/usuarios + módulos Aymen + cierre de sesión Google + aud
 
 ### Fuera de contrato aún (fases posteriores)
 
-Comparador de horarios, repositorio documental, reservas, comisiones, proveedor real de IA para RRSS, Google Calendar. Ver [docs/architecture.md](docs/architecture.md) (temporalización) y [docs/api-contract.md](docs/api-contract.md).
+Comparador de horarios, repositorio documental, reservas, comisiones, proveedor real de IA para RRSS. Ver [docs/architecture.md](docs/architecture.md) (temporalización) y [docs/api-contract.md](docs/api-contract.md).
 
 ## Arranque rápido
 
@@ -69,6 +69,13 @@ Compose espera a que Mongo y Redis estén healthy antes de arrancar el backend. 
 - **Clave VAPID:** el panel Perfil → «Avisos en este dispositivo» necesita `VITE_VAPID_PUBLIC_KEY` en `frontend/.env`. Para generar un par de claves: `npx web-push generate-vapid-keys` (la pública va al front; la privada es del backend, I4-01). Sin la variable el panel indica que los avisos no están disponibles.
 - **Probar un push sin backend:** Chrome DevTools → Application → Service Workers → campo *Push* con un JSON como `{"id":"1","tipo":"guardia_asignada","titulo":"Guardia","mensaje":"Tienes una guardia","url":"/guardias"}`. Con una `url` externa (`https://…`, `//host`) la notificación abre `/notificaciones`. El contrato del payload está en [docs/api-contract.md](docs/api-contract.md) (Notificaciones).
 - **Rate limit (M-3):** variables opcionales de `backend/.env` (ver `.env.example`): `RATE_LIMIT_ACTIVO` (`true`), `RATE_LIMIT_LOGIN` / `RATE_LIMIT_LOGIN_VENTANA_S` (60 por 300 s y por IP en `POST /auth/google`; el centro sale a Internet con una IP compartida (NAT), así que conviene ajustar `RATE_LIMIT_LOGIN` según el claustro), `RATE_LIMIT_ADJUNTOS` / `RATE_LIMIT_ADJUNTOS_VENTANA_S` (20 por 600 s y por usuario en subidas). Superado el límite: `429` con `Retry-After`. Requiere Redis ≥ 7 (`EXPIRE NX`; Compose usa `redis:7-alpine`). Detrás de un proxy, Uvicorn debe arrancar con `--proxy-headers` (despliegue, I4-06). Todo el profesorado tras la NAT del centro comparte el límite de login por IP.
+
+### Google Calendar (F4-02)
+
+- Opcional y por docente: Perfil → «Google Calendar». La intranet crea en la cuenta del docente el calendario «Intranet IES Ramón Arcas» y mantiene en él sus guardias (solo intranet → Google).
+- Configuración del backend (`backend/.env`, ver `.env.example`): `GOOGLE_CALENDAR_CLIENT_ID` y `GOOGLE_CALENDAR_CLIENT_SECRET` de un **proyecto de Google Cloud propio para Calendar** (distinto del de login; Calendar API habilitada, pantalla de consentimiento externa en *Testing* con usuarios de prueba, cliente web con origen `http://localhost:5173`), y el anillo de claves `GOOGLE_TOKEN_KEYS` / `GOOGLE_TOKEN_KEY_VERSION` para cifrar los tokens. Sin ellas el panel indica que no está configurado. Pasos detallados: [F4-02 §10](docs/specs/F4-02-oauth-completo-calendar.md).
+- En modo *Testing* de Google las autorizaciones caducan a los 7 días: el panel pasará a «volver a conectar».
+- Rotación de la clave de cifrado: añadir la nueva versión al anillo, cambiar `GOOGLE_TOKEN_KEY_VERSION` y ejecutar `docker compose exec backend python -m scripts.rotar_clave_google`.
 
 ### Altas y aprobación admin
 

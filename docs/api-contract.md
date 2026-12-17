@@ -332,6 +332,22 @@ El backend cifra y envía (VAPID) un JSON UTF-8 de máx. 3 KB que consume el ser
 - La clave VAPID pública se entrega al front como variable de build `VITE_VAPID_PUBLIC_KEY`. **PD-F4-1:** PENDIENTE DE DECISIÓN si se expone por API (`GET /notificaciones/vapid`); se decide con Aymen en I4-01.
 - **PD-F4-2:** PENDIENTE DE DECISIÓN con Aymen en I4-01. Si `POST /notificaciones/suscripciones` recibe un `endpoint` que ya está registrado a nombre de **otro** usuario (equipo compartido en el que se borraron los datos del sitio sin cerrar sesión), propuesta del front: el backend reasigna la suscripción al usuario autenticado (o borra la antigua y crea una nueva) y nunca sigue enviando avisos del usuario anterior a ese dispositivo.
 
+## Integraciones — Google Calendar
+
+Conexión voluntaria y por usuario con su Google Calendar ([F4-02](specs/F4-02-oauth-completo-calendar.md)). Cualquier rol con cuenta activa; solo actúan sobre el propio usuario.
+
+| Método | Endpoint | Auth | Descripción | Códigos |
+|--------|----------|------|-------------|---------|
+| GET | `/api/v1/integraciones/google-calendar` | Auth | Estado: `no-configurado`, `desconectado`, `conectado` o `error` (con `motivo`) | `200` |
+| POST | `/api/v1/integraciones/google-calendar/autorizacion` | Auth | Body `{ informacion_aceptada: true, version_informacion }` → `{ client_id, ambitos, state }` | `200`, `409` no configurado, `422` sin aceptar |
+| POST | `/api/v1/integraciones/google-calendar` | Auth | Body `{ code, state }`; conecta y devuelve el estado. Rate limit por usuario (`RATE_LIMIT_GCAL`) | `200`, `400` state inválido, `409` ya conectado, `422` cuenta distinta / sin ámbito / sin `refresh_token`, `429`, `502` Google no responde |
+| DELETE | `/api/v1/integraciones/google-calendar` | Auth | Desconecta, revoca y borra credenciales (idempotente; conserva el calendario y los eventos) | `204` |
+
+- `GoogleCalendarEstado`: `{ estado, motivo?, email?, conectado_en?, calendario_nombre? }`.
+- **Los tokens (`refresh_token`, `access_token`) nunca se devuelven** en ninguna respuesta, ni en la exportación «Descargar mis datos» (que solo incluye `google_calendar: { conectado, conectado_en }`).
+- Auditoría: `google.calendar.conectar`, `google.calendar.desconectar`, `google.calendar.sincronizacion_fallida`.
+- Un administrador que desactiva a un usuario (`PATCH /usuarios/{id}` → `inactivo`) provoca su desconexión (mejor esfuerzo).
+
 ## Auditoría
 
 | Método | Endpoint | Auth | Roles | Descripción |
@@ -355,6 +371,7 @@ Acciones runtime por módulo:
 | FEM | `fem.horas_patch`, `fem.empresa_create`, `fem.empresa_patch`, `fem.empresa_geocodificar` |
 | Convivencia | `convivencia.listar`, `convivencia.crear`, `convivencia.detalle`, `convivencia.editar`, `convivencia.anular`, `convivencia.sustitucion_put`, `convivencia.sustitucion_delete`, `convivencia.cuadrante`, `convivencia.aula_consultar`, `convivencia.aula_denegado`, `convivencia.asistencia` |
 | Dashboard | `dashboard.configuracion_put` |
+| Integraciones | `google.calendar.conectar`, `google.calendar.desconectar`, `google.calendar.sincronizacion_fallida` |
 
 En `usuarios.patch` / `usuarios.put_roles` y `tickets.patch` el `detalle` incluye `antes` y `despues`; en `fem.horas_patch`, las horas antes y después.
 Las mutaciones exigen persistir la traza (503 si falla Mongo); login/logout y la geocodificación usan best-effort con log.

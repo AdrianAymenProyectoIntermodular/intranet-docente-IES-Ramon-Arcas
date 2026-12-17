@@ -15,6 +15,7 @@ import { errorMessage } from '../services/api'
 import { exportarMisDatos, fetchMiPerfil, patchMiPerfil } from '../services/usuarios'
 import type { UsuarioPublic } from '../services/types'
 import { AvisosPushPanel } from './perfil/AvisosPushPanel'
+import { GoogleCalendarPanel } from './perfil/GoogleCalendarPanel'
 
 export function PerfilPage() {
   const { refresh, logout } = useAuth()
@@ -70,6 +71,7 @@ export function PerfilPage() {
             <p className="subtle">Los roles los asigna la administración del centro.</p>
           </Panel>
           <AvisosPushPanel />
+          <GoogleCalendarPanel />
           <Privacidad />
         </div>
       )}

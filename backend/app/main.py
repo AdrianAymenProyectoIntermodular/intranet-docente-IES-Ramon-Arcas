@@ -1,6 +1,7 @@
 """Punto de entrada de la API FastAPI."""
 
-from contextlib import asynccontextmanager
+import asyncio
+from contextlib import asynccontextmanager, suppress
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
@@ -17,11 +18,12 @@ from app.api import (
     franjas,
     guardias,
     health,
+    integraciones,
     retrasos,
     tickets,
     usuarios,
 )
-from app.core.config import settings
+from app.core.config import get_settings, settings
 from app.core.database import close_mongo, close_redis, connect_mongo, connect_redis, get_db
 
 
@@ -39,6 +41,7 @@ async def lifespan(_app: FastAPI):
         emplazamiento_service,
         fem_empresa_service,
         fem_service,
+        google_calendar_service,
         guardia_service,
         retraso_service,
         ticket_service,
@@ -57,7 +60,16 @@ async def lifespan(_app: FastAPI):
     await fem_empresa_service.ensure_indexes(db)
     await guardia_service.ensure_indexes(db)
     await convivencia_service.ensure_indexes(db)
+    await google_calendar_service.ensure_indexes(db)
+    tarea = None
+    ajustes = get_settings()
+    if ajustes.calendar_sync_activo and ajustes.calendar_configurado:
+        tarea = asyncio.create_task(google_calendar_service.trabajador(db))
     yield
+    if tarea is not None:
+        tarea.cancel()
+        with suppress(asyncio.CancelledError):
+            await tarea
     await close_redis()
     await close_mongo()
 
@@ -94,3 +106,4 @@ app.include_router(emplazamientos.router, prefix="/api/v1")
 app.include_router(franjas.router, prefix="/api/v1")
 app.include_router(guardias.router, prefix="/api/v1")
 app.include_router(convivencia.router, prefix="/api/v1")
+app.include_router(integraciones.router, prefix="/api/v1")

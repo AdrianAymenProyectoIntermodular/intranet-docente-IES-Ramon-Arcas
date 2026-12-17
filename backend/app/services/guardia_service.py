@@ -4,6 +4,7 @@ Hueco horario concreto = `(dia_semana, franja)`. Los contadores de guardias real
 docente y hueco (memoria §5.4.2). La selección vive en `guardia_algoritmo` (función pura).
 """
 
+import logging
 import random
 import unicodedata
 from datetime import date, datetime
@@ -23,6 +24,8 @@ from app.services import franja_service
 from app.services.ausencias_consulta import ausentes_en
 from app.services.guardia_algoritmo import elegir_docentes
 from app.services.nombres import con_nombres, nombres_de
+
+logger = logging.getLogger(__name__)
 
 COLLECTION = "guardias"
 CONTADORES = "contadores_guardia"
@@ -202,7 +205,7 @@ async def asignar(db: AsyncIOMotorDatabase, fecha: date, franja: str | None) -> 
         contadores = await _contadores(db, dia, f.id, libres)
         elegidos = elegir_docentes(libres, contadores, len(pendientes), rng)
         for guardia, docente in zip(pendientes, elegidos):
-            await db[COLLECTION].update_one(
+            resultado = await db[COLLECTION].update_one(
                 {"_id": guardia["_id"], "estado": GuardiaEstado.pendiente.value},
                 {
                     "$set": {
@@ -213,7 +216,19 @@ async def asignar(db: AsyncIOMotorDatabase, fecha: date, franja: str | None) -> 
                     }
                 },
             )
+            if resultado.modified_count == 1:
+                await _encolar_calendar(db, str(guardia["_id"]))
     return await listar(db, fecha, franja)
+
+
+async def _encolar_calendar(db: AsyncIOMotorDatabase, guardia_id: str) -> None:
+    """Deja la guardia pendiente de sincronizar con Google Calendar (RF-6). Nunca lanza."""
+    try:
+        from app.services import google_calendar_service  # import local: evita el ciclo
+
+        await google_calendar_service.encolar_guardia(db, guardia_id)
+    except Exception as exc:
+        logger.warning("No se pudo encolar la guardia %s para Calendar: %s", guardia_id, type(exc).__name__)
 
 
 def _oid_guardia(guardia_id: str) -> ObjectId:
@@ -301,5 +316,7 @@ async def patch(
             {"$inc": {"realizadas": 1}},
             upsert=True,
         )
+    if payload.cubre_id is not None and payload.cubre_id != doc.get("cubre_id"):
+        await _encolar_calendar(db, guardia_id)
     despues = await con_nombres(db, [_a_guardia(actualizado)], _NOMBRES)
     return antes, despues[0]
