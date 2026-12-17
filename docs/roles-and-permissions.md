@@ -58,6 +58,7 @@ Ejemplo: `GET /ausencias/{id}/pdf` requiere autenticación **y** ser el dueño (
 | Dashboard KPI 8 — convivencia (`GET /dashboard/convivencia`) | sí | sí | — | — | — | — |
 | Diseñar emplazamiento en el aula | sí | — | — | sí | — | — |
 | Bandeja / suscripciones notificaciones | sí* | sí* | sí* | sí* | sí* | sí* |
+| Conectar / desconectar su propio Google Calendar (`/integraciones/google-calendar`) | sí* | sí* | sí* | sí* | sí* | sí* |
 | Consultar auditoría | sí | sí | — | — | — | — |
 | `GET /auth/me` | sí | sí | sí | sí | sí | sí |
 
