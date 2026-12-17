@@ -39,7 +39,7 @@ def _validar_sin_solapes(ordenadas: list[Franja]) -> None:
     for actual, siguiente in zip(ordenadas, ordenadas[1:]):
         if actual.fin > siguiente.inicio:
             raise HTTPException(
-                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
                 detail=f"Las franjas '{actual.id}' y '{siguiente.id}' se solapan",
             )
 

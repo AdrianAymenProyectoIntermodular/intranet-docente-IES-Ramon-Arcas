@@ -6,6 +6,7 @@ import type {
   Anuncio,
   AnuncioCreatePayload,
   Comentario,
+  DashboardConvivencia,
   DashboardFem,
   DashboardKpis,
   DashboardRrss,
@@ -116,6 +117,10 @@ export function fetchDashboardRrss(): Promise<DashboardRrss> {
 
 export function fetchDashboardRetrasos(): Promise<DashboardRetrasos> {
   return apiFetch<DashboardRetrasos>('/api/v1/dashboard/retrasos')
+}
+
+export function getDashboardConvivencia(curso_escolar?: string): Promise<DashboardConvivencia> {
+  return apiFetch<DashboardConvivencia>(`/api/v1/dashboard/convivencia${query({ curso_escolar })}`)
 }
 
 export function fetchConfiguracionDashboard(): Promise<ConfiguracionDashboard> {

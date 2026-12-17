@@ -8,7 +8,7 @@ import { Panel } from '../../components/ui/Panel'
 import { useToast } from '../../components/ui/toast-context'
 import { useApi } from '../../hooks/useApi'
 import { isoLocal } from '../../lib/format'
-import { errorMessage } from '../../services/api'
+import { ApiError, errorMessage } from '../../services/api'
 import { deleteSustitucion, listSustituciones, putSustitucion } from '../../services/convivencia'
 import { listFranjas } from '../../services/modulos'
 import type { Franja, Sustitucion } from '../../services/types'
@@ -58,8 +58,11 @@ export function SustitucionesPanel() {
       await sustituciones.reload()
     } catch (err) {
       toast.error(errorMessage(err))
-      // 404: ya no existía; se recarga y se cierra el aviso.
-      void sustituciones.reload()
+      if (err instanceof ApiError && err.status === 404) {
+        // 404: ya no existía; se recarga y se cierra el diálogo.
+        await sustituciones.reload()
+        return
+      }
       throw err
     }
   }

@@ -55,8 +55,8 @@ T1 → T2 → ┬→ T3 (PWA horarios) ─────────────�
 | T6 Backend acceso al aula, sustituciones, asistencia, cuadrante | F3-04 RF-6…RF-10 | Sonnet | COMPLETADA (17-12, pytest 238 passed; revisión de seguridad Opus sin hallazgos críticos) |
 | T7 PWA convivencia: jefatura | F3-04 §7 | Sonnet | IMPLEMENTADA (lint/build OK; comprobación manual pendiente en T10) |
 | T8 PWA convivencia: aula del docente + «Tu día» | F3-04 §7 | Sonnet | IMPLEMENTADA (lint/build OK; comprobación manual pendiente en T10) |
-| T9 KPI 8 backend + panel (I3-14a) | F3-04 RF-11 | Sonnet | PENDIENTE |
-| T10 Integración, revisión de seguridad y cierre | todas | Opus (orquestador) | PENDIENTE |
+| T9 KPI 8 backend + panel (I3-14a) | F3-04 RF-11 | Sonnet / Hydrogen | COMPLETADA (17-12, pytest 244 passed, lint/build OK) |
+| T10 Integración, revisión de seguridad y cierre | todas | Opus / Hydrogen | COMPLETADA (17-12; comprobación manual interactiva pendiente de sesión OAuth Google del usuario) |
 
 Cada tarea la implementa un subagente Sonnet con el texto de su tarea, la spec y las Global Constraints. El orquestador (Opus) revisa el diff línea a línea, ejecuta las pruebas, pide correcciones y actualiza `docs/seguimiento.md` antes de pasar a la siguiente.
 
@@ -235,7 +235,7 @@ Cada tarea la implementa un subagente Sonnet con el texto de su tarea, la spec y
 - Consumes: las colecciones de las tareas T5 y T6; `retraso_service.curso_escolar_de`; `convivencia_acceso.responsable`.
 - Produces: `dashboard_service.get_convivencia(db, curso_escolar: str | None, momento: datetime) -> DashboardConvivencia`.
 
-- [ ] **Step 1: Write the failing tests** de F3-04 §9 del archivo `test_dashboard_convivencia.py`. `test_kpi8_cifras_caso_conocido` usa estos datos:
+- [x] **Step 1: Write the failing tests** de F3-04 §9 del archivo `test_dashboard_convivencia.py`. `test_kpi8_cifras_caso_conocido` usa estos datos:
   - Franjas lectivas `1` y `2`.
   - Derivación A: alumno del grupo `1DAW`, del lunes 2026-11-02 al martes 2026-11-03, franja `["1"]`.
   - Derivación B: alumno del grupo `2DAW`, el lunes 2026-11-02, día completo.
@@ -251,17 +251,17 @@ Cada tarea la implementa un subagente Sonnet con el texto de su tarea, la spec y
   - `franjas_sin_docente == 1`: el día 2 en la franja 2.
   - `por_grupo` con `1DAW: 2` y `2DAW: 2` franjas.
   - `por_mes == [{mes: "2026-11", derivaciones: 2, franjas_previstas: 4}]`.
-- [ ] **Step 2: Run** → FAIL.
-- [ ] **Step 3: Implement.** La expansión por días se hace en Python con las derivaciones no anuladas del curso; no hay calendario de festivos, limitación que se documenta en la spec. `responsable` usa el horario actual, también una limitación documentada. El panel sigue el patrón de `RetrasosPanel` y la tarjeta del KPI 8 pasa a `disponible`. Se añade la ruta en OpenAPI si no la dejó la T4.
-- [ ] **Step 4: Run** la suite completa, `npm run lint` y `npm run build` → OK.
-- [ ] **Step 5: Revisión del orquestador.**
+- [x] **Step 2: Run** → FAIL.
+- [x] **Step 3: Implement.** La expansión por días se hace en Python con las derivaciones no anuladas del curso; no hay calendario de festivos, limitación que se documenta en la spec. `responsable` usa el horario actual, también una limitación documentada. El panel sigue el patrón de `RetrasosPanel` y la tarjeta del KPI 8 pasa a `disponible`. Se añade la ruta en OpenAPI si no la dejó la T4.
+- [x] **Step 4: Run** la suite completa, `npm run lint` y `npm run build` → OK.
+- [x] **Step 5: Revisión del orquestador.**
 
 ### Task 10: Integración, seguridad y cierre
 
-- [ ] **Step 1: Run** la suite completa, el `yaml.safe_load`, `npm run lint`, `npm run build` y el seed. Se revisa `git status` y `git diff --stat`.
-- [ ] **Step 2: Revisión de seguridad final** con `/security-review`, o una revisión manual equivalente, sobre el diff completo. Hay que documentar en la spec, en «Decisiones tomadas durante la implementación», las medidas adoptadas y los riesgos que quedan.
-- [ ] **Step 3: Actualizar** `docs/seguimiento.md`:
+- [x] **Step 1: Run** la suite completa, el `yaml.safe_load`, `npm run lint`, `npm run build` y el seed. Se revisa `git status` y `git diff --stat`.
+- [x] **Step 2: Revisión de seguridad final** con `/security-review`, o una revisión manual equivalente, sobre el diff completo. Hay que documentar en la spec, en «Decisiones tomadas durante la implementación», las medidas adoptadas y los riesgos que quedan.
+- [x] **Step 3: Actualizar** `docs/seguimiento.md`:
   - estados: I3-02, I3-10, I3-11 e I3-14a pasan a `COMPLETADA` solo si cumplen sus CA; I3-01 queda EN CURSO por la parte de Aymen;
   - el registro de sesiones con las pruebas ejecutadas y sus resultados;
   - el estado de la spec F3-04 pasa a «Aprobada».
-- [ ] **Step 4: Informe por bloque** con el formato de §13 del encargo: Resultado, Implementación, Pruebas, Seguridad, Pendiente y Siguiente paso.
+- [x] **Step 4: Informe por bloque** con el formato de §13 del encargo: Resultado, Implementación, Pruebas, Seguridad, Pendiente y Siguiente paso.

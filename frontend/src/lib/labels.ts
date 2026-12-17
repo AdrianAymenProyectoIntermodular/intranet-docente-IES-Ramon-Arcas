@@ -101,6 +101,17 @@ export const ACCION_AUDITORIA: Record<string, string> = {
   'guardias.patch': 'Modificó una guardia',
   'franjas.put': 'Cambió las franjas del centro',
   'usuarios.put_horario': 'Cambió un horario',
+  'convivencia.listar': 'Consultó derivaciones de convivencia',
+  'convivencia.detalle': 'Consultó el detalle de una derivación',
+  'convivencia.crear': 'Creó una derivación a convivencia',
+  'convivencia.editar': 'Editó una derivación a convivencia',
+  'convivencia.anular': 'Anuló una derivación a convivencia',
+  'convivencia.sustitucion_put': 'Nombró sustitución de convivencia',
+  'convivencia.sustitucion_delete': 'Quitó sustitución de convivencia',
+  'convivencia.cuadrante': 'Consultó el cuadrante de convivencia',
+  'convivencia.aula_consultar': 'Consultó el aula de convivencia',
+  'convivencia.aula_denegado': 'Acceso denegado al aula de convivencia',
+  'convivencia.asistencia': 'Marcó asistencia en convivencia',
 }
 
 const euros = new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR' })

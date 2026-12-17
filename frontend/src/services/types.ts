@@ -423,3 +423,18 @@ export type FranjaConvivencia = {
 }
 
 export type MiFranjaConvivencia = { franja: Franja; via: ViaConvivencia }
+
+export type DashboardConvivencia = {
+  curso_escolar: string
+  derivaciones: number
+  alumnos_distintos: number
+  franjas_previstas: number
+  asistencias: {
+    asistio: number
+    no_asistio: number
+    sin_marcar: number
+  }
+  por_grupo: { grupo: string; derivaciones: number; franjas_previstas: number }[]
+  por_mes: { mes: string; derivaciones: number; franjas_previstas: number }[]
+  franjas_sin_docente: number
+}

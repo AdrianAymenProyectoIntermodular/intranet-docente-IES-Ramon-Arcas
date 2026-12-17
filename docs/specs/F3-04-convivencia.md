@@ -4,7 +4,7 @@
 |---|---|
 | Tareas | I3-01 (parte de convivencia), I3-10 (backend), I3-11 (PWA), I3-14a (KPI 8) |
 | Responsable | Adrián |
-| Estado de la spec | Pendiente de aprobación (17-12-2026) |
+| Estado de la spec | Aprobada (17-12-2026) |
 | Depende de | [F3-01 §11](F3-01-horario-franjas.md#11-etapa-2--editor-de-horarios-en-la-pwa-ampliación-aprobada-el-17-12-2026) (`destino` en el horario y unicidad de la guardia de convivencia) · [F3-02](F3-02-guardias.md) (`ausentes_en`, zona horaria) |
 | Requisitos de origen | Memoria §5.3.3 (aula de convivencia), §5.4.2 (guardia con destino específico), §5.9.1 (auditoría), §5.9.3 (trazabilidad de accesos a datos de menores), §5.11 KPI 8 |
 
@@ -239,3 +239,24 @@ Entrevista Adrián + IA. Las decisiones de horario (D-2, D-22…D-28) se desarro
 | D-29 | Pantallas | §7 | — | Ocultar menú | — |
 | D-30 | KPI 8 | RF-11 | Mide uso previsto y real | — | — |
 | D-31 | I3-14 | I3-14a (KPI 8) ya; I3-14b (KPIs 4 y 9) bloqueada | Dependencias de Aymen | Esperar a todo | §11 |
+
+## 13. Decisiones tomadas durante la implementación
+
+### Limitaciones conocidas del KPI 8 (RF-11)
+
+- **Ausencia de calendario de festivos:** los días lectivos del curso se calculan filtrando de lunes a viernes. Los días festivos o no lectivos dentro de un rango de derivación se cuentan como días lectivos mientras no exista un calendario escolar en la intranet.
+- **Cálculo de responsable sin histórico de horarios:** `franjas_sin_docente` determina el responsable de cada `(fecha, franja)` pasada utilizando el horario actual de `usuarios` junto con `convivencia_sustituciones` y `ausentes_en`, porque la colección `usuarios` no almacena histórico de versiones de horarios anteriores.
+
+### Controles de seguridad verificados (revisión `23bc5b6..HEAD`)
+
+- **Identidad y acceso horizontal:** `GET /convivencia/aula` y `PUT /convivencia/aula/asistencias/{derivacion_id}` toman `actor.id` exclusivamente del JWT/Mongo (`CurrentActiveUser`) y el instante actual del reloj del servidor (`convivencia_acceso.ahora()`), ignorando cualquier parámetro extra de usuario, fecha o franja. Una `derivacion_id` que no esté vigente en la franja actual devuelve `404`.
+- **Zona horaria del centro:** toda comparación horaria usa `astimezone(ZoneInfo("Europe/Madrid"))` (`ZONA_CENTRO`), sin aritmética manual de horas (`test_cambio_horario_verano`, `test_cambio_horario_invierno`).
+- **Minimización de datos:** `AlumnoAula` excluye `motivo` y `alumno_id`; `GET /usuarios` anula `dni` y `telefono` cuando el actor es `jefatura` sin rol `admin`; `GET /dashboard/convivencia` devuelve solo agregados numéricos (`directiva` y `admin`), verificado con `test_kpi8_sin_nombres`.
+- **Auditoría sin textos sensibles:** las lecturas y mutaciones de convivencia usan `auditoria_service.record_required` (`503` si falla, sin devolver datos) y los accesos denegados al aula usan `auditoria_service.record`. El `detalle` de las mutaciones registra identificadores y nombres de campos modificados, nunca textos de `motivo`, `trabajo` ni `motivo_anulacion`.
+- **Validación de entradas y PWA:** los modelos de entrada usan `ConfigDict(extra="forbid")` con longitudes máximas acotadas. La PWA no utiliza `dangerouslySetInnerHTML` ni almacena datos de convivencia en `localStorage`.
+
+### Riesgos aceptados
+
+- **Concurrencia en unicidad de guardia de convivencia (`put_horario`):** se comprueba por lectura previa antes de escribir en usuarios distintos (aceptado en [F3-01 §11.8](F3-01-horario-franjas.md#118-riesgo-aceptado)).
+- **Retención RGPD (`PD-3`, D-19):** el plazo de conservación o purgado de derivaciones, asistencias y registros de auditoría sigue **PENDIENTE DE DECISIÓN** con el centro.
+- **Detalles menores de interfaz diferidos:** `SustitucionesPanel` fija `min=hoy` en el selector de fecha (para consultar días pasados está el Cuadrante); `HorariosPage` no bloquea la navegación interna por el menú lateral porque el router es `BrowserRouter` (sí avisa al cerrar/recargar pestaña con `beforeunload` y al cambiar de docente).

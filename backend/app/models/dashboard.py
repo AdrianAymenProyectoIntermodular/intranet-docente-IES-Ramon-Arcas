@@ -105,3 +105,34 @@ class DashboardFem(BaseModel):
     por_municipio: list[ProporcionActivas]
     por_ciclo: list[ProporcionActivas]
     horas: HorasFem
+
+
+class AsistenciasConvivencia(BaseModel):
+    asistio: int = 0
+    no_asistio: int = 0
+    sin_marcar: int = 0
+
+
+class ConvivenciaPorGrupo(BaseModel):
+    grupo: str
+    derivaciones: int
+    franjas_previstas: int
+
+
+class ConvivenciaPorMes(BaseModel):
+    mes: str
+    derivaciones: int
+    franjas_previstas: int
+
+
+class DashboardConvivencia(BaseModel):
+    """KPI 8: uso del aula de convivencia sin nombres ni ids de alumnos (F3-04 RF-11)."""
+
+    curso_escolar: str
+    derivaciones: int
+    alumnos_distintos: int
+    franjas_previstas: int
+    asistencias: AsistenciasConvivencia
+    por_grupo: list[ConvivenciaPorGrupo]
+    por_mes: list[ConvivenciaPorMes]
+    franjas_sin_docente: int
