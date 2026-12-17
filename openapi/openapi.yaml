@@ -41,6 +41,8 @@ tags:
     description: Diseños de pupitres del aula por grupo y módulo
   - name: Notificaciones
     description: Bandeja de notificaciones y suscripciones Web Push
+  - name: Integraciones
+    description: Integraciones externas por usuario (Google Calendar)
   - name: Convivencia
     description: Aula de convivencia — derivaciones, sustituciones, asistencia y cuadrante
   - name: Auditoria
@@ -2146,6 +2148,130 @@ paths:
         '404':
           $ref: '#/components/responses/NotFound'
 
+  /api/v1/integraciones/google-calendar:
+    get:
+      tags: [Integraciones]
+      summary: Estado de la integración con Google Calendar del usuario autenticado
+      description: |
+        Cualquier rol con cuenta activa; solo actúa sobre el propio usuario.
+        Nunca devuelve tokens. `no-configurado` si faltan `GOOGLE_CALENDAR_CLIENT_ID`,
+        `GOOGLE_CALENDAR_CLIENT_SECRET` o `GOOGLE_TOKEN_KEYS`.
+      operationId: getGoogleCalendarEstado
+      security:
+        - BearerAuth: []
+      responses:
+        '200':
+          description: Estado de la integración
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GoogleCalendarEstado'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    post:
+      tags: [Integraciones]
+      summary: Conectar Google Calendar (intercambio del código de autorización)
+      description: |
+        Consume el `state` (un solo uso, ligado al usuario), intercambia el `code` en Google, comprueba que la cuenta
+        es la misma del login (`sub`) y que se concedió el ámbito `calendar.app.created`, crea el calendario
+        «Intranet IES Ramón Arcas» y guarda el `refresh_token` cifrado. Encola las guardias futuras que cubre el
+        usuario. Rate limit por usuario (`RATE_LIMIT_GCAL`, por defecto 10 en 600 s). Audita `google.calendar.conectar`.
+        Los mensajes de error son propios (el detalle de Google solo va al log del servidor).
+      operationId: conectarGoogleCalendar
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GoogleCalendarConexionRequest'
+      responses:
+        '200':
+          description: Conexión establecida; devuelve el estado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GoogleCalendarEstado'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          description: Ya está conectado y operativo, o la integración no está configurada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDetail'
+        '422':
+          description: Cuenta de Google distinta de la del login, ámbito no concedido o sin `refresh_token`
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDetail'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '502':
+          $ref: '#/components/responses/BadGateway'
+    delete:
+      tags: [Integraciones]
+      summary: Desconectar Google Calendar
+      description: |
+        Idempotente: sin conexión también responde `204`. Borra la conexión y los pendientes de sincronización,
+        intenta revocar el permiso en Google (si falla por red o 5xx queda en una cola de revocaciones pendientes)
+        y audita `google.calendar.desconectar`. No borra el calendario ni los eventos ya creados.
+      operationId: desconectarGoogleCalendar
+      security:
+        - BearerAuth: []
+      responses:
+        '204':
+          description: Desconectado
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /api/v1/integraciones/google-calendar/autorizacion:
+    post:
+      tags: [Integraciones]
+      summary: Iniciar la autorización de Google Calendar
+      description: |
+        Exige haber leído y aceptado la información sobre el tratamiento de datos. Devuelve el `client_id`
+        público de Calendar, los ámbitos y un `state` aleatorio de un solo uso (TTL 10 min) para abrir el
+        flujo de código de Google Identity Services.
+      operationId: iniciarAutorizacionGoogleCalendar
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GoogleCalendarAutorizacionRequest'
+      responses:
+        '200':
+          description: Datos para abrir la ventana de Google
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GoogleCalendarAutorizacionResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          description: La integración no está configurada en este servidor
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDetail'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+
   /api/v1/convivencia/derivaciones:
     get:
       tags: [Convivencia]
@@ -2811,6 +2937,14 @@ components:
             $ref: '#/components/schemas/ErrorDetail'
           example:
             detail: Demasiadas peticiones. Inténtalo de nuevo en 120 s.
+    BadGateway:
+      description: Un servicio externo (Google) no responde
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorDetail'
+          example:
+            detail: Google no responde ahora mismo; inténtalo de nuevo más tarde
     ServiceUnavailable:
       description: Servicio no disponible (p. ej. no se pudo registrar la auditoría obligatoria)
       content:
@@ -3907,6 +4041,76 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/SuscripcionPush'
+        google_calendar:
+          $ref: '#/components/schemas/GoogleCalendarExportacion'
+
+    GoogleCalendarExportacion:
+      type: object
+      description: Solo si está conectado y desde cuándo; nunca el token
+      required: [conectado]
+      properties:
+        conectado:
+          type: boolean
+        conectado_en:
+          type: string
+          format: date-time
+          nullable: true
+
+    GoogleCalendarEstado:
+      type: object
+      required: [estado]
+      properties:
+        estado:
+          type: string
+          enum: [no-configurado, desconectado, conectado, error]
+        motivo:
+          type: string
+          enum: [autorizacion-revocada, credenciales-no-disponibles]
+          description: Solo con `estado` = `error`
+        email:
+          type: string
+          description: Cuenta de Google conectada (solo `conectado`/`error`)
+        conectado_en:
+          type: string
+          format: date-time
+        calendario_nombre:
+          type: string
+          example: Intranet IES Ramón Arcas
+
+    GoogleCalendarAutorizacionRequest:
+      type: object
+      required: [informacion_aceptada, version_informacion]
+      properties:
+        informacion_aceptada:
+          type: boolean
+          description: Debe ser `true`
+        version_informacion:
+          type: string
+          example: '2026-12-17'
+
+    GoogleCalendarAutorizacionResponse:
+      type: object
+      required: [client_id, ambitos, state]
+      properties:
+        client_id:
+          type: string
+        ambitos:
+          type: array
+          items:
+            type: string
+        state:
+          type: string
+          description: 32 bytes aleatorios en base64url; un solo uso, caduca a los 10 min
+
+    GoogleCalendarConexionRequest:
+      type: object
+      required: [code, state]
+      properties:
+        code:
+          type: string
+          description: Código de autorización devuelto por Google Identity Services
+        state:
+          type: string
 
     Alumno:
       type: object
