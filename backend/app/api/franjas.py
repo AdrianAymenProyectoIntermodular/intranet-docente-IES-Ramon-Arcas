@@ -26,7 +26,7 @@ async def put_franjas(
 ) -> list[Franja]:
     """Sustituye la lista completa de franjas."""
     db = get_db()
-    antes, despues = await franja_service.reemplazar(db, payload.franjas, admin)
+    antes, despues, propagadas = await franja_service.reemplazar(db, payload.franjas, admin)
     await auditoria_service.record_required(
         db,
         accion="franjas.put",
@@ -37,6 +37,7 @@ async def put_franjas(
         detalle={
             "antes": [f.model_dump() for f in antes],
             "despues": [f.model_dump() for f in despues],
+            "propagadas": propagadas,
         },
     )
     return despues

@@ -35,6 +35,9 @@ export type Capacidad =
   | 'auditoria.ver'
   | 'guardias.asignar'
   | 'emplazamiento.gestionar'
+  | 'horarios.editar'
+  | 'franjas.editar'
+  | 'convivencia.gestionar'
 
 const MATRIZ: Record<Capacidad, Role[]> = {
   'usuarios.gestionar': ['admin'],
@@ -47,6 +50,9 @@ const MATRIZ: Record<Capacidad, Role[]> = {
   'auditoria.ver': ['admin', 'directiva'],
   'guardias.asignar': ['admin', 'jefatura'],
   'emplazamiento.gestionar': ['admin', 'docente'],
+  'horarios.editar': ['admin', 'jefatura'],
+  'franjas.editar': ['admin'],
+  'convivencia.gestionar': ['admin', 'jefatura'],
 }
 
 export function rolesDe(capacidad: Capacidad): Role[] {

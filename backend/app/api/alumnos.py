@@ -14,11 +14,12 @@ from app.services import alumno_service, retraso_service
 router = APIRouter(prefix="/alumnos", tags=["Alumnado"])
 
 DocenteOAdmin = Annotated[UsuarioPublic, Depends(require_roles("docente", "admin"))]
+BuscadorAlumnado = Annotated[UsuarioPublic, Depends(require_roles("docente", "jefatura", "admin"))]
 
 
 @router.get("", response_model=list[Alumno])
 async def list_alumnos(
-    _current: DocenteOAdmin,
+    _current: BuscadorAlumnado,
     grupo: str | None = None,
     q: Annotated[str | None, Query(max_length=80)] = None,
 ) -> list[Alumno]:

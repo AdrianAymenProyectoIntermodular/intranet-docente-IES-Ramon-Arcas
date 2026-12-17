@@ -26,15 +26,15 @@ router = APIRouter(prefix="/usuarios", tags=["Usuarios"])
 
 @router.get("", response_model=PaginatedUsuarios)
 async def list_usuarios(
-    _admin: Annotated[UsuarioPublic, Depends(require_roles("admin"))],
+    actor: Annotated[UsuarioPublic, Depends(require_roles("admin", "jefatura"))],
     departamento: str | None = None,
     estado: UsuarioEstado | None = None,
     rol: Role | None = None,
     page: Annotated[int, Query(ge=1)] = 1,
     limit: Annotated[int, Query(ge=1, le=50)] = 10,
 ) -> PaginatedUsuarios:
-    """Listado paginado; solo admin activo."""
-    return await usuario_service.list_usuarios(
+    """Listado paginado; admin o jefatura (solo lectura, sin datos personales)."""
+    resultado = await usuario_service.list_usuarios(
         get_db(),
         departamento=departamento,
         estado=estado,
@@ -42,6 +42,10 @@ async def list_usuarios(
         page=page,
         limit=limit,
     )
+    if "admin" not in actor.roles:
+        # Minimización de datos (D-27): jefatura no recibe DNI ni teléfono.
+        resultado.items = [u.model_copy(update={"dni": None, "telefono": None}) for u in resultado.items]
+    return resultado
 
 
 @router.post("", response_model=UsuarioPublic, status_code=status.HTTP_201_CREATED)
@@ -116,9 +120,9 @@ async def get_usuario_horario(
     current: CurrentActiveUser,
     id: Annotated[str, Path()],
 ) -> Horario:
-    """Horario de un docente: admin o self."""
-    if "admin" not in current.roles and current.id != id:
-        raise HTTPException(status_code=403, detail="Se requiere uno de estos roles: admin")
+    """Horario de un docente: admin, jefatura o el propio usuario."""
+    if not ({"admin", "jefatura"} & set(current.roles)) and current.id != id:
+        raise HTTPException(status_code=403, detail="Se requiere uno de estos roles: admin, jefatura")
     return await usuario_service.get_horario(get_db(), id)
 
 
@@ -126,16 +130,16 @@ async def get_usuario_horario(
 async def put_usuario_horario(
     payload: HorarioPut,
     id: Annotated[str, Path()],
-    admin: Annotated[UsuarioPublic, Depends(require_roles("admin"))],
+    actor: Annotated[UsuarioPublic, Depends(require_roles("admin", "jefatura"))],
 ) -> Horario:
-    """Sustituye el horario semanal completo; los bloques referencian franjas del centro."""
+    """Sustituye el horario semanal completo (admin o jefatura); exige la `version` vigente."""
     db = get_db()
     antes, despues = await usuario_service.put_horario(db, id, payload)
     await auditoria_service.record_required(
         db,
         accion="usuarios.put_horario",
-        usuario_id=admin.id,
-        usuario_nombre=admin.name,
+        usuario_id=actor.id,
+        usuario_nombre=actor.name,
         recurso_tipo="usuario",
         recurso_id=id,
         detalle={

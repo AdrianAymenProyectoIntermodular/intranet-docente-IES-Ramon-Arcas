@@ -8,11 +8,13 @@ import { rolesDe } from './lib/permissions'
 import { AnunciosPage } from './pages/AnunciosPage'
 import { AuditoriaPage } from './pages/AuditoriaPage'
 import { BienvenidaPage } from './pages/BienvenidaPage'
+import { ConvivenciaPage } from './pages/convivencia/ConvivenciaPage'
 import { DireccionPage } from './pages/DireccionPage'
 import { EmplazamientoPage } from './pages/emplazamiento/EmplazamientoPage'
 import { FemPage } from './pages/FemPage'
 import { GuardiasPage } from './pages/guardias/GuardiasPage'
 import { HorarioPage } from './pages/HorarioPage'
+import { HorariosPage } from './pages/horarios/HorariosPage'
 import { InicioPage } from './pages/InicioPage'
 import { ModuloEnDesarrolloPage } from './pages/ModuloEnDesarrolloPage'
 import { NotFoundPage } from './pages/NotFoundPage'
@@ -40,6 +42,7 @@ export default function App() {
         <Route path="solicitudes" element={<SolicitudesPage />} />
         <Route path="guardias" element={<GuardiasPage />} />
         <Route path="horario" element={<HorarioPage />} />
+        <Route path="convivencia" element={<ConvivenciaPage />} />
         <Route path="perfil" element={<PerfilPage />} />
         <Route
           path="retrasos"
@@ -86,6 +89,14 @@ export default function App() {
           element={
             <RequireRole roles={rolesDe('usuarios.gestionar')}>
               <UsuariosPage />
+            </RequireRole>
+          }
+        />
+        <Route
+          path="admin/horarios"
+          element={
+            <RequireRole roles={rolesDe('horarios.editar')}>
+              <HorariosPage />
             </RequireRole>
           }
         />

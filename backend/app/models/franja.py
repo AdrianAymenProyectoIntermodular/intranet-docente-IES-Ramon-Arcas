@@ -1,6 +1,7 @@
 """Esquemas de las franjas horarias del centro (configuración, no constantes de código)."""
 
 import re
+from typing import Literal
 
 from pydantic import BaseModel, Field, field_validator, model_validator
 
@@ -12,6 +13,10 @@ class Franja(BaseModel):
     id: str = Field(description="Identificador estable (1-10 caracteres [A-Za-z0-9_-])")
     inicio: str = Field(description="HH:MM", examples=["08:15"])
     fin: str = Field(description="HH:MM", examples=["09:10"])
+    tipo: Literal["lectiva", "recreo"] = Field(
+        default="lectiva",
+        description="lectiva | recreo (los documentos antiguos sin tipo se leen como lectiva)",
+    )
 
     @field_validator("id")
     @classmethod

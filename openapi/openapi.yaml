@@ -41,6 +41,8 @@ tags:
     description: Diseños de pupitres del aula por grupo y módulo
   - name: Notificaciones
     description: Bandeja de notificaciones y suscripciones Web Push
+  - name: Convivencia
+    description: Aula de convivencia — derivaciones, sustituciones, asistencia y cuadrante
   - name: Auditoria
     description: Registro de acciones sensibles (solo lectura)
   - name: Health
@@ -151,7 +153,8 @@ paths:
     get:
       tags: [Usuarios]
       summary: Listado del claustro
-      description: Requiere rol admin. Admite filtro y paginacion.
+      description: Roles `admin` y `jefatura` (esta última solo lectura). Admite filtro y paginacion.
+        Para `jefatura`, `dni` y `telefono` se devuelven a `null`.
       operationId: listUsuarios
       security:
         - BearerAuth: []
@@ -314,6 +317,10 @@ paths:
     get:
       tags: [Usuarios]
       summary: Horario semanal de un docente
+      description: |
+        Roles `admin` y `jefatura`, o el propio usuario. Incluye `version` (contador de
+        concurrencia que debe devolverse en el `PUT`). Las guardias guardadas sin `destino` se
+        devuelven como `ordinaria`; los bloques que no son guardia no llevan `destino`.
       operationId: getUsuarioHorario
       security:
         - BearerAuth: []
@@ -336,14 +343,23 @@ paths:
       tags: [Usuarios]
       summary: Sustituir el horario semanal de un docente
       description: |
-        Solo `admin`. Sustituye el horario completo; cada bloque referencia una franja del
-        centro (`GET /franjas`) y el servidor rellena `inicio`/`fin`. Se guardan siempre los
-        cinco días (`lunes`..`viernes`, sin tilde); los no enviados quedan `[]`. `dias: {}`
-        deja el horario vacío. Bloques de cada día ordenados por `inicio`.
-        Errores: `404` usuario inexistente; `409` sin franjas configuradas; `422` día no
-        válido, franja inexistente o repetida en un día, `clase` sin asignatura/grupo,
-        textos de más de 60 caracteres o campos no definidos (p. ej. `inicio`/`fin`).
-        Auditoría `usuarios.put_horario` (`antes`/`despues`).
+        Roles `admin` y `jefatura`. Sustituye el horario completo; cada bloque referencia una
+        franja del centro (`GET /franjas`) y el servidor rellena `inicio`/`fin`. Se guardan
+        siempre los cinco días (`lunes`..`viernes`, sin tilde); los no enviados quedan `[]`.
+        `dias: {}` deja el horario vacío. Bloques de cada día ordenados por `inicio`.
+        `version` es obligatoria y debe coincidir con la guardada (`Horario.version`); cada
+        escritura la incrementa en 1.
+        Reglas: `destino` solo con `tipo = guardia` (por defecto `ordinaria`); en una franja
+        `recreo` solo se admiten guardias `ordinaria` (la zona va en `aula`); como máximo un
+        docente en todo el centro con guardia `convivencia` por (día, franja).
+        Errores: `404` usuario inexistente; `409` sin franjas configuradas, versión obsoleta
+        («Otra persona ha cambiado este horario; recarga») o guardia de convivencia ya ocupada
+        (el detalle nombra a quien la tiene); `422` día no válido, franja inexistente o repetida
+        en un día, `clase` sin asignatura/grupo, `destino` sin guardia, clase/reducción o
+        convivencia en recreo, textos de más de 60 caracteres, `version` ausente o negativa, o
+        campos no definidos (p. ej. `inicio`/`fin`). La versión obsoleta se comprueba antes
+        que las reglas de datos.
+        Auditoría `usuarios.put_horario` (`antes`/`despues`), con el actor autenticado.
       operationId: putUsuarioHorario
       security:
         - BearerAuth: []
@@ -650,8 +666,13 @@ paths:
       description: |
         Solo `admin`. 1 a 12 franjas; `id` de 1-10 caracteres `[A-Za-z0-9_-]` sin repetir;
         `HH:MM` con `inicio < fin`; sin solapes (ordenadas por `inicio`, cada `fin` <= `inicio`
-        de la siguiente). `409` si algún horario usa una franja que desaparece o cambia de
-        hora (el detalle indica los ids). Auditoría `franjas.put` (`antes`/`despues`).
+        de la siguiente). `tipo` (`lectiva` por defecto | `recreo`).
+        Cambiar `inicio`/`fin` de una franja existente **se propaga en cascada** a los bloques
+        de todos los horarios que la usan (misma operación; idempotente, un reintento repara una
+        cascada interrumpida). `409` solo si se **elimina** una franja en uso o se pasa a
+        `recreo` una franja que algún bloque que no es `guardia` usa (el detalle indica los ids).
+        Los bloques antiguos sin `franja` no se tocan ni bloquean.
+        Auditoría `franjas.put` (`antes`/`despues` y `detalle.propagadas`: ids con horas cambiadas).
       operationId: putFranjas
       security:
         - BearerAuth: []
@@ -1662,6 +1683,40 @@ paths:
         '422':
           $ref: '#/components/responses/UnprocessableEntity'
 
+  /api/v1/dashboard/convivencia:
+    get:
+      tags: [Dashboard]
+      summary: Indicador de uso del aula de convivencia
+      description: |
+        KPI 8: derivaciones, franjas previstas y asistencia del curso escolar, por grupo y por mes,
+        y franjas ya terminadas con alumnado derivado y sin docente. Solo agregados: nunca nombres
+        ni ids de alumnos. Roles `directiva`, `admin`.
+      operationId: getDashboardConvivencia
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: curso_escolar
+          in: query
+          required: false
+          description: Curso escolar (por defecto, el actual).
+          schema:
+            type: string
+            pattern: '^\d{4}/\d{4}$'
+          example: 2026/2027
+      responses:
+        '200':
+          description: Convivencia agregada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DashboardConvivencia'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+
   /api/v1/dashboard/configuracion:
     get:
       tags: [Dashboard]
@@ -1777,7 +1832,8 @@ paths:
       tags: [Retrasos]
       summary: Selector de alumnado
       description: |
-        Busqueda acotada (maximo 50 resultados) para registrar retrasos.
+        Busqueda acotada (maximo 50 resultados) para registrar retrasos y derivar alumnado al
+        aula de convivencia. Roles `docente`, `jefatura`, `admin`.
         Solo expone id, nombre, grupo y curso. Devuelve array (excepcion de paginacion).
       operationId: listAlumnos
       security:
@@ -2086,6 +2142,426 @@ paths:
         '404':
           $ref: '#/components/responses/NotFound'
 
+  /api/v1/convivencia/derivaciones:
+    get:
+      tags: [Convivencia]
+      summary: Listar derivaciones al aula de convivencia
+      description: |
+        Roles `jefatura`, `admin`. Array no paginado ordenado por `fecha_inicio` y `creado_en`.
+        `vigencia`: `hoy` (derivaciones `activa` con `fecha_inicio <= hoy <= fecha_fin`, por defecto),
+        `proximas` (`activa` con `fecha_inicio > hoy`) o `historico` (todas, incluidas anuladas y finalizadas con
+        `fecha_fin < hoy`). Incluye `motivo`. Auditoría `convivencia.listar` (obligatoria).
+      operationId: listDerivaciones
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: vigencia
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [hoy, proximas, historico]
+            default: hoy
+        - name: alumno_id
+          in: query
+          required: false
+          description: Limita el listado a las derivaciones de ese alumno
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Derivaciones
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Derivacion'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+    post:
+      tags: [Convivencia]
+      summary: Derivar un alumno al aula de convivencia
+      description: |
+        Roles `jefatura`, `admin`. `fecha_inicio >= hoy` (Europe/Madrid); `fecha_fin >= fecha_inicio`;
+        el rango debe contener algún día lectivo (lunes a viernes). `franjas`: ids de franjas
+        `lectiva` sin repetir; vacía = día completo. `422` si el alumno no existe o hay una franja
+        inexistente, de `recreo` o repetida. `409` si el alumno ya tiene otra derivación `activa`
+        vigente en alguna misma `(fecha, franja)` (el detalle incluye el id de la que choca) o si
+        otra operación sobre ese alumno está en curso. Auditoría `convivencia.crear` (sin textos).
+      operationId: createDerivacion
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DerivacionCreate'
+      responses:
+        '201':
+          description: Derivación creada
+          headers:
+            Location:
+              schema:
+                type: string
+              description: URL de la derivación (`/api/v1/convivencia/derivaciones/{id}`)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Derivacion'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+  /api/v1/convivencia/derivaciones/{id}:
+    get:
+      tags: [Convivencia]
+      summary: Detalle de una derivación con sus asistencias
+      description: Roles `jefatura`, `admin`. Auditoría `convivencia.detalle` (obligatoria).
+      operationId: getDerivacion
+      security:
+        - BearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/ResourceId'
+      responses:
+        '200':
+          description: Derivación y asistencias marcadas
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DerivacionDetalle'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+    patch:
+      tags: [Convivencia]
+      summary: Editar una derivación
+      description: |
+        Roles `jefatura`, `admin`. Al menos un campo. Solo si está `activa` y no finalizada
+        (`409` si no). Una `fecha_inicio` que cambia debe ser `>= hoy` y `fecha_fin >= hoy` (`422`).
+        Se vuelven a comprobar los solapes (`409`). Auditoría `convivencia.editar`
+        (nombres de campos, sin textos).
+      operationId: patchDerivacion
+      security:
+        - BearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/ResourceId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DerivacionPatch'
+      responses:
+        '200':
+          description: Derivación actualizada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Derivacion'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+  /api/v1/convivencia/derivaciones/{id}/anulacion:
+    post:
+      tags: [Convivencia]
+      summary: Anular una derivación
+      description: |
+        Roles `jefatura`, `admin`. Nunca se borra: pasa a `estado = anulada` con
+        `motivo_anulacion` obligatorio. Solo si está `activa` y no finalizada (`409` si no).
+        Una derivación anulada deja de contar en el aula, el cuadrante, los solapes y el KPI 8.
+        Auditoría `convivencia.anular` (sin el texto del motivo).
+      operationId: anularDerivacion
+      security:
+        - BearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/ResourceId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DerivacionAnulacion'
+      responses:
+        '200':
+          description: Derivación anulada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Derivacion'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+  /api/v1/convivencia/sustituciones:
+    get:
+      tags: [Convivencia]
+      summary: Sustituciones de un día
+      description: |
+        Roles `jefatura`, `admin`. Sustitutos nombrados para la `fecha` indicada (por defecto, hoy
+        en Europe/Madrid), ordenados por `inicio` de la franja. `422` si la fecha no es válida.
+      operationId: listSustituciones
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: fecha
+          in: query
+          required: false
+          schema:
+            type: string
+            format: date
+          example: "2026-12-18"
+      responses:
+        '200':
+          description: Sustituciones de la fecha
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Sustitucion'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+
+  /api/v1/convivencia/sustituciones/{fecha}/{franja}:
+    put:
+      tags: [Convivencia]
+      summary: Nombrar o cambiar el sustituto de una franja
+      description: |
+        Roles `jefatura`, `admin`. Idempotente: a lo sumo un sustituto por `(fecha, franja)`.
+        `422` si `fecha` es anterior a hoy o fin de semana, la franja no existe o es `recreo`, o
+        el usuario no existe o no está `activo`. Se puede nombrar aunque no haya titular. Con
+        sustituto, el titular pierde el acceso al aula en esa franja. Auditoría
+        `convivencia.sustitucion_put` (`usuario_id` antes/después).
+      operationId: putSustitucion
+      security:
+        - BearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/SustitucionFecha'
+        - $ref: '#/components/parameters/SustitucionFranja'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SustitucionPut'
+      responses:
+        '200':
+          description: Sustitución vigente
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Sustitucion'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+    delete:
+      tags: [Convivencia]
+      summary: Quitar el sustituto de una franja
+      description: |
+        Roles `jefatura`, `admin`. `404` si no hay sustitución para esa `(fecha, franja)`.
+        Auditoría `convivencia.sustitucion_delete`.
+      operationId: deleteSustitucion
+      security:
+        - BearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/SustitucionFecha'
+        - $ref: '#/components/parameters/SustitucionFranja'
+      responses:
+        '204':
+          description: Sustitución eliminada
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+  /api/v1/convivencia/cuadrante:
+    get:
+      tags: [Convivencia]
+      summary: Cuadrante del aula de convivencia de un día
+      description: |
+        Roles `jefatura`, `admin`. Una entrada por cada franja `lectiva` ordenada por `inicio`:
+        responsable (sustituto o titular no ausente; sin ninguno, `responsable_id = null`
+        = «sin docente»), vía, si el titular está ausente, y los alumnos con derivación vigente con
+        su asistencia. Sin `fecha`, hoy (Europe/Madrid). `422` si la fecha no es válida.
+        Auditoría `convivencia.cuadrante` (obligatoria).
+      operationId: getCuadranteConvivencia
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: fecha
+          in: query
+          required: false
+          schema:
+            type: string
+            format: date
+          example: "2026-12-18"
+      responses:
+        '200':
+          description: Cuadrante del día
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/FranjaConvivencia'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+  /api/v1/convivencia/aula:
+    get:
+      tags: [Convivencia]
+      summary: Aula de convivencia en la franja actual
+      description: |
+        Cualquier usuario `activo` que sea **responsable de la franja actual** (propiedad, no rol):
+        el sustituto nombrado o, si no hay, el titular (guardia `destino = convivencia` en su
+        horario) que no esté ausente. Sin parámetros: usuario del JWT, fecha y franja del reloj
+        del servidor (Europe/Madrid; `inicio` inclusivo, `fin` exclusivo; solo franjas `lectiva`
+        de lunes a viernes). Devuelve nombre, grupo, trabajo y asistencia, **sin `motivo` ni
+        `alumno_id`**. `403` si no hay acceso (fuera de franja o sin guardia; auditado como
+        `convivencia.aula_denegado`). `503` si no se puede registrar la auditoría
+        `convivencia.aula_consultar`; no se devuelven datos.
+      operationId: getAulaConvivencia
+      security:
+        - BearerAuth: []
+      responses:
+        '200':
+          description: Franja actual y alumnos derivados vigentes
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AulaActual'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+  /api/v1/convivencia/aula/asistencias/{derivacion_id}:
+    put:
+      tags: [Convivencia]
+      summary: Marcar la asistencia de un alumno en la franja actual
+      description: |
+        Mismo acceso que `GET /convivencia/aula` (`403` si ya no hay acceso, p. ej. justo tras
+        terminar la franja). Fecha y franja salen del reloj, no de la petición. `404` si la
+        derivación no está vigente en la franja actual (anulada, de otro día o franja,
+        inexistente; no se revela si existe). Marcar de nuevo corrige el valor (upsert).
+        Auditoría `convivencia.asistencia`.
+      operationId: putAsistenciaConvivencia
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: derivacion_id
+          in: path
+          required: true
+          schema:
+            type: string
+          description: Identificador de la derivación (`AlumnoAula.derivacion_id`)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AsistenciaPut'
+      responses:
+        '200':
+          description: Alumno con la asistencia registrada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AlumnoAula'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+  /api/v1/convivencia/aula/mis-franjas:
+    get:
+      tags: [Convivencia]
+      summary: Franjas de hoy en las que el usuario es responsable del aula
+      description: |
+        Cualquier usuario `activo`. Franjas `lectiva` de hoy (Europe/Madrid) en las que el usuario
+        es o será responsable (titular no ausente o sustituto), ordenadas por `inicio`. Sin datos
+        de alumnos; sirve para el mensaje «fuera de franja». `[]` si no tiene ninguna.
+      operationId: listMisFranjasConvivencia
+      security:
+        - BearerAuth: []
+      responses:
+        '200':
+          description: Franjas de hoy
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/MiFranjaConvivencia'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
   /api/v1/auditoria:
     get:
       tags: [Auditoria]
@@ -2237,6 +2713,21 @@ components:
       schema:
         type: string
       description: Identificador del recurso (codificado en la URL)
+    SustitucionFecha:
+      name: fecha
+      in: path
+      required: true
+      schema:
+        type: string
+        format: date
+      description: Día lectivo (lunes a viernes) de la sustitución
+    SustitucionFranja:
+      name: franja
+      in: path
+      required: true
+      schema:
+        type: string
+      description: Identificador de una franja `lectiva`
     Page:
       name: page
       in: query
@@ -2302,6 +2793,14 @@ components:
         application/json:
           schema:
             $ref: '#/components/schemas/ErrorDetail'
+    ServiceUnavailable:
+      description: Servicio no disponible (p. ej. no se pudo registrar la auditoría obligatoria)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorDetail'
+          example:
+            detail: No se pudo registrar la auditoría
 
   schemas:
     Role:
@@ -2476,6 +2975,13 @@ components:
           type: string
           nullable: true
           description: Id de la franja del centro; `null` en bloques antiguos sin referencia
+        destino:
+          type: string
+          nullable: true
+          enum: [ordinaria, convivencia]
+          description: |
+            Solo en bloques `guardia` (las guardadas sin `destino` se leen como `ordinaria`);
+            `null`/ausente en el resto de tipos.
 
     BloqueHorarioIn:
       type: object
@@ -2499,11 +3005,21 @@ components:
         aula:
           type: string
           maxLength: 60
+        destino:
+          type: string
+          enum: [ordinaria, convivencia]
+          description: |
+            Solo con `tipo = guardia` (si no, `422`); por defecto `ordinaria`. `convivencia`
+            no se admite en franjas `recreo` y es única por (día, franja) en el centro.
 
     HorarioPut:
       type: object
-      required: [dias]
+      required: [version, dias]
       properties:
+        version:
+          type: integer
+          minimum: 0
+          description: Versión cargada (`Horario.version`); si no coincide con la guardada, `409`
         dias:
           type: object
           description: Claves permitidas `lunes`, `martes`, `miercoles`, `jueves`, `viernes`
@@ -2528,6 +3044,13 @@ components:
           type: string
           pattern: '^([01][0-9]|2[0-3]):[0-5][0-9]$'
           example: "09:10"
+        tipo:
+          type: string
+          enum: [lectiva, recreo]
+          default: lectiva
+          description: |
+            `recreo`: solo admite guardias ordinarias y nunca genera guardias de ausencia.
+            Los documentos guardados sin `tipo` se leen como `lectiva`.
 
     FranjasPut:
       type: object
@@ -2542,10 +3065,14 @@ components:
 
     Horario:
       type: object
-      required: [usuario_id, dias]
+      required: [usuario_id, version, dias]
       properties:
         usuario_id:
           type: string
+        version:
+          type: integer
+          minimum: 0
+          description: Contador de concurrencia optimista; se incrementa con cada `PUT` del horario
         dias:
           type: object
           additionalProperties:
@@ -3635,3 +4162,307 @@ components:
           type: integer
         total:
           type: integer
+
+    Derivacion:
+      type: object
+      required: [id, alumno_id, alumno_nombre, grupo, fecha_inicio, fecha_fin, franjas, motivo, trabajo, estado, finalizada, creado_por_id, creado_en, actualizado_en]
+      description: |
+        Derivación de un alumno al aula de convivencia. `alumno_nombre`, `grupo`, `finalizada`
+        (`fecha_fin < hoy`, calculado) y `creado_por_nombre` son de solo lectura.
+      properties:
+        id:
+          type: string
+        alumno_id:
+          type: string
+        alumno_nombre:
+          type: string
+        grupo:
+          type: string
+          example: 1ESO-A
+        fecha_inicio:
+          type: string
+          format: date
+        fecha_fin:
+          type: string
+          format: date
+        franjas:
+          type: array
+          items:
+            type: string
+          description: Ids de franjas `lectiva`; vacía = día completo
+        motivo:
+          type: string
+          minLength: 1
+          maxLength: 500
+        trabajo:
+          type: string
+          minLength: 1
+          maxLength: 2000
+        estado:
+          type: string
+          enum: [activa, anulada]
+        finalizada:
+          type: boolean
+        motivo_anulacion:
+          type: string
+          nullable: true
+          maxLength: 300
+        creado_por_id:
+          type: string
+        creado_por_nombre:
+          type: string
+          nullable: true
+        creado_en:
+          type: string
+          format: date-time
+        actualizado_en:
+          type: string
+          format: date-time
+
+    DerivacionDetalle:
+      description: '`Derivacion` más las asistencias marcadas por el docente responsable'
+      allOf:
+        - $ref: '#/components/schemas/Derivacion'
+        - type: object
+          required: [asistencias]
+          properties:
+            asistencias:
+              type: array
+              items:
+                type: object
+                required: [fecha, franja, asistio]
+                properties:
+                  fecha:
+                    type: string
+                    format: date
+                  franja:
+                    type: string
+                  asistio:
+                    type: boolean
+                  marcado_por_nombre:
+                    type: string
+                    nullable: true
+
+    DerivacionCreate:
+      type: object
+      additionalProperties: false
+      required: [alumno_id, fecha_inicio, fecha_fin, motivo, trabajo]
+      properties:
+        alumno_id:
+          type: string
+        fecha_inicio:
+          type: string
+          format: date
+        fecha_fin:
+          type: string
+          format: date
+        franjas:
+          type: array
+          default: []
+          items:
+            type: string
+          description: Ids de franjas `lectiva` sin repetir; vacía = día completo
+        motivo:
+          type: string
+          minLength: 1
+          maxLength: 500
+        trabajo:
+          type: string
+          minLength: 1
+          maxLength: 2000
+
+    DerivacionPatch:
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      properties:
+        fecha_inicio:
+          type: string
+          format: date
+        fecha_fin:
+          type: string
+          format: date
+        franjas:
+          type: array
+          items:
+            type: string
+        motivo:
+          type: string
+          minLength: 1
+          maxLength: 500
+        trabajo:
+          type: string
+          minLength: 1
+          maxLength: 2000
+
+    DerivacionAnulacion:
+      type: object
+      additionalProperties: false
+      required: [motivo_anulacion]
+      properties:
+        motivo_anulacion:
+          type: string
+          minLength: 1
+          maxLength: 300
+
+    Sustitucion:
+      type: object
+      required: [fecha, franja, usuario_id, creado_por_id]
+      properties:
+        fecha:
+          type: string
+          format: date
+        franja:
+          type: string
+        usuario_id:
+          type: string
+        usuario_nombre:
+          type: string
+          nullable: true
+          description: Solo lectura
+        creado_por_id:
+          type: string
+
+    SustitucionPut:
+      type: object
+      additionalProperties: false
+      required: [usuario_id]
+      properties:
+        usuario_id:
+          type: string
+          description: Usuario `activo` que sustituye
+
+    AlumnoAula:
+      type: object
+      required: [derivacion_id, alumno_nombre, grupo, trabajo, asistio]
+      description: Vista mínima para el docente del aula; no incluye `motivo` ni `alumno_id`.
+      properties:
+        derivacion_id:
+          type: string
+        alumno_nombre:
+          type: string
+        grupo:
+          type: string
+        trabajo:
+          type: string
+        asistio:
+          type: boolean
+          nullable: true
+          description: "`null` si todavía no se ha marcado"
+
+    AulaActual:
+      type: object
+      required: [fecha, franja, via, alumnos]
+      properties:
+        fecha:
+          type: string
+          format: date
+        franja:
+          $ref: '#/components/schemas/Franja'
+        via:
+          type: string
+          enum: [titular, sustituto]
+        alumnos:
+          type: array
+          items:
+            $ref: '#/components/schemas/AlumnoAula'
+
+    FranjaConvivencia:
+      type: object
+      required: [franja, titular_ausente, alumnos]
+      properties:
+        franja:
+          $ref: '#/components/schemas/Franja'
+        responsable_id:
+          type: string
+          nullable: true
+          description: "`null` = franja «sin docente»"
+        responsable_nombre:
+          type: string
+          nullable: true
+        via:
+          type: string
+          nullable: true
+          enum: [titular, sustituto]
+          description: "`null` si no hay responsable"
+        titular_ausente:
+          type: boolean
+        alumnos:
+          type: array
+          items:
+            $ref: '#/components/schemas/AlumnoAula'
+
+    MiFranjaConvivencia:
+      type: object
+      required: [franja, via]
+      properties:
+        franja:
+          $ref: '#/components/schemas/Franja'
+        via:
+          type: string
+          enum: [titular, sustituto]
+
+    AsistenciaPut:
+      type: object
+      additionalProperties: false
+      required: [asistio]
+      properties:
+        asistio:
+          type: boolean
+
+    DashboardConvivencia:
+      type: object
+      required: [curso_escolar, derivaciones, alumnos_distintos, franjas_previstas, asistencias, por_grupo, por_mes, franjas_sin_docente]
+      description: Solo agregados; sin nombres ni ids de alumnos.
+      properties:
+        curso_escolar:
+          type: string
+          example: 2026/2027
+        derivaciones:
+          type: integer
+          description: Derivaciones no anuladas con `fecha_inicio` en el curso
+        alumnos_distintos:
+          type: integer
+        franjas_previstas:
+          type: integer
+          description: Pares (alumno, día lectivo, franja) cubiertos por derivaciones no anuladas dentro del curso
+        asistencias:
+          type: object
+          required: [asistio, no_asistio, sin_marcar]
+          properties:
+            asistio:
+              type: integer
+            no_asistio:
+              type: integer
+            sin_marcar:
+              type: integer
+              description: Franjas previstas ya terminadas sin asistencia marcada
+        por_grupo:
+          type: array
+          items:
+            type: object
+            required: [grupo, derivaciones, franjas_previstas]
+            properties:
+              grupo:
+                type: string
+              derivaciones:
+                type: integer
+              franjas_previstas:
+                type: integer
+        por_mes:
+          type: array
+          items:
+            type: object
+            required: [mes, derivaciones, franjas_previstas]
+            properties:
+              mes:
+                type: string
+                pattern: '^\d{4}-(0[1-9]|1[0-2])$'
+                example: 2026-10
+              derivaciones:
+                type: integer
+              franjas_previstas:
+                type: integer
+        franjas_sin_docente:
+          type: integer
+          description: Pares `(fecha, franja)` ya terminados con alguna derivación vigente y sin responsable

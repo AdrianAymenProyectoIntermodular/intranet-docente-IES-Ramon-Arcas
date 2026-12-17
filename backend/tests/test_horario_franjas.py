@@ -29,6 +29,7 @@ FRANJAS = [
     {"id": "2", "inicio": "09:10", "fin": "10:05"},
     {"id": "3", "inicio": "10:05", "fin": "11:00"},
 ]
+LECTIVAS = [{**f, "tipo": "lectiva"} for f in FRANJAS]  # respuesta de la API: `tipo` por defecto
 
 
 @pytest_asyncio.fixture
@@ -82,6 +83,18 @@ async def _franjas(client: AsyncClient, headers: dict[str, str], franjas: list[d
     assert res.status_code == 200, res.text
 
 
+async def _put_horario(
+    client: AsyncClient, url: str, cuerpo: dict, headers: dict[str, str], *, version: int | None = None
+):
+    """PUT del horario con la versión vigente (la lee por GET salvo que se fuerce una)."""
+    if "version" not in cuerpo:
+        if version is None:
+            actual = await client.get(url, headers=headers)
+            version = actual.json().get("version", 0) if actual.status_code == 200 else 0
+        cuerpo = {**cuerpo, "version": version}
+    return await client.put(url, json=cuerpo, headers=headers)
+
+
 async def _usuario_destino(client: AsyncClient, admin: dict[str, str]) -> str:
     res = await client.post(
         "/api/v1/usuarios",
@@ -108,17 +121,17 @@ async def test_put_franjas_admin_ordena_y_audita(client: AsyncClient, monkeypatc
     desordenadas = [FRANJAS[2], FRANJAS[0], FRANJAS[1]]
     res = await client.put("/api/v1/franjas", json={"franjas": desordenadas}, headers=admin)
     assert res.status_code == 200
-    assert res.json() == FRANJAS
-    assert (await client.get("/api/v1/franjas", headers=admin)).json() == FRANJAS
+    assert res.json() == LECTIVAS
+    assert (await client.get("/api/v1/franjas", headers=admin)).json() == LECTIVAS
 
     nuevas = [FRANJAS[0], FRANJAS[1]]
     assert (await client.put("/api/v1/franjas", json={"franjas": nuevas}, headers=admin)).status_code == 200
     registros = [r async for r in get_db()["auditoria"].find({"accion": "franjas.put"}).sort("fecha", 1)]
     assert len(registros) == 2
     assert registros[0]["detalle"]["antes"] == []
-    assert registros[0]["detalle"]["despues"] == FRANJAS
-    assert registros[1]["detalle"]["antes"] == FRANJAS
-    assert registros[1]["detalle"]["despues"] == nuevas
+    assert registros[0]["detalle"]["despues"] == LECTIVAS
+    assert registros[1]["detalle"]["antes"] == LECTIVAS
+    assert registros[1]["detalle"]["despues"] == [{**f, "tipo": "lectiva"} for f in nuevas]
     doc = await get_db()["configuracion"].find_one({"_id": "franjas"})
     assert doc["actualizado_por_id"]
 
@@ -189,28 +202,139 @@ async def test_put_franjas_solapadas_422(client: AsyncClient, monkeypatch: pytes
 
 
 @pytest.mark.asyncio
-async def test_put_franjas_conflicto_con_horario_existente_409(
+async def test_put_franjas_cambio_hora_propaga_a_horarios(
+    client: AsyncClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    admin = await _admin(client, monkeypatch)
+    await _franjas(client, admin)
+    destino = await _usuario_destino(client, admin)
+    horario = {
+        "dias": {
+            "lunes": [{"franja": "2", "tipo": "guardia"}, {"franja": "3", "tipo": "guardia"}],
+            "martes": [{"franja": "2", "tipo": "guardia"}],
+        }
+    }
+    assert (await _put_horario(client, f"/api/v1/usuarios/{destino}/horario", horario, admin)).status_code == 200
+    # Bloque antiguo sin `franja`: la cascada no debe tocarlo.
+    await get_db()["usuarios"].update_one(
+        {"email": "destino@example.com"},
+        {"$push": {"horario.miercoles": {"inicio": "09:10", "fin": "10:05", "tipo": "guardia"}}},
+    )
+
+    cambiada = [FRANJAS[0], {"id": "2", "inicio": "09:15", "fin": "10:05"}, FRANJAS[2]]
+    res = await client.put("/api/v1/franjas", json={"franjas": cambiada}, headers=admin)
+    assert res.status_code == 200, res.text
+
+    dias = (await client.get(f"/api/v1/usuarios/{destino}/horario", headers=admin)).json()["dias"]
+    for dia in ("lunes", "martes"):
+        bloque = next(b for b in dias[dia] if b["franja"] == "2")
+        assert (bloque["inicio"], bloque["fin"]) == ("09:15", "10:05")
+    sin_cambio = next(b for b in dias["lunes"] if b["franja"] == "3")
+    assert (sin_cambio["inicio"], sin_cambio["fin"]) == ("10:05", "11:00")
+    antiguo = dias["miercoles"][0]
+    assert antiguo["franja"] is None
+    assert (antiguo["inicio"], antiguo["fin"]) == ("09:10", "10:05")
+
+    registro = await get_db()["auditoria"].find_one({"accion": "franjas.put"}, sort=[("fecha", -1)])
+    assert registro["detalle"]["propagadas"] == ["2"]
+
+
+@pytest.mark.asyncio
+async def test_put_franjas_reintento_repara_cascada_parcial(
     client: AsyncClient, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     admin = await _admin(client, monkeypatch)
     await _franjas(client, admin)
     destino = await _usuario_destino(client, admin)
     horario = {"dias": {"lunes": [{"franja": "2", "tipo": "guardia"}]}}
-    assert (await client.put(f"/api/v1/usuarios/{destino}/horario", json=horario, headers=admin)).status_code == 200
+    assert (await _put_horario(client, f"/api/v1/usuarios/{destino}/horario", horario, admin)).status_code == 200
 
-    # Cambia la hora de la franja 2 en uso.
+    # Simula config guardada con la hora nueva pero cascada sin ejecutar.
     cambiada = [FRANJAS[0], {"id": "2", "inicio": "09:15", "fin": "10:05"}, FRANJAS[2]]
+    await get_db()["configuracion"].update_one(
+        {"_id": "franjas"}, {"$set": {"franjas": [{**f, "tipo": "lectiva"} for f in cambiada]}}
+    )
+
     res = await client.put("/api/v1/franjas", json={"franjas": cambiada}, headers=admin)
-    assert res.status_code == 409
-    assert "2" in res.json()["detail"]
-    # Elimina la franja 2 en uso.
+    assert res.status_code == 200, res.text
+    lunes = (await client.get(f"/api/v1/usuarios/{destino}/horario", headers=admin)).json()["dias"]["lunes"]
+    assert (lunes[0]["inicio"], lunes[0]["fin"]) == ("09:15", "10:05")
+    registro = await get_db()["auditoria"].find_one({"accion": "franjas.put"}, sort=[("fecha", -1)])
+    assert registro["detalle"]["propagadas"] == ["2"]
+
+
+@pytest.mark.asyncio
+async def test_put_franjas_cambio_hora_reordena_bloques_por_inicio(
+    client: AsyncClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    admin = await _admin(client, monkeypatch)
+    await _franjas(client, admin)
+    destino = await _usuario_destino(client, admin)
+    horario = {"dias": {"lunes": [{"franja": "1", "tipo": "guardia"}, {"franja": "2", "tipo": "guardia"}]}}
+    await _put_horario(client, f"/api/v1/usuarios/{destino}/horario", horario, admin)
+    # La franja 1 pasa a ser posterior a la 2 (sin solape).
+    cambiadas = [
+        {"id": "1", "inicio": "10:05", "fin": "11:00"},
+        {"id": "2", "inicio": "09:10", "fin": "10:05"},
+        {"id": "3", "inicio": "11:00", "fin": "11:30"},
+    ]
+    assert (await client.put("/api/v1/franjas", json={"franjas": cambiadas}, headers=admin)).status_code == 200
+    lunes = (await client.get(f"/api/v1/usuarios/{destino}/horario", headers=admin)).json()["dias"]["lunes"]
+    assert [b["franja"] for b in lunes] == ["2", "1"]
+
+
+@pytest.mark.asyncio
+async def test_put_franjas_eliminar_en_uso_409(client: AsyncClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    admin = await _admin(client, monkeypatch)
+    await _franjas(client, admin)
+    destino = await _usuario_destino(client, admin)
+    horario = {"dias": {"lunes": [{"franja": "2", "tipo": "guardia"}]}}
+    assert (await _put_horario(client, f"/api/v1/usuarios/{destino}/horario", horario, admin)).status_code == 200
+
     res = await client.put("/api/v1/franjas", json={"franjas": [FRANJAS[0], FRANJAS[2]]}, headers=admin)
     assert res.status_code == 409
-    # Cambiar una franja sin uso sí es válido.
-    libre = [FRANJAS[0], FRANJAS[1], {"id": "3", "inicio": "10:10", "fin": "11:00"}]
-    assert (await client.put("/api/v1/franjas", json={"franjas": libre}, headers=admin)).status_code == 200
-    # La lista rechazada no se ha aplicado.
-    assert (await client.get("/api/v1/franjas", headers=admin)).json() == libre
+    assert "2" in res.json()["detail"]
+    # Eliminar una franja sin uso sí es válido.
+    assert (
+        await client.put("/api/v1/franjas", json={"franjas": [FRANJAS[0], FRANJAS[1]]}, headers=admin)
+    ).status_code == 200
+
+
+@pytest.mark.asyncio
+async def test_put_franjas_pasar_a_recreo_con_clase_409(
+    client: AsyncClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    admin = await _admin(client, monkeypatch)
+    await _franjas(client, admin)
+    destino = await _usuario_destino(client, admin)
+    horario = {
+        "dias": {
+            "lunes": [
+                {"franja": "2", "tipo": "clase", "asignatura": "DWES", "grupo": "2DAW"},
+                {"franja": "3", "tipo": "guardia"},
+            ]
+        }
+    }
+    assert (await _put_horario(client, f"/api/v1/usuarios/{destino}/horario", horario, admin)).status_code == 200
+
+    con_clase = [FRANJAS[0], {**FRANJAS[1], "tipo": "recreo"}, FRANJAS[2]]
+    res = await client.put("/api/v1/franjas", json={"franjas": con_clase}, headers=admin)
+    assert res.status_code == 409
+    assert "2" in res.json()["detail"]
+    # Una franja que solo tiene guardias sí puede pasar a recreo.
+    con_guardia = [FRANJAS[0], FRANJAS[1], {**FRANJAS[2], "tipo": "recreo"}]
+    res = await client.put("/api/v1/franjas", json={"franjas": con_guardia}, headers=admin)
+    assert res.status_code == 200
+    assert res.json()[2]["tipo"] == "recreo"
+
+
+@pytest.mark.asyncio
+async def test_franja_sin_tipo_se_lee_lectiva(client: AsyncClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    admin = await _admin(client, monkeypatch)
+    await get_db()["configuracion"].insert_one({"_id": "franjas", "franjas": FRANJAS})
+    res = await client.get("/api/v1/franjas", headers=admin)
+    assert res.status_code == 200
+    assert [f["tipo"] for f in res.json()] == ["lectiva"] * 3
 
 
 # ---------------------------------------------------------------- Horario
@@ -248,7 +372,7 @@ async def test_put_horario_rellena_horas_y_normaliza_dias(
             ]
         }
     }
-    res = await client.put(f"/api/v1/usuarios/{destino}/horario", json=cuerpo, headers=admin)
+    res = await _put_horario(client, f"/api/v1/usuarios/{destino}/horario", cuerpo, admin)
     assert res.status_code == 200
     dias = res.json()["dias"]
     assert set(dias) == {"lunes", "martes", "miercoles", "jueves", "viernes"}
@@ -267,7 +391,7 @@ async def test_put_horario_rellena_horas_y_normaliza_dias(
 
     # El cliente no puede fijar inicio/fin.
     manipulado = {"dias": {"lunes": [{"franja": "1", "tipo": "guardia", "inicio": "01:00", "fin": "02:00"}]}}
-    res = await client.put(f"/api/v1/usuarios/{destino}/horario", json=manipulado, headers=admin)
+    res = await _put_horario(client, f"/api/v1/usuarios/{destino}/horario", manipulado, admin)
     assert res.status_code == 422
 
 
@@ -276,16 +400,8 @@ async def test_put_horario_audita_antes_despues(client: AsyncClient, monkeypatch
     admin = await _admin(client, monkeypatch)
     await _franjas(client, admin)
     destino = await _usuario_destino(client, admin)
-    await client.put(
-        f"/api/v1/usuarios/{destino}/horario",
-        json={"dias": {"lunes": [{"franja": "1", "tipo": "guardia"}]}},
-        headers=admin,
-    )
-    await client.put(
-        f"/api/v1/usuarios/{destino}/horario",
-        json={"dias": {"martes": [{"franja": "2", "tipo": "reduccion"}]}},
-        headers=admin,
-    )
+    await _put_horario(client, f"/api/v1/usuarios/{destino}/horario", {"dias": {"lunes": [{"franja": "1", "tipo": "guardia"}]}}, admin)
+    await _put_horario(client, f"/api/v1/usuarios/{destino}/horario", {"dias": {"martes": [{"franja": "2", "tipo": "reduccion"}]}}, admin)
     registros = [
         r async for r in get_db()["auditoria"].find({"accion": "usuarios.put_horario"}).sort("fecha", 1)
     ]
@@ -302,11 +418,7 @@ async def test_put_horario_audita_antes_despues(client: AsyncClient, monkeypatch
 async def test_put_horario_sin_franjas_409(client: AsyncClient, monkeypatch: pytest.MonkeyPatch) -> None:
     admin = await _admin(client, monkeypatch)
     destino = await _usuario_destino(client, admin)
-    res = await client.put(
-        f"/api/v1/usuarios/{destino}/horario",
-        json={"dias": {"lunes": [{"franja": "1", "tipo": "guardia"}]}},
-        headers=admin,
-    )
+    res = await _put_horario(client, f"/api/v1/usuarios/{destino}/horario", {"dias": {"lunes": [{"franja": "1", "tipo": "guardia"}]}}, admin)
     assert res.status_code == 409
     assert "franjas" in res.json()["detail"]
 
@@ -316,11 +428,7 @@ async def test_put_horario_franja_inexistente_422(client: AsyncClient, monkeypat
     admin = await _admin(client, monkeypatch)
     await _franjas(client, admin)
     destino = await _usuario_destino(client, admin)
-    res = await client.put(
-        f"/api/v1/usuarios/{destino}/horario",
-        json={"dias": {"lunes": [{"franja": "9", "tipo": "guardia"}]}},
-        headers=admin,
-    )
+    res = await _put_horario(client, f"/api/v1/usuarios/{destino}/horario", {"dias": {"lunes": [{"franja": "9", "tipo": "guardia"}]}}, admin)
     assert res.status_code == 422
 
 
@@ -330,11 +438,7 @@ async def test_put_horario_dia_invalido_422(client: AsyncClient, monkeypatch: py
     await _franjas(client, admin)
     destino = await _usuario_destino(client, admin)
     for dia in ("sabado", "miércoles", "Lunes"):
-        res = await client.put(
-            f"/api/v1/usuarios/{destino}/horario",
-            json={"dias": {dia: [{"franja": "1", "tipo": "guardia"}]}},
-            headers=admin,
-        )
+        res = await _put_horario(client, f"/api/v1/usuarios/{destino}/horario", {"dias": {dia: [{"franja": "1", "tipo": "guardia"}]}}, admin)
         assert res.status_code == 422, dia
 
 
@@ -343,11 +447,7 @@ async def test_put_horario_franja_repetida_422(client: AsyncClient, monkeypatch:
     admin = await _admin(client, monkeypatch)
     await _franjas(client, admin)
     destino = await _usuario_destino(client, admin)
-    res = await client.put(
-        f"/api/v1/usuarios/{destino}/horario",
-        json={"dias": {"lunes": [{"franja": "1", "tipo": "guardia"}, {"franja": "1", "tipo": "reduccion"}]}},
-        headers=admin,
-    )
+    res = await _put_horario(client, f"/api/v1/usuarios/{destino}/horario", {"dias": {"lunes": [{"franja": "1", "tipo": "guardia"}, {"franja": "1", "tipo": "reduccion"}]}}, admin)
     assert res.status_code == 422
 
 
@@ -358,20 +458,20 @@ async def test_put_horario_clase_sin_grupo_422(client: AsyncClient, monkeypatch:
     destino = await _usuario_destino(client, admin)
     url = f"/api/v1/usuarios/{destino}/horario"
     sin_grupo = {"dias": {"lunes": [{"franja": "1", "tipo": "clase", "asignatura": "DWES"}]}}
-    assert (await client.put(url, json=sin_grupo, headers=admin)).status_code == 422
+    assert (await _put_horario(client, url, sin_grupo, admin)).status_code == 422
     grupo_en_blanco = {"dias": {"lunes": [{"franja": "1", "tipo": "clase", "asignatura": "DWES", "grupo": "   "}]}}
-    assert (await client.put(url, json=grupo_en_blanco, headers=admin)).status_code == 422
+    assert (await _put_horario(client, url, grupo_en_blanco, admin)).status_code == 422
     largo = {"dias": {"lunes": [{"franja": "1", "tipo": "guardia", "aula": "x" * 61}]}}
-    assert (await client.put(url, json=largo, headers=admin)).status_code == 422
+    assert (await _put_horario(client, url, largo, admin)).status_code == 422
 
 
 @pytest.mark.asyncio
 async def test_put_horario_docente_403(client: AsyncClient, monkeypatch: pytest.MonkeyPatch) -> None:
     doc = await _docente(client, monkeypatch)
     propio = await _usuario_id(client, doc)
-    res = await client.put(f"/api/v1/usuarios/{propio}/horario", json={"dias": {}}, headers=doc)
+    res = await _put_horario(client, f"/api/v1/usuarios/{propio}/horario", {"dias": {}}, doc)
     assert res.status_code == 403
-    sin_token = await client.put(f"/api/v1/usuarios/{propio}/horario", json={"dias": {}})
+    sin_token = await client.put(f"/api/v1/usuarios/{propio}/horario", json={"version": 0, "dias": {}})
     assert sin_token.status_code == 401
 
 
@@ -380,7 +480,7 @@ async def test_put_horario_usuario_inexistente_404(client: AsyncClient, monkeypa
     admin = await _admin(client, monkeypatch)
     await _franjas(client, admin)
     for uid in ("64b7f0f0f0f0f0f0f0f0f0f0", "no-es-un-id"):
-        res = await client.put(f"/api/v1/usuarios/{uid}/horario", json={"dias": {}}, headers=admin)
+        res = await _put_horario(client, f"/api/v1/usuarios/{uid}/horario", {"dias": {}}, admin)
         assert res.status_code == 404
 
 
@@ -390,7 +490,231 @@ async def test_put_horario_vacio_valido(client: AsyncClient, monkeypatch: pytest
     await _franjas(client, admin)
     destino = await _usuario_destino(client, admin)
     url = f"/api/v1/usuarios/{destino}/horario"
-    await client.put(url, json={"dias": {"lunes": [{"franja": "1", "tipo": "guardia"}]}}, headers=admin)
-    res = await client.put(url, json={"dias": {}}, headers=admin)
+    await _put_horario(client, url, {"dias": {"lunes": [{"franja": "1", "tipo": "guardia"}]}}, admin)
+    res = await _put_horario(client, url, {"dias": {}}, admin)
     assert res.status_code == 200
     assert all(v == [] for v in res.json()["dias"].values())
+
+
+# ---------------------------------------------------------------- Etapa 2: destino, recreo, versión, permisos
+
+RECREO = {"id": "R1", "inicio": "11:00", "fin": "11:30", "tipo": "recreo"}
+FRANJAS_RECREO = [*FRANJAS, RECREO]
+
+
+async def _otro_usuario(client: AsyncClient, admin: dict[str, str], nombre: str = "Ana Pérez") -> str:
+    res = await client.post(
+        "/api/v1/usuarios",
+        json={"name": nombre, "email": "ana@example.com", "departamento": "Informática"},
+        headers=admin,
+    )
+    return res.json()["id"]
+
+
+def _url(uid: str) -> str:
+    return f"/api/v1/usuarios/{uid}/horario"
+
+
+@pytest.mark.asyncio
+async def test_put_horario_destino_sin_guardia_422(client: AsyncClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    admin = await _admin(client, monkeypatch)
+    await _franjas(client, admin)
+    destino = await _usuario_destino(client, admin)
+    for bloque in (
+        {"franja": "1", "tipo": "reduccion", "destino": "ordinaria"},
+        {"franja": "1", "tipo": "clase", "asignatura": "DWES", "grupo": "2DAW", "destino": "convivencia"},
+    ):
+        res = await _put_horario(client, _url(destino), {"dias": {"lunes": [bloque]}}, admin)
+        assert res.status_code == 422, bloque
+    res = await _put_horario(
+        client, _url(destino), {"dias": {"lunes": [{"franja": "1", "tipo": "guardia", "destino": "otro"}]}}, admin
+    )
+    assert res.status_code == 422
+
+
+@pytest.mark.asyncio
+async def test_put_horario_clase_en_recreo_422(client: AsyncClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    admin = await _admin(client, monkeypatch)
+    await _franjas(client, admin, FRANJAS_RECREO)
+    destino = await _usuario_destino(client, admin)
+    for bloque in (
+        {"franja": "R1", "tipo": "clase", "asignatura": "DWES", "grupo": "2DAW"},
+        {"franja": "R1", "tipo": "reduccion"},
+    ):
+        res = await _put_horario(client, _url(destino), {"dias": {"lunes": [bloque]}}, admin)
+        assert res.status_code == 422, bloque
+
+
+@pytest.mark.asyncio
+async def test_put_horario_convivencia_en_recreo_422(client: AsyncClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    admin = await _admin(client, monkeypatch)
+    await _franjas(client, admin, FRANJAS_RECREO)
+    destino = await _usuario_destino(client, admin)
+    bloque = {"franja": "R1", "tipo": "guardia", "destino": "convivencia"}
+    res = await _put_horario(client, _url(destino), {"dias": {"lunes": [bloque]}}, admin)
+    assert res.status_code == 422
+
+
+@pytest.mark.asyncio
+async def test_put_horario_guardia_recreo_valida(client: AsyncClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    admin = await _admin(client, monkeypatch)
+    await _franjas(client, admin, FRANJAS_RECREO)
+    destino = await _usuario_destino(client, admin)
+    bloque = {"franja": "R1", "tipo": "guardia", "aula": "Planta baja"}
+    res = await _put_horario(client, _url(destino), {"dias": {"lunes": [bloque]}}, admin)
+    assert res.status_code == 200, res.text
+    guardado = res.json()["dias"]["lunes"][0]
+    assert (guardado["franja"], guardado["aula"], guardado["destino"]) == ("R1", "Planta baja", "ordinaria")
+
+
+@pytest.mark.asyncio
+async def test_put_horario_convivencia_ocupada_409(client: AsyncClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    admin = await _admin(client, monkeypatch)
+    await _franjas(client, admin)
+    ana = await _otro_usuario(client, admin)
+    luis = await _usuario_destino(client, admin)
+    conv = {"dias": {"lunes": [{"franja": "3", "tipo": "guardia", "destino": "convivencia"}]}}
+    assert (await _put_horario(client, _url(ana), conv, admin)).status_code == 200
+    res = await _put_horario(client, _url(luis), conv, admin)
+    assert res.status_code == 409
+    assert "Ana Pérez" in res.json()["detail"]
+    assert "lunes" in res.json()["detail"] and "3" in res.json()["detail"]
+    # Otro día u otra franja sí es posible.
+    otro = {"dias": {"martes": [{"franja": "3", "tipo": "guardia", "destino": "convivencia"}]}}
+    assert (await _put_horario(client, _url(luis), otro, admin)).status_code == 200
+
+
+@pytest.mark.asyncio
+async def test_put_horario_convivencia_mismo_usuario_se_puede_reguardar(
+    client: AsyncClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    admin = await _admin(client, monkeypatch)
+    await _franjas(client, admin)
+    ana = await _otro_usuario(client, admin)
+    conv = {"dias": {"lunes": [{"franja": "3", "tipo": "guardia", "destino": "convivencia"}]}}
+    assert (await _put_horario(client, _url(ana), conv, admin)).status_code == 200
+    assert (await _put_horario(client, _url(ana), conv, admin)).status_code == 200
+
+
+@pytest.mark.asyncio
+async def test_put_horario_version_obsoleta_409(client: AsyncClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    admin = await _admin(client, monkeypatch)
+    await _franjas(client, admin)
+    destino = await _usuario_destino(client, admin)
+    assert (await client.get(_url(destino), headers=admin)).json()["version"] == 0
+    primero = {"version": 0, "dias": {"lunes": [{"franja": "1", "tipo": "guardia"}]}}
+    segundo = {"version": 0, "dias": {"martes": [{"franja": "2", "tipo": "guardia"}]}}
+    res1 = await client.put(_url(destino), json=primero, headers=admin)
+    assert res1.status_code == 200
+    assert res1.json()["version"] == 1
+    res2 = await client.put(_url(destino), json=segundo, headers=admin)
+    assert res2.status_code == 409
+    assert "recarga" in res2.json()["detail"]
+    leido = (await client.get(_url(destino), headers=admin)).json()
+    assert leido["version"] == 1
+    assert leido["dias"]["lunes"][0]["franja"] == "1"
+    assert leido["dias"]["martes"] == []
+    # La versión obsoleta gana a cualquier otra comprobación de datos.
+    invalido = {"version": 0, "dias": {"lunes": [{"franja": "9", "tipo": "guardia"}]}}
+    assert (await client.put(_url(destino), json=invalido, headers=admin)).status_code == 409
+
+
+@pytest.mark.asyncio
+async def test_put_horario_version_cero_acepta_documento_con_version_a_cero(
+    client: AsyncClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    admin = await _admin(client, monkeypatch)
+    await _franjas(client, admin)
+    destino = await _usuario_destino(client, admin)
+    await get_db()["usuarios"].update_one({"email": "destino@example.com"}, {"$set": {"horario_version": 0}})
+    res = await client.put(_url(destino), json={"version": 0, "dias": {}}, headers=admin)
+    assert res.status_code == 200
+    assert res.json()["version"] == 1
+
+
+@pytest.mark.asyncio
+async def test_put_horario_sin_version_422(client: AsyncClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    admin = await _admin(client, monkeypatch)
+    await _franjas(client, admin)
+    destino = await _usuario_destino(client, admin)
+    assert (await client.put(_url(destino), json={"dias": {}}, headers=admin)).status_code == 422
+    assert (await client.put(_url(destino), json={"version": -1, "dias": {}}, headers=admin)).status_code == 422
+
+
+@pytest.mark.asyncio
+async def test_bloque_guardia_sin_destino_se_lee_ordinaria(
+    client: AsyncClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    admin = await _admin(client, monkeypatch)
+    destino = await _usuario_destino(client, admin)
+    await get_db()["usuarios"].update_one(
+        {"email": "destino@example.com"},
+        {
+            "$set": {
+                "horario.lunes": [
+                    {"inicio": "08:15", "fin": "09:10", "franja": "1", "tipo": "guardia"},
+                    {"inicio": "09:10", "fin": "10:05", "franja": "2", "tipo": "reduccion"},
+                ]
+            }
+        },
+    )
+    lunes = (await client.get(_url(destino), headers=admin)).json()["dias"]["lunes"]
+    assert lunes[0]["destino"] == "ordinaria"
+    assert lunes[1].get("destino") is None
+
+
+@pytest.mark.asyncio
+async def test_permisos_jefatura_horarios_y_usuarios(client: AsyncClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    admin = await _admin(client, monkeypatch)
+    await _franjas(client, admin)
+    destino = await _usuario_destino(client, admin)
+    jefa = await _activate_as(client, monkeypatch, email="jefa@example.com", sub="g-jef", roles=[Role.jefatura])
+    doc = await _docente(client, monkeypatch)
+
+    assert (await client.get("/api/v1/usuarios", headers=jefa)).status_code == 200
+    assert (await client.get("/api/v1/usuarios", headers=doc)).status_code == 403
+    assert (await client.get(_url(destino), headers=jefa)).status_code == 200
+    cuerpo = {"dias": {"lunes": [{"franja": "1", "tipo": "guardia"}]}}
+    res = await _put_horario(client, _url(destino), cuerpo, jefa)
+    assert res.status_code == 200, res.text
+    # La auditoría registra a la jefatura como actor.
+    jefa_id = await _usuario_id(client, jefa)
+    registro = await get_db()["auditoria"].find_one({"accion": "usuarios.put_horario"}, sort=[("fecha", -1)])
+    assert registro["usuario_id"] == jefa_id
+
+    # Escrituras que siguen siendo solo admin.
+    assert (await client.put("/api/v1/franjas", json={"franjas": FRANJAS}, headers=jefa)).status_code == 403
+    nuevo = {"name": "X", "email": "x@example.com", "departamento": "Y"}
+    assert (await client.post("/api/v1/usuarios", json=nuevo, headers=jefa)).status_code == 403
+    assert (await client.patch(f"/api/v1/usuarios/{destino}", json={"name": "Z"}, headers=jefa)).status_code == 403
+    assert (await client.put(f"/api/v1/usuarios/{destino}/roles", json={"roles": ["admin"]}, headers=jefa)).status_code == 403
+
+    # Un docente no ve ni edita el horario ajeno, sí el propio.
+    assert (await client.get(_url(destino), headers=doc)).status_code == 403
+    assert (await client.put(_url(destino), json={"version": 0, "dias": {}}, headers=doc)).status_code == 403
+    propio = await _usuario_id(client, doc)
+    assert (await client.get(_url(propio), headers=doc)).status_code == 200
+
+
+@pytest.mark.asyncio
+async def test_listado_usuarios_jefatura_sin_datos_personales(
+    client: AsyncClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    admin = await _admin(client, monkeypatch)
+    jefa = await _activate_as(client, monkeypatch, email="jefa@example.com", sub="g-jef", roles=[Role.jefatura])
+    await get_db()["usuarios"].update_many({}, {"$set": {"dni": "12345678Z", "telefono": "600000000"}})
+
+    items_jefa = (await client.get("/api/v1/usuarios", headers=jefa)).json()["items"]
+    assert len(items_jefa) >= 2
+    assert all(u["dni"] is None and u["telefono"] is None for u in items_jefa)
+    items_admin = (await client.get("/api/v1/usuarios", headers=admin)).json()["items"]
+    assert all(u["dni"] == "12345678Z" and u["telefono"] == "600000000" for u in items_admin)
+
+
+@pytest.mark.asyncio
+async def test_put_horario_campo_desconocido_422(client: AsyncClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    admin = await _admin(client, monkeypatch)
+    await _franjas(client, admin)
+    destino = await _usuario_destino(client, admin)
+    res = await client.put(_url(destino), json={"version": 0, "dias": {}, "extra": 1}, headers=admin)
+    assert res.status_code == 422

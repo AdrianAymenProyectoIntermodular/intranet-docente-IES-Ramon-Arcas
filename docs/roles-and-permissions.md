@@ -22,6 +22,7 @@ Algunas comprobaciones son de **propiedad**, no de rol:
 | Regla | Significado |
 |-------|-------------|
 | Autor de un diseño de aula | Solo quien lo creó (o `admin`) puede modificarlo o borrarlo |
+| Responsable de la franja actual del aula de convivencia | Es el sustituto nombrado para esa `(fecha, franja)` o, si no hay, el titular (guardia `destino = convivencia` en su horario) que no esté ausente; se evalúa en el servidor con el reloj de `Europe/Madrid` (`/convivencia/aula…`). No es un rol |
 | Dueño de ausencia | El usuario autenticado es el titular de esa ausencia (`/ausencias/{id}/…`) |
 | Asignado a ticket | El usuario es el responsable asignado del ticket |
 | Competencia en el tipo | El `responsable_ticket` tiene ese tipo en `competencias` (dato del usuario, no rol). Ejemplos de la memoria: responsable de RMI → `rmi`; secretaría → `compras`; administrador de RRSS → `rrss` |
@@ -32,7 +33,11 @@ Ejemplo: `GET /ausencias/{id}/pdf` requiere autenticación **y** ser el dueño (
 
 | Capacidad | admin | directiva | jefatura | docente | tutor | responsable_ticket |
 |-----------|:-----:|:---------:|:--------:|:-------:|:-----:|:------------------:|
-| Listar / gestionar usuarios | sí | — | — | — | — | — |
+| Listar usuarios | sí | — | leer | — | — | — |
+| Gestionar usuarios (alta, edición, roles) | sí | — | — | — | — | — |
+| Editar horarios docentes (`PUT /usuarios/{id}/horario`) | sí | — | sí | — | — | — |
+| Ver horario ajeno | sí | — | sí | — | — | — |
+| Configurar franjas del centro (`PUT /franjas`) | sí | — | — | — | — | — |
 | Rectificar / exportar datos propios (RGPD) | sí* | sí* | sí* | sí* | sí* | sí* |
 | Ver / publicar anuncios | sí | sí | leer | leer | leer | leer |
 | Fijar anuncios | sí | — | — | — | — | — |
@@ -47,6 +52,10 @@ Ejemplo: `GET /ausencias/{id}/pdf` requiere autenticación **y** ser el dueño (
 | FEM alumnos / horas | sí | — | — | — | sí | — |
 | Dashboard KPIs | sí | sí | — | — | — | — |
 | Registrar / consultar retrasos | sí | — | — | sí | — | — |
+| Buscar alumnado (`GET /alumnos`) | sí | — | sí | sí | — | — |
+| Gestionar derivaciones, sustituciones y cuadrante de convivencia (`/convivencia/derivaciones`, `/sustituciones`, `/cuadrante`) | sí | — | sí | — | — | — |
+| Ver el aula de convivencia y marcar asistencia (`/convivencia/aula…`) | § | § | § | § | § | § |
+| Dashboard KPI 8 — convivencia (`GET /dashboard/convivencia`) | sí | sí | — | — | — | — |
 | Diseñar emplazamiento en el aula | sí | — | — | sí | — | — |
 | Bandeja / suscripciones notificaciones | sí* | sí* | sí* | sí* | sí* | sí* |
 | Consultar auditoría | sí | sí | — | — | — | — |
@@ -55,6 +64,8 @@ Ejemplo: `GET /ausencias/{id}/pdf` requiere autenticación **y** ser el dueño (
 † Involucrados: solicitante o asignado. `directiva` puede leer todos los hilos; para escribir debe ser involucrada.
 
 ‡ Propios: los que ha pedido o tiene asignados.
+
+§ No depende del rol: cualquier usuario activo que sea responsable de la franja actual (titular de la guardia de convivencia no ausente, o sustituto nombrado). `GET /convivencia/aula/mis-franjas` está abierto a cualquier usuario activo y no devuelve datos de alumnos. `directiva` solo ve agregados (KPI 8), nunca el detalle de las derivaciones.
 
 \* Sobre recursos de los que es dueño, salvo que un rol superior tenga permiso administrativo explícito (por definir al implementar).
 

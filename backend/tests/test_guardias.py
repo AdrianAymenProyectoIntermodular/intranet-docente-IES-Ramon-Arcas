@@ -740,3 +740,18 @@ async def test_ausentes_en_respeta_rango_y_franjas(client: AsyncClient) -> None:
     assert await ausentes_en(db, LUNES, "3") == {"completa", "vacia", "solo-3"}
     assert await ausentes_en(db, LUNES, "1") == {"completa", "vacia", "solo-1"}
     assert await ausentes_en(db, MARTES, "3") == {"completa", "otro-dia"}
+
+
+@pytest.mark.asyncio
+async def test_guardia_convivencia_no_esta_disponible(client: AsyncClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    """CA-14: quien tiene guardia de convivencia en el hueco no entra en las guardias ordinarias."""
+    jefa = await _jefatura(client, monkeypatch)
+    ordinaria = await _con_guardia("Docente Ordinaria")
+    sin_destino = await _con_guardia("Docente Antigua")  # bloque sin `destino`: cuenta como ordinaria
+    convivencia = await _usuario("Docente Convivencia", {"lunes": [_bloque("3", "guardia", destino="convivencia")]})
+    ausente = await _con_clase("Docente Ausente")
+    await _ausencia(ausente, LUNES)
+    assert await guardia_service.disponibles(get_db(), LUNES, "3") == sorted([ordinaria, sin_destino])
+    assert convivencia not in await guardia_service.disponibles(get_db(), LUNES, "3")
+    guardia = (await _asignar(client, jefa, LUNES, "3")).json()[0]
+    assert guardia["asignado_id"] in {ordinaria, sin_destino}

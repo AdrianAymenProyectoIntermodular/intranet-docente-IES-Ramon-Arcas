@@ -40,6 +40,8 @@ Estos listados devuelven un **array** (no el wrapper paginado), porque se consul
 | `POST /api/v1/guardias/asignar` | Resultado de la ejecución (array de `Guardia`) |
 | `GET /api/v1/guardias/{id}/disponibles` | Docentes disponibles con su contador para esa guardia |
 | `GET /api/v1/alumnos` | Selector acotado (máx. 50) por `grupo` / `q` |
+| `GET /api/v1/convivencia/derivaciones` | Listado por `vigencia` (`hoy`, `proximas`, `historico`) y `alumno_id` |
+| `GET /api/v1/convivencia/sustituciones`, `/cuadrante`, `/aula/mis-franjas` | Consulta por día (o del día actual) |
 | `GET /api/v1/emplazamientos` | Diseños de una clase (máx. 100) |
 
 Usuarios, retrasos, notificaciones y auditoría sí usan `{ items, page, limit, total }`.
@@ -61,15 +63,15 @@ Usuarios, retrasos, notificaciones y auditoría sí usan `{ items, page, limit, 
 
 | Método | Endpoint | Auth | Roles / regla | Descripción |
 |--------|----------|------|---------------|-------------|
-| GET | `/api/v1/usuarios` | Auth | `admin` | Listado paginado (`?departamento=&estado=&rol=&page=&limit=`) |
+| GET | `/api/v1/usuarios` | Auth | `admin`, `jefatura` (solo lectura) | Listado paginado (`?departamento=&estado=&rol=&page=&limit=`); para `jefatura`, `dni` y `telefono` se devuelven a `null` |
 | POST | `/api/v1/usuarios` | Auth | `admin` | Alta manual; `201` + `Location` |
 | GET | `/api/v1/usuarios/me` | Auth | — | Perfil propio |
 | PATCH | `/api/v1/usuarios/me` | Auth | — | Rectificar datos propios (RGPD): `name`, `dni`, `telefono` |
 | GET | `/api/v1/usuarios/me/datos` | Auth | — | Exportar datos personales propios (RGPD) |
 | GET | `/api/v1/usuarios/me/horario` | Auth | — | Horario semanal propio |
 | GET | `/api/v1/usuarios/{id}` | Auth | `admin` o propio | Detalle |
-| GET | `/api/v1/usuarios/{id}/horario` | Auth | `admin` o propio | Horario de un docente (sin horario asignado: `dias` vacío, nunca un horario inventado) |
-| PUT | `/api/v1/usuarios/{id}/horario` | Auth | `admin` | Sustituir el horario semanal; cada bloque referencia una `franja` del centro y el servidor rellena `inicio`/`fin`. `404`, `409` (sin franjas configuradas), `422` |
+| GET | `/api/v1/usuarios/{id}/horario` | Auth | `admin`, `jefatura` o propio | Horario de un docente con su `version` (sin horario asignado: `dias` vacío, nunca un horario inventado) |
+| PUT | `/api/v1/usuarios/{id}/horario` | Auth | `admin`, `jefatura` | Sustituir el horario semanal con `{version, dias}`; cada bloque referencia una `franja` del centro y el servidor rellena `inicio`/`fin`. `404`, `409` (sin franjas, `version` obsoleta o guardia de convivencia ocupada), `422` |
 | PATCH | `/api/v1/usuarios/{id}` | Auth | `admin` | Parcial (aprobar, roles, departamento…) |
 | PUT | `/api/v1/usuarios/{id}/roles` | Auth | `admin` | Sustituir lista de roles; `409` si se elimina el último admin |
 
@@ -85,10 +87,10 @@ Usuarios, retrasos, notificaciones y auditoría sí usan `{ items, page, limit, 
 
 | Método | Endpoint | Auth | Roles | Descripción |
 |--------|----------|------|-------|-------------|
-| GET | `/api/v1/franjas` | Auth | — | Franjas del centro ordenadas por `inicio` (`[]` si no hay) → array de `Franja` `{id, inicio, fin}` |
-| PUT | `/api/v1/franjas` | Auth | `admin` | Sustituye la lista completa (1-12 franjas, `HH:MM`, sin solapes). `409` si un horario usa una franja que cambia o desaparece; `422` |
+| GET | `/api/v1/franjas` | Auth | — | Franjas del centro ordenadas por `inicio` (`[]` si no hay) → array de `Franja` `{id, inicio, fin, tipo}` (`tipo`: `lectiva` por defecto \| `recreo`) |
+| PUT | `/api/v1/franjas` | Auth | `admin` | Sustituye la lista completa (1-12 franjas, `HH:MM`, sin solapes). Cambiar las horas de una franja en uso se **propaga en cascada** a los horarios (auditoría `detalle.propagadas`); `409` solo al eliminar una franja en uso o pasarla a `recreo` si algún bloque que no es `guardia` la usa; `422` |
 
-`BloqueHorario` incluye `franja` (id de la franja; `null` en bloques antiguos). `PUT /usuarios/{id}/horario` recibe `{dias: {lunes: [{franja, tipo, asignatura?, grupo?, aula?}], …}}`; solo `lunes`…`viernes` (sin tilde), `clase` exige `asignatura` y `grupo` (máx. 60 caracteres) y una franja no puede repetirse en un día. Especificación: [F3-01](specs/F3-01-horario-franjas.md).
+`BloqueHorario` incluye `franja` (id de la franja; `null` en bloques antiguos) y `destino` (`ordinaria` | `convivencia`, solo en guardias; las antiguas sin `destino` se leen `ordinaria`). `PUT /usuarios/{id}/horario` recibe `{version, dias: {lunes: [{franja, tipo, asignatura?, grupo?, aula?, destino?}], …}}`; `version` es obligatoria (entero ≥ 0, la de `Horario.version`) y si no coincide con la guardada → `409` «Otra persona ha cambiado este horario; recarga». Solo `lunes`…`viernes` (sin tilde), `clase` exige `asignatura` y `grupo` (máx. 60 caracteres) y una franja no puede repetirse en un día. `destino` solo con `tipo = guardia` (`422` si no); en una franja `recreo` solo se admiten guardias ordinarias (la zona va en `aula`; clase, reducción o convivencia → `422`); como máximo un docente por `(día, franja)` con guardia de convivencia (`409` con el nombre de quien la tiene). Las guardias de convivencia no entran en el reparto de guardias ordinarias. Especificación: [F3-01](specs/F3-01-horario-franjas.md).
 
 ## Guardias
 
@@ -223,6 +225,7 @@ Campo flexible validado según `tipo` (memoria, apartado 5.7). Campos no previst
 | GET | `/api/v1/dashboard/kpis` | Auth | `directiva`, `admin` | Indicadores del centro |
 | GET | `/api/v1/dashboard/fem` | Auth | `directiva`, `admin` | KPI 5 (empresas activas por municipio y ciclo) y KPI 6 (horas sobre las previstas) |
 | GET | `/api/v1/dashboard/retrasos` | Auth | `directiva`, `admin` | KPI 3 (retrasos por grupo y módulo; alumnado sobre el umbral). `?curso_escolar=` (por defecto, el actual) |
+| GET | `/api/v1/dashboard/convivencia` | Auth | `directiva`, `admin` | KPI 8 (uso del aula de convivencia: derivaciones, franjas previstas, asistencia, por grupo y por mes, franjas sin docente). Solo agregados, sin nombres ni ids de alumnos. `?curso_escolar=` (por defecto, el actual) |
 | GET | `/api/v1/dashboard/configuracion` | Auth | `directiva`, `admin` | Umbral de tasa alta de retrasos |
 | PUT | `/api/v1/dashboard/configuracion` | Auth | `directiva`, `admin` | Cambiar el umbral (`1`–`100`); auditado con antes/después |
 | GET | `/api/v1/dashboard/rrss` | Auth | `directiva`, `admin` | KPI 7 (publicaciones RRSS por departamento y % publicado: `resuelto` o `cerrado`) |
@@ -234,12 +237,50 @@ Campo flexible validado según `tipo` (memoria, apartado 5.7). Campos no previst
 | POST | `/api/v1/retrasos` | Auth | `docente`, `admin` | Registrar retraso; `201` + `Location` |
 | GET | `/api/v1/retrasos/{id}` | Auth | `docente`, `admin` | Detalle |
 | GET | `/api/v1/alumnos/{id}/retrasos` | Auth | `docente`, `admin` | Histórico paginado (`?curso_escolar=&page=&limit=`) |
-| GET | `/api/v1/alumnos` | Auth | `docente`, `admin` | Selector de alumnado (`?grupo=&q=`), array acotado a 50 |
+| GET | `/api/v1/alumnos` | Auth | `docente`, `jefatura`, `admin` | Selector de alumnado (`?grupo=&q=`), array acotado a 50. `jefatura` lo necesita para derivar alumnos al aula de convivencia (D-20 de F3-04) |
 
 - `curso_escolar` lo calcula el servidor (septiembre–agosto, p. ej. `2026/2027`); `grupo` se copia del alumno.
 - Auditoría: `retrasos.create` en cada alta y `retrasos.consulta_historico` en **cada** consulta del histórico (datos de menores; 503 si no se puede registrar).
 - Sin estadísticas agregadas para el docente: solo el Dashboard directivo.
 - `Alumno` expone únicamente `id`, `nombre`, `grupo`, `curso`.
+
+## Convivencia (aula de convivencia)
+
+Contrato definido en [F3-04](specs/F3-04-convivencia.md) (I3-01); runtime pendiente (I3-10, I3-11). Todos los endpoints exigen JWT. Entradas con `extra="forbid"` (campos desconocidos como `estado` o `creado_por_id` → `422`). Las operaciones auditadas con registro obligatorio (`record_required`) responden `503` si no se puede auditar, y no devuelven datos.
+
+| Método | Endpoint | Auth | Roles | Descripción |
+|--------|----------|------|-------|-------------|
+| GET | `/api/v1/convivencia/derivaciones` | Auth | `jefatura`, `admin` | Array de `Derivacion`; `?vigencia=hoy\|proximas\|historico` (por defecto `hoy`; `historico` = todas, incluidas anuladas y finalizadas) y `?alumno_id=` |
+| POST | `/api/v1/convivencia/derivaciones` | Auth | `jefatura`, `admin` | Body `DerivacionCreate`; `201` + `Location`; `409` si solapa con otra derivación activa del alumno (con el id) |
+| GET | `/api/v1/convivencia/derivaciones/{id}` | Auth | `jefatura`, `admin` | `DerivacionDetalle` (con asistencias) |
+| PATCH | `/api/v1/convivencia/derivaciones/{id}` | Auth | `jefatura`, `admin` | Body `DerivacionPatch` (al menos un campo); solo si `activa` y no finalizada (`409`) |
+| POST | `/api/v1/convivencia/derivaciones/{id}/anulacion` | Auth | `jefatura`, `admin` | Body `{motivo_anulacion}` (1–300); `409` si ya anulada o finalizada. Nunca se borra |
+| GET | `/api/v1/convivencia/sustituciones` | Auth | `jefatura`, `admin` | Array de `Sustitucion` de `?fecha=` (por defecto hoy) |
+| PUT | `/api/v1/convivencia/sustituciones/{fecha}/{franja}` | Auth | `jefatura`, `admin` | Body `{usuario_id}`; nombra o cambia el sustituto; `422` si fecha pasada o fin de semana, franja inexistente o `recreo`, o usuario no `activo` |
+| DELETE | `/api/v1/convivencia/sustituciones/{fecha}/{franja}` | Auth | `jefatura`, `admin` | `204`; `404` si no existe |
+| GET | `/api/v1/convivencia/cuadrante` | Auth | `jefatura`, `admin` | Array de `FranjaConvivencia` (una por franja lectiva) de `?fecha=` (por defecto hoy) |
+| GET | `/api/v1/convivencia/aula` | Auth | responsable de la franja actual | `AulaActual`; sin parámetros; `403` sin acceso; `503` si falla la auditoría |
+| PUT | `/api/v1/convivencia/aula/asistencias/{derivacion_id}` | Auth | responsable de la franja actual | Body `{asistio}`; `AlumnoAula`; `404` si la derivación no está vigente en la franja actual |
+| GET | `/api/v1/convivencia/aula/mis-franjas` | Auth | cualquier usuario activo | Array de `MiFranjaConvivencia` de hoy (solo franjas que no han terminado: en curso o futuras); sin datos de alumnos |
+
+**Schemas** (detalle y `required` en OpenAPI):
+
+- `Derivacion`: `id`, `alumno_id`, `alumno_nombre`*, `grupo`*, `fecha_inicio`, `fecha_fin`, `franjas` (ids `lectiva`; vacía = día completo), `motivo` (1–500), `trabajo` (1–2000), `estado` (`activa` \| `anulada`), `finalizada`* (`fecha_fin < hoy`), `motivo_anulacion` (nullable), `creado_por_id`, `creado_por_nombre`* (nullable), `creado_en`, `actualizado_en`. (* solo lectura, resuelto por el servidor.)
+- `DerivacionDetalle`: `Derivacion` + `asistencias[]` `{fecha, franja, asistio, marcado_por_nombre?}`.
+- `DerivacionCreate`: `alumno_id`, `fecha_inicio`, `fecha_fin`, `franjas = []`, `motivo`, `trabajo`. `DerivacionPatch`: los mismos salvo `alumno_id`, todos opcionales. `DerivacionAnulacion`: `motivo_anulacion`.
+- `Sustitucion`: `fecha`, `franja`, `usuario_id`, `usuario_nombre`*, `creado_por_id`. `SustitucionPut`: `usuario_id`.
+- `AlumnoAula`: `derivacion_id`, `alumno_nombre`, `grupo`, `trabajo`, `asistio` (`true` \| `false` \| `null` sin marcar). **Nunca** `motivo` ni `alumno_id`.
+- `AulaActual`: `fecha`, `franja` (`Franja`), `via` (`titular` \| `sustituto`), `alumnos[]`. `FranjaConvivencia`: `franja`, `responsable_id`/`responsable_nombre`/`via` (nulos = «sin docente»), `titular_ausente`, `alumnos[]`. `MiFranjaConvivencia`: `franja`, `via`. `AsistenciaPut`: `asistio`.
+- `DashboardConvivencia`: `curso_escolar`, `derivaciones`, `alumnos_distintos`, `franjas_previstas`, `asistencias` `{asistio, no_asistio, sin_marcar}`, `por_grupo[]`, `por_mes[]` (`mes` `YYYY-MM`), `franjas_sin_docente`.
+
+**Reglas**
+
+- Hora del centro: `Europe/Madrid` (`zoneinfo`). `inicio` inclusivo y `fin` exclusivo; solo franjas `lectiva` de lunes a viernes.
+- Responsable de `(fecha, franja)`: el sustituto nombrado o, si no hay, el titular (bloque `guardia` con `destino = convivencia` en su horario) que no esté ausente. Con sustituto, el titular pierde el acceso. No es un rol: es una regla de propiedad calculada en el servidor.
+- `GET /aula` y `PUT /aula/asistencias/{derivacion_id}` no aceptan usuario, fecha ni franja: salen del JWT y del reloj del servidor. Una `derivacion_id` no vigente en la franja actual → `404` (no se revela si existe).
+- Un alumno no puede tener dos derivaciones `activa` solapadas en una misma `(fecha, franja)` (`409`).
+- Auditoría (`recurso_tipo = "convivencia"`): consultas y mutaciones con `record_required` (`503` si no se puede registrar); `aula_denegado` con `record`. El `detalle` de las mutaciones lleva ids y nombres de campos, **sin** los textos de `motivo`, `trabajo` ni `motivo_anulacion`.
+- Retención de datos (RGPD): **PENDIENTE DE DECISIÓN** (D-19).
 
 ## Emplazamientos (aula)
 
@@ -314,7 +355,7 @@ Módulos de la memoria del proyecto **sin endpoints** en este OpenAPI (se defini
 
 | Módulo memoria | Notas |
 |----------------|-------|
-| Aula de convivencia | Alta por jefatura; vínculo con guardias de destino |
+| Aula de convivencia | Contrato definido (ver «Convivencia»); runtime y PWA pendientes. Fuera: vínculo con partes disciplinarios y retención |
 | Comparador de horarios | Intersección de huecos libres entre docentes |
 | Repositorio documental | Docs por departamento / proyecto |
 | Reserva de espacios y recursos | Con detección de solapamientos |

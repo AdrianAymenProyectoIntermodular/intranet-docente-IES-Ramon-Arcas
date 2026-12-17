@@ -8,15 +8,17 @@ import { Tabs } from '../components/ui/Tabs'
 import { useApi } from '../hooks/useApi'
 import { MQ, useMediaQuery } from '../hooks/useMediaQuery'
 import { minutos, plural } from '../lib/format'
-import { bloquesDelDia, describirBloque, rangoSemana, resumenSemana } from '../lib/horario'
+import { bloquesDelDia, conRecreos, describirBloque, rangoSemana, resumenSemana } from '../lib/horario'
 import { claveDia, DIAS_SEMANA } from '../lib/labels'
+import { listFranjas } from '../services/modulos'
 import { fetchMiHorario } from '../services/usuarios'
-import type { Horario } from '../services/types'
+import type { Franja, Horario } from '../services/types'
 
 const PX_POR_MIN = 1.25
 
 export function HorarioPage() {
   const { data, error, loading, reload } = useApi(fetchMiHorario)
+  const franjas = useApi(listFranjas)
   const isMobile = useMediaQuery(MQ.movil)
   const hoy = claveDia()
   const resumen = resumenSemana(data)
@@ -46,9 +48,9 @@ export function HorarioPage() {
           Jefatura de estudios todavía no ha cargado tus horas.
         </EmptyState>
       ) : isMobile ? (
-        <HorarioDia horario={data} hoy={hoy} />
+        <HorarioDia horario={data} hoy={hoy} franjas={franjas.data ?? []} />
       ) : (
-        <HorarioSemana horario={data} hoy={hoy} />
+        <HorarioSemana horario={data} hoy={hoy} franjas={franjas.data ?? []} />
       )}
 
       <Panel
@@ -63,7 +65,7 @@ export function HorarioPage() {
   )
 }
 
-function HorarioSemana({ horario, hoy }: { horario: Horario; hoy: string | null }) {
+function HorarioSemana({ horario, hoy, franjas }: { horario: Horario; hoy: string | null; franjas: Franja[] }) {
   const { inicio, fin } = rangoSemana(horario)
   const alto = (fin - inicio) * PX_POR_MIN
   const horas: number[] = []
@@ -102,7 +104,7 @@ function HorarioSemana({ horario, hoy }: { horario: Horario; hoy: string | null 
             {horas.map((m) => (
               <span key={m} className="semana-linea" style={{ top: (m - inicio) * PX_POR_MIN }} aria-hidden />
             ))}
-            {bloquesDelDia(horario, d.key).map((b) => {
+            {conRecreos(bloquesDelDia(horario, d.key), franjas).map((b) => {
               const top = (minutos(b.inicio) - inicio) * PX_POR_MIN
               const h = (minutos(b.fin) - minutos(b.inicio)) * PX_POR_MIN
               return (
@@ -128,7 +130,7 @@ function HorarioSemana({ horario, hoy }: { horario: Horario; hoy: string | null 
   )
 }
 
-function HorarioDia({ horario, hoy }: { horario: Horario; hoy: string | null }) {
+function HorarioDia({ horario, hoy, franjas }: { horario: Horario; hoy: string | null; franjas: Franja[] }) {
   const [dia, setDia] = useState<string>(hoy ?? 'lunes')
   const bloques = bloquesDelDia(horario, dia)
   return (
@@ -143,7 +145,7 @@ function HorarioDia({ horario, hoy }: { horario: Horario; hoy: string | null }) 
       {bloques.length === 0 ? (
         <EmptyState icon={CalendarDays} title="Sin horas este día" compact />
       ) : (
-        <DiaTimeline bloques={bloques} esHoy={dia === hoy} />
+        <DiaTimeline bloques={bloques} esHoy={dia === hoy} franjas={franjas} />
       )}
     </div>
   )

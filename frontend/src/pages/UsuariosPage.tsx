@@ -1,6 +1,6 @@
-import { Pencil, Search, UserCheck, UserPlus, Users } from 'lucide-react'
+import { CalendarCog, Pencil, Search, UserCheck, UserPlus, Users } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
-import { useSearchParams } from 'react-router'
+import { Link, useSearchParams } from 'react-router'
 import { useUser } from '../auth/auth-context'
 import { PageHeader } from '../components/layout/PageHeader'
 import { Avatar } from '../components/ui/Avatar'
@@ -142,6 +142,14 @@ export function UsuariosPage() {
               Aprobar
             </Button>
           )}
+          <Link
+            to={`/admin/horarios?usuario=${u.id}`}
+            className="btn btn-ghost btn-sm"
+            aria-label={`Horario de ${u.name}`}
+          >
+            <CalendarCog size={15} aria-hidden />
+            <span>Horario</span>
+          </Link>
           <Button size="sm" variant="ghost" icon={Pencil} onClick={() => setEditando(u)} aria-label={`Editar a ${u.name}`}>
             Editar
           </Button>

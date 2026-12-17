@@ -65,6 +65,11 @@
   background: var(--sol-wash);
   border-color: rgb(247 169 3 / 0.55);
 }
+.dia-recreo {
+  background: repeating-linear-gradient(90deg, var(--hundido) 0 8px, var(--superficie-2) 8px 10px);
+  border-color: var(--borde);
+  color: var(--tinta-2);
+}
 .dia-reduccion {
   background: repeating-linear-gradient(135deg, #f1efe9 0 6px, #e8e5dc 6px 8px);
   border-color: var(--borde);
@@ -1639,4 +1644,228 @@
     align-items: center;
     flex-wrap: wrap;
   }
+}
+
+/* ───────────── Administración → Horarios ───────────── */
+.horarios-selector {
+  align-items: flex-end;
+  gap: var(--s-3);
+}
+.horarios-filtro {
+  max-width: 14rem;
+}
+.horarios-docente {
+  flex: 1;
+  min-width: 14rem;
+  max-width: 28rem;
+}
+.horarios-barra {
+  align-items: center;
+  gap: var(--s-2);
+  flex-wrap: wrap;
+}
+.rejilla-wrap {
+  overflow-x: auto;
+}
+.rejilla {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+.rejilla th,
+.rejilla td {
+  border-bottom: 1px solid var(--borde);
+  padding: var(--s-1);
+  vertical-align: middle;
+  text-align: left;
+}
+.rejilla thead th {
+  padding: var(--s-2) var(--s-3);
+  font-size: var(--fs-sm);
+  color: var(--tinta-2);
+  background: var(--superficie-2);
+}
+.rejilla thead th:first-child,
+.rejilla tbody th {
+  width: 7.5rem;
+}
+.rejilla tbody th {
+  padding: var(--s-2) var(--s-3);
+  font-weight: 500;
+  background: var(--superficie-2);
+}
+.rejilla tr.is-recreo td,
+.rejilla tr.is-recreo th {
+  background: var(--hundido);
+}
+.rejilla-franja {
+  display: flex;
+  flex-direction: column;
+  font-size: var(--fs-sm);
+}
+.rejilla-celda {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 1px;
+  width: 100%;
+  min-height: 3.25rem;
+  padding: var(--s-2);
+  border: 1px solid transparent;
+  border-radius: var(--r-md);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  overflow: hidden;
+}
+.rejilla-celda.is-vacia {
+  align-items: center;
+  border: 1px dashed var(--borde-fuerte);
+  color: var(--tinta-3);
+}
+.rejilla-celda:hover {
+  border-color: var(--sol);
+}
+.rejilla-celda.is-modificada {
+  box-shadow: inset 3px 0 0 var(--sol);
+  outline: 2px solid var(--sol-ring);
+}
+.rejilla-vacia {
+  display: inline-flex;
+}
+.rejilla-lista {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-2);
+}
+.rejilla-lista li {
+  display: grid;
+  grid-template-columns: 6.5rem 1fr;
+  align-items: center;
+  gap: var(--s-2);
+  padding: var(--s-1) var(--s-2);
+  border-radius: var(--r-md);
+  background: var(--superficie);
+  border: 1px solid var(--borde);
+}
+.rejilla-lista li.is-recreo {
+  background: var(--hundido);
+}
+.table-scroll {
+  overflow-x: auto;
+}
+.franjas-tabla {
+  width: 100%;
+  border-collapse: collapse;
+}
+.franjas-tabla th {
+  text-align: left;
+  font-size: var(--fs-sm);
+  color: var(--tinta-2);
+  padding: var(--s-1) var(--s-2);
+}
+.franjas-tabla td {
+  padding: var(--s-1) var(--s-2);
+}
+.franjas-tabla tr.is-recreo td {
+  background: var(--hundido);
+}
+.franjas-tabla .input {
+  min-width: 5.5rem;
+}
+
+/* Aula de convivencia (jefatura) */
+.conv-cuadrante {
+  display: grid;
+  gap: var(--s-4);
+}
+.conv-franja {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-2);
+  padding: var(--s-4);
+  border: 1px solid var(--borde);
+  border-radius: var(--r-lg);
+  background: var(--superficie);
+}
+.conv-franja.is-sin-docente {
+  border-color: var(--aviso);
+  background: var(--aviso-wash);
+}
+.conv-franja-titulo {
+  font-size: var(--fs-md);
+  margin: 0;
+}
+.conv-alumnos,
+.conv-lista,
+.conv-resultados {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-2);
+}
+.conv-alumnos li,
+.conv-lista li {
+  padding: var(--s-2) var(--s-3);
+  border: 1px solid var(--borde);
+  border-radius: var(--r-md);
+  background: var(--superficie-2);
+}
+.conv-derivacion {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-2);
+}
+.conv-derivacion p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.conv-trabajo {
+  margin: var(--s-1) 0 0;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.conv-form-grid {
+  display: grid;
+  gap: var(--s-3);
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+}
+.conv-franjas {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-2);
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+.conv-resultados {
+  max-height: 12rem;
+  overflow-y: auto;
+}
+.conv-resultado {
+  width: 100%;
+  text-align: left;
+  padding: var(--s-2) var(--s-3);
+  border: 1px solid var(--borde);
+  border-radius: var(--r-md);
+  background: var(--superficie);
+  cursor: pointer;
+}
+.conv-resultado:hover,
+.conv-resultado:focus-visible {
+  border-color: var(--sol);
+}
+.conv-alumno-elegido {
+  padding: var(--s-2) var(--s-3);
+  border: 1px solid var(--borde);
+  border-radius: var(--r-md);
+  background: var(--superficie-2);
 }
