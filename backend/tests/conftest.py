@@ -18,6 +18,9 @@ os.environ["MONGODB_DB"] = _db_test
 # El rate limit (M-3) se desactiva en la suite; tests/test_rate_limit.py lo activa a propósito.
 os.environ["RATE_LIMIT_ACTIVO"] = "false"
 
+# El trabajador de sincronización con Google Calendar no arranca en tests (se invoca a mano).
+os.environ["CALENDAR_SYNC_ACTIVO"] = "false"
+
 # Mismo servidor Redis, pero en el índice 1 (la aplicación usa el 0).
 _redis = os.environ.get("REDIS_URL", "redis://localhost:6379/0")
 os.environ["REDIS_URL"] = re.sub(r"/\d+$", "", _redis) + "/1"

@@ -1,5 +1,8 @@
 """Configuración cargada desde variables de entorno / .env."""
 
+import base64
+import binascii
+import json
 from functools import lru_cache
 
 from pydantic import Field, model_validator
@@ -7,6 +10,28 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 # Valor solo permitido en development / tests locales.
 _INSECURE_DEFAULT_SECRET = "dev-insecure-secret"
+
+
+def _parsear_anillo(texto: str) -> dict[str, bytes]:
+    """Decodifica GOOGLE_TOKEN_KEYS; lanza ValueError con un mensaje claro si no es válido."""
+    try:
+        datos = json.loads(texto)
+    except json.JSONDecodeError as exc:
+        raise ValueError("GOOGLE_TOKEN_KEYS debe ser un JSON válido") from exc
+    if not isinstance(datos, dict) or not datos:
+        raise ValueError('GOOGLE_TOKEN_KEYS debe ser un objeto JSON {"<versión>": "<clave base64>"}')
+    anillo: dict[str, bytes] = {}
+    for version, valor in datos.items():
+        try:
+            clave = base64.b64decode(str(valor), validate=True)
+        except (binascii.Error, ValueError) as exc:
+            raise ValueError(f"La clave '{version}' de GOOGLE_TOKEN_KEYS no es base64 válido") from exc
+        if len(clave) != 32:
+            raise ValueError(
+                f"La clave '{version}' de GOOGLE_TOKEN_KEYS debe tener exactamente 32 bytes (AES-256)"
+            )
+        anillo[str(version)] = clave
+    return anillo
 
 
 class Settings(BaseSettings):
@@ -55,6 +80,46 @@ class Settings(BaseSettings):
     rate_limit_login_ventana_s: int = 300
     rate_limit_adjuntos: int = 20
     rate_limit_adjuntos_ventana_s: int = 600
+
+    # Google Calendar (F4-02): proyecto OAuth propio, distinto del de login.
+    google_calendar_client_id: str = ""
+    google_calendar_client_secret: str = ""
+    # Anillo de claves de cifrado: JSON {"<versión>": "<32 bytes en base64>"}.
+    google_token_keys: str = ""
+    google_token_key_version: str = ""
+    frontend_url: str = "http://localhost:5173"
+    calendar_sync_activo: bool = True
+    calendar_sync_intervalo_s: int = 30
+    calendar_sync_max_intentos: int = 8
+    rate_limit_gcal: int = 10
+    rate_limit_gcal_ventana_s: int = 600
+
+    @property
+    def calendar_configurado(self) -> bool:
+        """Calendar solo se ofrece si hay credenciales OAuth y un anillo con la versión activa."""
+        if not (self.google_calendar_client_id and self.google_calendar_client_secret):
+            return False
+        if not (self.google_token_keys and self.google_token_key_version):
+            return False
+        return self.google_token_key_version in self.anillo_claves()
+
+    def anillo_claves(self) -> dict[str, bytes]:
+        """Anillo de claves ya decodificadas (versión -> 32 bytes). Vacío si no está configurado."""
+        if not self.google_token_keys:
+            return {}
+        return _parsear_anillo(self.google_token_keys)
+
+    @model_validator(mode="after")
+    def anillo_de_claves_valido(self) -> "Settings":
+        """Si hay anillo de claves, debe ser válido y contener la versión activa."""
+        if not self.google_token_keys.strip():
+            return self
+        anillo = _parsear_anillo(self.google_token_keys)
+        if self.google_token_key_version not in anillo:
+            raise ValueError(
+                "GOOGLE_TOKEN_KEY_VERSION debe ser una versión presente en GOOGLE_TOKEN_KEYS"
+            )
+        return self
 
     @model_validator(mode="after")
     def jwt_secret_must_be_strong_outside_dev(self) -> "Settings":
