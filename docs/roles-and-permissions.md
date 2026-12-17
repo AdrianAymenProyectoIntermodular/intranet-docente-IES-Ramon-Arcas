@@ -23,11 +23,11 @@ Algunas comprobaciones son de **propiedad**, no de rol:
 |-------|-------------|
 | Autor de un diseño de aula | Solo quien lo creó (o `admin`) puede modificarlo o borrarlo |
 | Responsable de la franja actual del aula de convivencia | Es el sustituto nombrado para esa `(fecha, franja)` o, si no hay, el titular (guardia `destino = convivencia` en su horario) que no esté ausente; se evalúa en el servidor con el reloj de `Europe/Madrid` (`/convivencia/aula…`). No es un rol |
-| Dueño de ausencia | El usuario autenticado es el titular de esa ausencia (`/ausencias/{id}/…`) |
+| Dueño de ausencia o comisión | El usuario autenticado es el titular (`docente_id`) de esa ausencia o comisión (`/ausencias/{id}/…`, `/comisiones/{id}/…`). Solo el dueño sube el justificante y firma; puede anular solo antes del inicio ([F3-05](specs/F3-05-ausencias-comisiones.md) RF-7) |
 | Asignado a ticket | El usuario es el responsable asignado del ticket |
 | Competencia en el tipo | El `responsable_ticket` tiene ese tipo en `competencias` (dato del usuario, no rol). Ejemplos de la memoria: responsable de RMI → `rmi`; secretaría → `compras`; administrador de RRSS → `rrss` |
 
-Ejemplo: `GET /ausencias/{id}/pdf` requiere autenticación **y** ser el dueño (o un rol con privilegio explícito si se define después).
+Ejemplo: `GET /ausencias/{id}/pdf` requiere autenticación **y** ser el dueño o tener rol `jefatura` / `admin`. `directiva` no ve expedientes individuales (los justificantes pueden contener datos de salud); solo los KPIs 4 y 9.
 
 ## Matriz resumida (rol × capacidad)
 
@@ -45,6 +45,9 @@ Ejemplo: `GET /ausencias/{id}/pdf` requiere autenticación **y** ser el dueño (
 | Asignar / modificar guardias | sí | — | sí | — | — | — |
 | Registrar ausencias propias | sí | sí | sí | sí | sí | sí |
 | Ver detalle / justificante / PDF / firma (propias) | sí* | sí* | sí* | sí* | sí* | sí* |
+| Ver todas las ausencias y comisiones, su PDF y justificante; registrar o anular en nombre de otro (`alcance=todas`, `docente_id`) | sí | — | sí | — | — | — |
+| Firmar o subir justificante de un expediente ajeno | — | — | — | — | — | — |
+| Solicitar / firmar comisiones de servicio propias | sí* | sí* | sí* | sí* | sí* | sí* |
 | Crear tickets | sí | sí | sí | sí | sí | sí |
 | Ver tickets | todos | todos | propios‡ | propios‡ | propios‡ | propios‡ + su competencia |
 | Transicionar estado de ticket | sí | — | — | — | — | sí (asignados) |

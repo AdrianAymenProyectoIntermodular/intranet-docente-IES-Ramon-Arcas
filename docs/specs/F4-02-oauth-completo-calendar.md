@@ -74,7 +74,7 @@ Hoy el login usa **solo autenticación**: el front obtiene un `id_token` de Goog
   Errores de la ventana de Google (cerrada por el usuario, permiso denegado) → toast en castellano, sin cambiar el estado.
   El `state` (RF-2) se pide al marcar la casilla y «Continuar con Google» está deshabilitado hasta tenerlo: la ventana de Google se abre **directamente desde el clic** (sin esperar a la red), porque los navegadores bloquean las ventanas emergentes abiertas sin activación del usuario. Tras cada intento se pide un `state` nuevo. Si el backend responde que falta el `refresh_token`, el siguiente clic fuerza `prompt: 'consent'` (añadido el 17-12-2026 tras la comprobación en el navegador).
 - **RF-15 Exportación RGPD.** La exportación de «Descargar mis datos» incluye solo `{ google_calendar: { conectado: true|false, conectado_en } }`, nunca el token.
-- **RF-16 Fase B (ausencias, con I3-03).** Mismo mecanismo con `recurso: ausencia`; se especificará al integrar I3-03 (fuera de esta entrega).
+- **RF-16 Fase B (ausencias, con I3-03).** Mismo mecanismo con `recurso: ausencia`; se especificará al integrar I3-03 (fuera de esta entrega). «Aprobadas» = ausencias y comisiones no `anulada`; el punto de enganche es `ausencia_service._tras_cambio` ([F3-05](F3-05-ausencias-comisiones.md) §9.3, G-4).
 
 ## 5. Requisitos no funcionales
 
