@@ -142,7 +142,7 @@ export const NAVEGACION: GrupoNav[] = [
         label: 'Comisiones de servicio',
         path: '/comisiones',
         icon: Briefcase,
-        disponible: false,
+        disponible: true,
         descripcion:
           'Solicitud de permiso para formaciones o reuniones de la Consejería, con generación y firma del documento PDF.',
         fase: 'Fase 3 — Guardias y firma',
