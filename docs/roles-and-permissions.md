@@ -34,6 +34,7 @@ Ejemplo: `GET /ausencias/{id}/pdf` requiere autenticación **y** ser el dueño o
 | Capacidad | admin | directiva | jefatura | docente | tutor | responsable_ticket |
 |-----------|:-----:|:---------:|:--------:|:-------:|:-----:|:------------------:|
 | Listar usuarios | sí | — | leer | — | — | — |
+| Directorio del personal activo (`GET /usuarios/directorio`: id, nombre y departamento) | sí | sí | sí | sí | sí | sí |
 | Gestionar usuarios (alta, edición, roles) | sí | — | — | — | — | — |
 | Editar horarios docentes (`PUT /usuarios/{id}/horario`) | sí | — | sí | — | — | — |
 | Ver horario ajeno | sí | — | sí | — | — | — |

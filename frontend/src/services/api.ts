@@ -97,10 +97,19 @@ export async function apiFetch<T>(path: string, options: ApiOptions = {}): Promi
   return (await res.json()) as T
 }
 
-/** Subida multipart de un archivo (el navegador pone el Content-Type con su boundary). */
-export async function apiUpload<T>(path: string, campo: string, archivo: File): Promise<T> {
+/**
+ * Subida multipart de un archivo (el navegador pone el Content-Type con su boundary).
+ * `extra`: campos de texto que acompañan al archivo (p. ej. el motivo de un justificante).
+ */
+export async function apiUpload<T>(
+  path: string,
+  campo: string,
+  archivo: File,
+  extra?: Record<string, string>,
+): Promise<T> {
   const body = new FormData()
   body.append(campo, archivo)
+  for (const [clave, valor] of Object.entries(extra ?? {})) body.append(clave, valor)
   const res = await apiRaw(path, { method: 'POST', body })
   return (await res.json()) as T
 }

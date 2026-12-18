@@ -319,6 +319,32 @@ paths:
         '404':
           $ref: '#/components/responses/NotFound'
 
+  /api/v1/usuarios/directorio:
+    get:
+      tags: [Usuarios]
+      summary: Directorio del personal activo
+      description: |
+        Spec: `docs/specs/F3-05-ausencias-comisiones.md` (RF-3b). Cualquier cuenta activa. Personal en
+        estado `activo` ordenado por nombre, solo con `id`, `name` y `departamento`: lo usa la PWA para
+        elegir a los participantes de una extraescolar (y a quién registrar una ausencia, si es gestor).
+        Sin paginar (el claustro de un centro cabe en una respuesta).
+      operationId: getUsuariosDirectorio
+      security:
+        - BearerAuth: []
+      responses:
+        '200':
+          description: Personal activo
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/UsuarioDirectorio'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
   /api/v1/usuarios/{id}/horario:
     get:
       tags: [Usuarios]
@@ -3571,6 +3597,20 @@ components:
         estado:
           $ref: '#/components/schemas/UsuarioEstado'
           default: activo
+
+    UsuarioDirectorio:
+      type: object
+      description: |
+        Entrada del directorio del personal activo (F3-05 RF-3b). Solo lo imprescindible para
+        elegir a una persona: sin email, DNI, teléfono, roles ni horario (minimización, RGPD).
+      required: [id, name, departamento]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        departamento:
+          type: string
 
     UsuarioMe:
       allOf:

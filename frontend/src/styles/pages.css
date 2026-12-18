@@ -1937,3 +1937,76 @@
     align-items: stretch;
   }
 }
+
+/* ───────────── Ausencias y comisiones (Fase 3, Aymen) ───────────── */
+/* Grupos de opciones con la misma apariencia que un campo normal. */
+fieldset.field {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
+fieldset.field > legend {
+  padding: 0;
+  margin-bottom: var(--s-1);
+}
+.segmented {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--s-1);
+  padding: var(--s-1);
+  border-radius: var(--r-md);
+  background: var(--hundido);
+}
+.segmented-option {
+  position: relative;
+  cursor: pointer;
+}
+.segmented-option input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+.segmented-option span {
+  display: block;
+  padding: var(--s-2) var(--s-3);
+  border-radius: var(--r-sm);
+  font-size: var(--fs-sm);
+  color: var(--tinta-2);
+  transition: background-color var(--t-fast) var(--ease), color var(--t-fast) var(--ease);
+}
+.segmented-option input:checked + span {
+  background: var(--superficie);
+  color: var(--tinta);
+  font-weight: 600;
+  box-shadow: var(--sombra-1);
+}
+.segmented-option input:focus-visible + span {
+  outline: 2px solid var(--sol);
+  outline-offset: 2px;
+}
+.franjas-check {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: var(--s-2);
+}
+.meta-wide {
+  grid-column: 1 / -1;
+}
+.expediente-accion {
+  display: grid;
+  gap: var(--s-3);
+  padding: var(--s-4);
+  border: 1px solid var(--borde);
+  border-radius: var(--r-lg);
+  background: var(--superficie-2);
+}
+.expediente-accion h3 {
+  margin: 0;
+  font-size: var(--fs-md);
+}
+.expediente-botones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-2);
+}

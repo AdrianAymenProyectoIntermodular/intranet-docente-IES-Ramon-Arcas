@@ -7,6 +7,7 @@ import { MODULOS_EN_DESARROLLO } from './lib/navigation'
 import { rolesDe } from './lib/permissions'
 import { AnunciosPage } from './pages/AnunciosPage'
 import { AuditoriaPage } from './pages/AuditoriaPage'
+import { AusenciasPage } from './pages/ausencias/AusenciasPage'
 import { BienvenidaPage } from './pages/BienvenidaPage'
 import { ConvivenciaPage } from './pages/convivencia/ConvivenciaPage'
 import { DireccionPage } from './pages/DireccionPage'
@@ -44,6 +45,8 @@ export default function App() {
         <Route path="guardias" element={<GuardiasPage />} />
         <Route path="horario" element={<HorarioPage />} />
         <Route path="convivencia" element={<ConvivenciaPage />} />
+        {/* Fase 3 (Aymen): ausencias */}
+        <Route path="ausencias" element={<AusenciasPage />} />
         <Route path="notificaciones" element={<NotificacionesPage />} />
         <Route path="perfil" element={<PerfilPage />} />
         <Route

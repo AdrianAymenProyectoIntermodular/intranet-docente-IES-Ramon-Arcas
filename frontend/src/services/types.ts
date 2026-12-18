@@ -511,3 +511,77 @@ export type GoogleCalendarAutorizacion = {
   ambitos: string[]
   state: string
 }
+
+/* Fase 3 (Aymen): ausencias y comisiones de servicio (F3-05, openapi: Ausencia*, ExpedienteBase…) */
+
+export type AusenciaTipo = 'generica' | 'administrativa' | 'extraescolar'
+/** Máquina de estados única de ausencias y comisiones (F3-05 §4). */
+export type ExpedienteEstado = 'registrada' | 'pendiente_justificante' | 'pendiente_firma' | 'firmada' | 'anulada'
+export type FirmaProveedor = 'manuscrita' | 'autofirma'
+
+export type JustificanteMeta = {
+  nombre: string
+  mime: string
+  tamano: number
+  subido_en: string
+}
+
+export type ExpedienteBase = {
+  id: string
+  docente_id: string
+  docente_nombre: string
+  estado: ExpedienteEstado
+  fecha_inicio: string
+  fecha_fin: string
+  /** Ids de franja; vacía = día completo. */
+  franjas: string[]
+  /** Inicio y fin reales (Europe/Madrid): desde `fin_en` se puede subir el justificante. */
+  inicio_en: string
+  fin_en: string
+  motivo: string | null
+  registrada_por_id: string
+  registrada_por_nombre: string | null
+  firmada: boolean
+  firma_proveedor: FirmaProveedor | null
+  firmada_en: string | null
+  documento_sha256: string | null
+  anulada_en: string | null
+  anulada_por_id: string | null
+  anulada_por_nombre: string | null
+  motivo_anulacion: string | null
+  creado_en: string
+  actualizado_en: string | null
+}
+
+export type Ausencia = ExpedienteBase & {
+  tipo: AusenciaTipo
+  actividad: string | null
+  actividad_id: string | null
+  justificante: JustificanteMeta | null
+}
+
+export type AusenciaCreatePayload = {
+  tipo: AusenciaTipo
+  docente_id?: string
+  fecha_inicio: string
+  fecha_fin: string
+  franjas?: string[]
+  motivo?: string
+  actividad?: string
+  participantes?: string[]
+}
+
+export type ExpedienteFiltros = {
+  alcance?: 'propias' | 'todas'
+  docente_id?: string
+  estado?: ExpedienteEstado | ''
+  desde?: string
+  hasta?: string
+  page?: number
+  limit?: number
+}
+
+export type FirmaPayload = { proveedor: FirmaProveedor; firma_base64: string }
+
+/** Personal activo con datos mínimos (GET /usuarios/directorio, F3-05 RF-3b). */
+export type UsuarioDirectorio = { id: string; name: string; departamento: string }

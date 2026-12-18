@@ -6,6 +6,7 @@ import type {
   Paginated,
   Role,
   UsuarioCreatePayload,
+  UsuarioDirectorio,
   UsuarioEstado,
   UsuarioMePatchPayload,
   UsuarioPatchPayload,
@@ -82,4 +83,9 @@ export function putRoles(id: string, roles: Role[]): Promise<UsuarioPublic> {
     method: 'PUT',
     body: JSON.stringify({ roles }),
   })
+}
+
+/** Fase 3 (Aymen, F3-05 RF-3b): personal activo con id, nombre y departamento, para cualquier cuenta activa. */
+export function listDirectorio(): Promise<UsuarioDirectorio[]> {
+  return apiFetch<UsuarioDirectorio[]>('/api/v1/usuarios/directorio')
 }

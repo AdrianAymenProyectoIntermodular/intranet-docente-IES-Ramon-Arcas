@@ -93,6 +93,14 @@ class UsuarioMe(UsuarioPublic):
     permisos: list[str] = Field(default_factory=list)
 
 
+class UsuarioDirectorio(BaseModel):
+    """Entrada del directorio del personal activo (F3-05 RF-3b): sin email, DNI ni teléfono."""
+
+    id: str
+    name: str
+    departamento: str
+
+
 class UsuarioCreate(BaseModel):
     name: str
     email: EmailStr
