@@ -5,6 +5,9 @@ import type {
   Alumno,
   Anuncio,
   AnuncioCreatePayload,
+  Ausencia,
+  AusenciaCreatePayload,
+  AusenciaTipo,
   Comentario,
   DashboardAusencias,
   DashboardComisiones,
@@ -17,8 +20,10 @@ import type {
   ConfiguracionDashboard,
   Emplazamiento,
   EmplazamientoPayload,
+  ExpedienteFiltros,
   FemAlumno,
   FemEstado,
+  FirmaPayload,
   FemEmpresa,
   FemEmpresaPayload,
   Franja,
@@ -233,4 +238,44 @@ export function patchGuardia(id: string, payload: GuardiaPatchPayload): Promise<
 
 export function listDisponiblesGuardia(id: string): Promise<DocenteDisponible[]> {
   return apiFetch<DocenteDisponible[]>(`/api/v1/guardias/${id}/disponibles`)
+}
+
+
+/* Fase 3 (Aymen): ausencias (F3-05) */
+
+export function listAusencias(
+  params: ExpedienteFiltros & { tipo?: AusenciaTipo | ''; actividad_id?: string } = {},
+): Promise<Paginated<Ausencia>> {
+  return apiFetch<Paginated<Ausencia>>(`/api/v1/ausencias${query(params)}`)
+}
+
+export function getAusencia(id: string): Promise<Ausencia> {
+  return apiFetch<Ausencia>(`/api/v1/ausencias/${id}`)
+}
+
+export function createAusencia(payload: AusenciaCreatePayload): Promise<Ausencia> {
+  return apiFetch<Ausencia>('/api/v1/ausencias', { method: 'POST', body: JSON.stringify(payload) })
+}
+
+export function anularAusencia(id: string, motivo?: string, actividad = false): Promise<Ausencia> {
+  return apiFetch<Ausencia>(`/api/v1/ausencias/${id}/anulacion${query({ actividad: actividad || undefined })}`, {
+    method: 'POST',
+    body: JSON.stringify(motivo ? { motivo } : {}),
+  })
+}
+
+export function subirJustificante(id: string, archivo: File, motivo?: string): Promise<Ausencia> {
+  return apiUpload<Ausencia>(`/api/v1/ausencias/${id}/justificante`, 'archivo', archivo, motivo ? { motivo } : undefined)
+}
+
+export function descargarJustificante(id: string): Promise<Blob> {
+  return apiBlob(`/api/v1/ausencias/${id}/justificante`)
+}
+
+export function descargarPdfAusencia(id: string): Promise<Blob> {
+  return apiBlob(`/api/v1/ausencias/${id}/pdf`)
+}
+
+export function firmarAusencia(id: string, payload: FirmaPayload): Promise<Ausencia> {
+  return apiFetch<Ausencia>(`/api/v1/ausencias/${id}/firma`, { method: 'POST', body: JSON.stringify(payload) })
 }
