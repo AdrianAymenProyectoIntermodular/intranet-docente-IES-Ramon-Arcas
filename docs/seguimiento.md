@@ -34,9 +34,9 @@ Fuente de verdad del **estado de cada tarea** de este repositorio. Origen: plan 
 
 | ID | Tarea | Resp. | Estado | Depende de | h | Spec |
 |---|---|---|---|---|---|---|
-| I3-01 | Modelo de datos + contrato OpenAPI de la Fase 3 | Ambos (Adrián: horario/franjas/guardias/convivencia · Aymen: ausencias/comisiones/PDF/firma) | EN CURSO | — | 3+3 | horario, franjas y guardias publicados en OpenAPI (F3-01, F3-02); convivencia publicada en OpenAPI ([F3-04](specs/F3-04-convivencia.md) §5, plan T4); ausencias, comisiones, PDF y firma redactados por Adrián en [F3-05](specs/F3-05-ausencias-comisiones.md) y publicados en OpenAPI (17-12-2026): **pendiente de la revisión de Aymen** |
+| I3-01 | Modelo de datos + contrato OpenAPI de la Fase 3 | Ambos (Adrián: horario/franjas/guardias/convivencia · Aymen: ausencias/comisiones/PDF/firma) | COMPLETADA | — | 3+3 | horario, franjas y guardias publicados en OpenAPI (F3-01, F3-02); convivencia publicada en OpenAPI ([F3-04](specs/F3-04-convivencia.md) §5, plan T4); ausencias, comisiones, PDF y firma redactados por Adrián en [F3-05](specs/F3-05-ausencias-comisiones.md) y publicados en OpenAPI (17-12-2026); revisados y aprobados por Aymen el 18-12-2026 sin cambios (PD-5) |
 | I3-02 | Horario real editable + franjas del centro + quitar horario ficticio | Adrián | COMPLETADA | I3-01 (parte de Adrián, hecha) | 10 | [F3-01](specs/F3-01-horario-franjas.md): etapa 1 y 2 implementadas y probadas en backend/lint/build y comprobadas manualmente en el navegador |
-| I3-03 | Ausencias backend (máquina de estados, tipos, `GET /ausencias`) | Aymen | PENDIENTE | I3-01; debe respetar el contrato de ausencias de [F3-02 §Contrato con ausencias](specs/F3-02-guardias.md) | 14 | [F3-05](specs/F3-05-ausencias-comisiones.md) §5.1 |
+| I3-03 | Ausencias backend (máquina de estados, tipos, `GET /ausencias`) | Aymen | EN CURSO | I3-01; debe respetar el contrato de ausencias de [F3-02 §Contrato con ausencias](specs/F3-02-guardias.md) | 14 | [F3-05](specs/F3-05-ausencias-comisiones.md) §5.1 |
 | I3-04 | Justificante (solo tras la guardia) | Aymen | PENDIENTE | I3-03 | 4 | [F3-05](specs/F3-05-ausencias-comisiones.md) RF-4, RF-5 |
 | I3-05 | Servicio PDF reutilizable | Aymen | PENDIENTE | I3-03 | 8 | [F3-05](specs/F3-05-ausencias-comisiones.md) §5.3 |
 | I3-06 | Firma manuscrita en PDF | Aymen | PENDIENTE | I3-05 | 8 | [F3-05](specs/F3-05-ausencias-comisiones.md) §5.4 |
@@ -92,7 +92,7 @@ Fuente de verdad del **estado de cada tarea** de este repositorio. Origen: plan 
 | PD-2 | Ausencia de un docente con guardia de recreo | D-22 | PENDIENTE DE DECISIÓN |
 | PD-3 | Plazo de conservación de derivaciones, asistencias y auditoría (RGPD) | D-19 | PENDIENTE DE DECISIÓN |
 | PD-4 | Cálculo de los KPIs 4 y 9 | D-31, [F3-04 §11](specs/F3-04-convivencia.md) | DECIDIDA el 18-12-2026 en [F3-06](specs/F3-06-enganches-ausencias-kpis.md) §4 (Aymen puede proponer cambios con un PR a la spec) |
-| PD-5 | Decisiones D-1…D-11 de [F3-05 §11](specs/F3-05-ausencias-comisiones.md) (estado `anulada`, extraescolar, límites de fechas, comisión genera guardias…) | F3-05 | PENDIENTE DE DECISIÓN con Aymen (revisión de la spec) |
+| PD-5 | Decisiones D-1…D-11 de [F3-05 §11](specs/F3-05-ausencias-comisiones.md) (estado `anulada`, extraescolar, límites de fechas, comisión genera guardias…) | F3-05 | DECIDIDA el 18-12-2026: Aymen aprueba F3-05 y acepta D-1…D-11 sin cambios |
 
 ## Criterios de aceptación por tarea
 
