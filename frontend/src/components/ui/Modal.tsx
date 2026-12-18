@@ -11,7 +11,8 @@ type Props = {
   footer?: ReactNode
   /** dialog: centrado (hoja inferior en móvil) · drawer: panel lateral derecho */
   variant?: 'dialog' | 'drawer'
-  size?: 'sm' | 'md' | 'lg'
+  /** xl: contenido ancho, como un vídeo de la guía. */
+  size?: 'sm' | 'md' | 'lg' | 'xl'
 }
 
 /**

@@ -1004,6 +1004,13 @@
 .video a:hover {
   text-decoration: underline;
 }
+.video-reproductor {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border-radius: var(--r-md);
+  background: var(--tinta);
+}
 .video-estado {
   display: inline-flex;
   align-items: center;
