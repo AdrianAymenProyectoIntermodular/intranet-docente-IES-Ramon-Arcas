@@ -4,7 +4,7 @@ import { useUser } from '../../auth/auth-context'
 import { Button } from '../../components/ui/Button'
 import { Panel } from '../../components/ui/Panel'
 import { useToast } from '../../components/ui/toast-context'
-import { activarPush, desactivarPush, estadoPush, faltaClaveVapid, type EstadoPush } from '../../lib/push'
+import { activarPush, desactivarPush, estadoPush, faltaClaveVapid, pushSoloEnProduccion, type EstadoPush } from '../../lib/push'
 import { errorMessage } from '../../services/api'
 import { esServicioNoDisponible } from '../../services/notificaciones'
 
@@ -62,9 +62,11 @@ export function AvisosPushPanel() {
         {estado === null && <p className="subtle">Comprobando el estado de los avisos…</p>}
         {estado === 'no-soportado' && (
           <p className="subtle">
-            {faltaClaveVapid()
-              ? 'Los avisos push no están configurados en este servidor'
-              : 'Este navegador no admite avisos push'}
+            {pushSoloEnProduccion()
+              ? 'Los avisos push solo funcionan con la versión compilada (npm run build y npm run preview).'
+              : faltaClaveVapid()
+                ? 'Los avisos push no están configurados en este servidor'
+                : 'Este navegador no admite avisos push'}
           </p>
         )}
         {estado === 'bloqueado' && (

@@ -1,4 +1,4 @@
-import { registrarServiceWorker } from './pwa'
+import { registrarServiceWorker, swHabilitado } from './pwa'
 import { borrarSuscripcion, crearSuscripcion } from '../services/notificaciones'
 
 export type EstadoPush = 'no-soportado' | 'bloqueado' | 'inactivo' | 'activo'
@@ -19,6 +19,7 @@ export function pushConfigurado(): boolean {
 
 function hayApis(): boolean {
   return (
+    swHabilitado() &&
     typeof navigator !== 'undefined' &&
     'serviceWorker' in navigator &&
     typeof window !== 'undefined' &&
@@ -72,6 +73,11 @@ async function registroActual(): Promise<ServiceWorkerRegistration | null> {
 async function suscripcionActual(): Promise<PushSubscription | null> {
   const reg = await registroActual()
   return reg ? reg.pushManager.getSubscription() : null
+}
+
+/** Servidor de desarrollo: sin service worker no hay avisos push (F4-01 RF-1b). */
+export function pushSoloEnProduccion(): boolean {
+  return !swHabilitado()
 }
 
 /** Falta la clave VAPID en el build (mensaje distinto a «navegador sin soporte»). */
