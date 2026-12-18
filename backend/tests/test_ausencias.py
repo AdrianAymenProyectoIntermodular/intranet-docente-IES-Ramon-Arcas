@@ -683,3 +683,164 @@ async def test_pdf_permisos_y_anulada(client: AsyncClient, monkeypatch: pytest.M
     await client.post(f"{URL}/{ausencia['id']}/anulacion", headers=h)
     res = await client.get(f"{URL}/{ausencia['id']}/pdf", headers=h)
     assert res.status_code == 409 and "anulada" in res.json()["detail"]
+
+
+# --- Firma manuscrita (RF-13, CA-7) ------------------------------------------------------------
+
+
+def firma_valida(proveedor: str = "manuscrita") -> dict:
+    import base64
+
+    from tests.test_firma import imagen
+
+    return {"proveedor": proveedor, "firma_base64": "data:image/png;base64," + base64.b64encode(imagen()).decode()}
+
+
+async def con_dni(client: AsyncClient, h: dict, dni: str = "12345678Z") -> None:
+    assert (await client.patch("/api/v1/usuarios/me", json={"dni": dni}, headers=h)).status_code == 200
+
+
+async def documentos_en_gridfs() -> list[dict]:
+    return await get_db()["documentos.files"].find({}).to_list(None)
+
+
+@pytest_asyncio.fixture
+async def sin_documentos(client: AsyncClient) -> None:
+    for col in ("documentos.files", "documentos.chunks"):
+        await get_db()[col].delete_many({})
+
+
+async def test_firma_correcta_guarda_el_pdf_firmado(
+    client: AsyncClient, monkeypatch: pytest.MonkeyPatch, sin_documentos: None
+) -> None:
+    import hashlib
+
+    h, ana = await activar(client, monkeypatch, "ana")
+    await con_dni(client, h)
+    ausencia = (await client.post(URL, json=alta("administrativa", motivo="Juicio"), headers=h)).json()
+    res = await client.post(f"{URL}/{ausencia['id']}/firma", json=firma_valida(), headers=h)
+    assert res.status_code == 200, res.text
+    body = res.json()
+    assert body["estado"] == "firmada" and body["firmada"] is True
+    assert body["firma_proveedor"] == "manuscrita" and body["firmada_en"]
+
+    descargado = (await client.get(f"{URL}/{ausencia['id']}/pdf", headers=h)).content
+    assert hashlib.sha256(descargado).hexdigest() == body["documento_sha256"]
+    contenido = texto_pdf(descargado)
+    assert "Firmado en pantalla el 11/01/2027 a las 07:00" in contenido and "12345678Z" in contenido
+
+    documentos = await documentos_en_gridfs()
+    assert len(documentos) == 1
+    assert documentos[0]["metadata"] == {
+        "tipo_expediente": "ausencia",
+        "expediente_id": ausencia["id"],
+        "docente_id": ana,
+        "sha256": body["documento_sha256"],
+    }
+    entrada = await get_db()["auditoria"].find_one({"accion": "ausencias.firmar"})
+    assert entrada["recurso_id"] == ausencia["id"] and "firma_base64" not in str(entrada["detalle"])
+
+    # El firmado no cambia aunque cambie el perfil: se devuelve el guardado.
+    await con_dni(client, h, "87654321X")
+    assert (await client.get(f"{URL}/{ausencia['id']}/pdf", headers=h)).content == descargado
+
+    otra = await client.post(f"{URL}/{ausencia['id']}/firma", json=firma_valida(), headers=h)
+    assert otra.status_code == 409 and "firmada" in otra.json()["detail"]
+    assert (await client.post(f"{URL}/{ausencia['id']}/anulacion", headers=h)).status_code == 409
+
+
+async def test_firma_sin_dni_409(client: AsyncClient, monkeypatch: pytest.MonkeyPatch, sin_documentos: None) -> None:
+    h, _ = await activar(client, monkeypatch, "ana")
+    ausencia = (await client.post(URL, json=alta("administrativa"), headers=h)).json()
+    res = await client.post(f"{URL}/{ausencia['id']}/firma", json=firma_valida(), headers=h)
+    assert res.status_code == 409 and res.json()["detail"] == "Completa tu DNI en Mi perfil antes de firmar"
+    assert await documentos_en_gridfs() == []
+
+
+async def test_autofirma_501(client: AsyncClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    h, _ = await activar(client, monkeypatch, "ana")
+    await con_dni(client, h)
+    ausencia = (await client.post(URL, json=alta("administrativa"), headers=h)).json()
+    res = await client.post(f"{URL}/{ausencia['id']}/firma", json=firma_valida("autofirma"), headers=h)
+    assert res.status_code == 501 and "AutoFirma" in res.json()["detail"]
+
+
+async def test_firma_solo_el_dueno(client: AsyncClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    h, _ = await activar(client, monkeypatch, "ana")
+    he, _ = await activar(client, monkeypatch, "eva")
+    hj, _ = await activar(client, monkeypatch, "jefe", [Role.jefatura])
+    for cabeceras in (he, hj):
+        await con_dni(client, cabeceras)
+    ausencia = (await client.post(URL, json=alta("administrativa"), headers=h)).json()
+    for otro in (he, hj):
+        assert (await client.post(f"{URL}/{ausencia['id']}/firma", json=firma_valida(), headers=otro)).status_code == 403
+    assert (await client.post(f"{URL}/{ObjectId()}/firma", json=firma_valida(), headers=h)).status_code == 404
+    assert (await client.post(f"{URL}/{ausencia['id']}/firma", json=firma_valida())).status_code == 401
+
+
+async def test_firma_antes_del_justificante_409(client: AsyncClient, monkeypatch: pytest.MonkeyPatch, reloj: Reloj) -> None:
+    h, _ = await activar(client, monkeypatch, "ana")
+    await con_dni(client, h)
+    ausencia = (await client.post(URL, json=alta(franjas=["1"]), headers=h)).json()
+    reloj.momento = madrid(LUNES, "10:00")
+    res = await client.post(f"{URL}/{ausencia['id']}/firma", json=firma_valida(), headers=h)
+    assert res.status_code == 409
+    assert res.json()["detail"] == "La ausencia está en pendiente_justificante: sube el justificante antes de firmar"
+
+
+@pytest.mark.parametrize(
+    "cuerpo",
+    [
+        {"proveedor": "manuscrita", "firma_base64": "no es base64 ***"},
+        {"proveedor": "manuscrita", "firma_base64": "data:image/gif;base64,R0lGODlh"},
+        {"proveedor": "con_el_dedo", "firma_base64": "AAAA"},
+        {"proveedor": "manuscrita"},
+    ],
+)
+async def test_firma_invalida_422(
+    client: AsyncClient, monkeypatch: pytest.MonkeyPatch, sin_documentos: None, cuerpo: dict
+) -> None:
+    h, _ = await activar(client, monkeypatch, "ana")
+    await con_dni(client, h)
+    ausencia = (await client.post(URL, json=alta("administrativa"), headers=h)).json()
+    assert (await client.post(f"{URL}/{ausencia['id']}/firma", json=cuerpo, headers=h)).status_code == 422
+    assert (await client.get(f"{URL}/{ausencia['id']}", headers=h)).json()["estado"] == "pendiente_firma"
+    assert await documentos_en_gridfs() == []
+
+
+async def test_si_la_auditoria_de_la_firma_falla_no_queda_firmada(
+    client: AsyncClient, monkeypatch: pytest.MonkeyPatch, sin_documentos: None
+) -> None:
+    h, _ = await activar(client, monkeypatch, "ana")
+    await con_dni(client, h)
+    ausencia = (await client.post(URL, json=alta("administrativa"), headers=h)).json()
+
+    async def falla(*_a: object, **_k: object) -> None:
+        raise RuntimeError("Mongo caído")
+
+    monkeypatch.setattr(auditoria_service, "_insert", falla)
+    assert (await client.post(f"{URL}/{ausencia['id']}/firma", json=firma_valida(), headers=h)).status_code == 503
+    guardado = await get_db()["ausencias"].find_one({"_id": ObjectId(ausencia["id"])})
+    assert guardado["estado"] == "pendiente_firma" and guardado["documento_id"] is None and guardado["firmada"] is False
+    assert await documentos_en_gridfs() == []
+
+
+async def test_flujo_completo_de_una_generica(
+    client: AsyncClient, monkeypatch: pytest.MonkeyPatch, reloj: Reloj, sin_documentos: None
+) -> None:
+    h, _ = await activar(client, monkeypatch, "ana")
+    await con_dni(client, h)
+    ausencia = (await client.post(URL, json=alta(franjas=["1"]), headers=h)).json()
+    reloj.momento = madrid(LUNES, "09:30")
+    pdf = b"%PDF-1.4\n%\xe2\xe3\xcf\xd3\n1 0 obj\n<<>>\nendobj\n"
+    subida = await client.post(
+        f"{URL}/{ausencia['id']}/justificante",
+        files={"archivo": ("parte.pdf", pdf, "application/pdf")},
+        data={"motivo": "Médico"},
+        headers=h,
+    )
+    assert subida.status_code == 200
+    firmada = await client.post(f"{URL}/{ausencia['id']}/firma", json=firma_valida(), headers=h)
+    assert firmada.status_code == 200 and firmada.json()["estado"] == "firmada"
+    contenido = texto_pdf((await client.get(f"{URL}/{ausencia['id']}/pdf", headers=h)).content)
+    assert "Justificante aportado" in contenido and "parte.pdf" in contenido

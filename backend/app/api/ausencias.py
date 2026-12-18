@@ -16,6 +16,7 @@ from app.models.ausencia import (
     AusenciaEstado,
     AusenciaPaginated,
     AusenciaTipo,
+    FirmaRequest,
 )
 from app.services import ausencia_service
 
@@ -133,3 +134,9 @@ def respuesta_pdf(contenido: bytes, nombre: str) -> Response:
 async def descargar_pdf(id: str, current: CurrentActiveUser) -> Response:
     """PDF de la ausencia: al vuelo si no está firmada; el firmado guardado si lo está."""
     return respuesta_pdf(await ausencia_service.pdf(get_db(), current, id), f"ausencia-{id}.pdf")
+
+
+@router.post("/{id}/firma", response_model=Ausencia)
+async def firmar_ausencia(id: str, payload: FirmaRequest, current: CurrentActiveUser) -> Ausencia:
+    """Firma manuscrita: genera y guarda el PDF definitivo; la ausencia pasa a `firmada`."""
+    return await ausencia_service.firmar(get_db(), current, id, payload)
