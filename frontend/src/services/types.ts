@@ -583,5 +583,22 @@ export type ExpedienteFiltros = {
 
 export type FirmaPayload = { proveedor: FirmaProveedor; firma_base64: string }
 
+export type Comision = ExpedienteBase & {
+  organismo: string
+  lugar: string
+  observaciones: string | null
+}
+
+export type ComisionCreatePayload = {
+  docente_id?: string
+  fecha_inicio: string
+  fecha_fin: string
+  franjas?: string[]
+  motivo: string
+  organismo: string
+  lugar: string
+  observaciones?: string
+}
+
 /** Personal activo con datos mínimos (GET /usuarios/directorio, F3-05 RF-3b). */
 export type UsuarioDirectorio = { id: string; name: string; departamento: string }

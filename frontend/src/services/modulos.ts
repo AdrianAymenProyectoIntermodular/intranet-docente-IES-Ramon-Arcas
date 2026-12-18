@@ -8,6 +8,8 @@ import type {
   Ausencia,
   AusenciaCreatePayload,
   AusenciaTipo,
+  Comision,
+  ComisionCreatePayload,
   Comentario,
   DashboardAusencias,
   DashboardComisiones,
@@ -278,4 +280,34 @@ export function descargarPdfAusencia(id: string): Promise<Blob> {
 
 export function firmarAusencia(id: string, payload: FirmaPayload): Promise<Ausencia> {
   return apiFetch<Ausencia>(`/api/v1/ausencias/${id}/firma`, { method: 'POST', body: JSON.stringify(payload) })
+}
+
+
+/* Fase 3 (Aymen): comisiones de servicio (F3-05 §5.2) */
+
+export function listComisiones(params: ExpedienteFiltros = {}): Promise<Paginated<Comision>> {
+  return apiFetch<Paginated<Comision>>(`/api/v1/comisiones${query(params)}`)
+}
+
+export function getComision(id: string): Promise<Comision> {
+  return apiFetch<Comision>(`/api/v1/comisiones/${id}`)
+}
+
+export function createComision(payload: ComisionCreatePayload): Promise<Comision> {
+  return apiFetch<Comision>('/api/v1/comisiones', { method: 'POST', body: JSON.stringify(payload) })
+}
+
+export function anularComision(id: string, motivo?: string): Promise<Comision> {
+  return apiFetch<Comision>(`/api/v1/comisiones/${id}/anulacion`, {
+    method: 'POST',
+    body: JSON.stringify(motivo ? { motivo } : {}),
+  })
+}
+
+export function descargarPdfComision(id: string): Promise<Blob> {
+  return apiBlob(`/api/v1/comisiones/${id}/pdf`)
+}
+
+export function firmarComision(id: string, payload: FirmaPayload): Promise<Comision> {
+  return apiFetch<Comision>(`/api/v1/comisiones/${id}/firma`, { method: 'POST', body: JSON.stringify(payload) })
 }
