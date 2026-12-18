@@ -66,7 +66,7 @@ class Settings(BaseSettings):
 
     # Borrador de publicaciones RRSS. "plantilla" = generador temporal sin IA.
     # Para conectar un modelo real se añade su proveedor en app/services/ia/.
-    ia_proveedor: str = "plantilla"
+    ia_proveedor: str = "prompt"
     ia_api_key: str = ""
     ia_modelo: str = ""
 

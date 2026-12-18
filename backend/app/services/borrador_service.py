@@ -1,7 +1,7 @@
 """Borrador de texto para publicaciones en RRSS (ticket tipo rrss).
 
-La generación usa el proveedor configurado (`IA_PROVEEDOR`); hoy, la plantilla
-temporal. Nunca se publica nada: el equipo de RRSS copia el texto a mano.
+La generación usa el proveedor configurado (`IA_PROVEEDOR`); por defecto, `prompt`: un prompt
+que el equipo de RRSS pega en una IA (IA-1). Nunca se publica nada: el texto se copia a mano.
 """
 
 import logging

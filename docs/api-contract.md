@@ -180,7 +180,7 @@ Campo flexible validado según `tipo` (memoria, apartado 5.7). Campos no previst
 ### Borrador de publicaciones RRSS
 
 - Los tickets `rrss` tienen `borrador` (`estado`: `pendiente` → `listo` | `error`, `texto`, `proveedor`). Se genera en segundo plano al crear y se puede regenerar.
-- El proveedor se elige con `IA_PROVEEDOR` en `backend/.env`. Hoy solo existe `plantilla`: **generador temporal sin IA** (indicación del profesorado) que ordena lo escrito por el docente sin inventar datos. La interfaz lo identifica como plantilla.
+- El proveedor se elige con `IA_PROVEEDOR` en `backend/.env`. Por defecto es `prompt` ([IA-1](specs/IA-1-prompt-rrss.md)): `texto` es un **prompt** que el administrador de RRSS copia en una IA (el centro no conecta ningún proveedor). La alternativa `plantilla` es un generador sin IA que ordena lo escrito por el docente sin inventar datos. La interfaz lo identifica como plantilla.
 - Conectar un modelo real: nuevo módulo en `app/services/ia/` que cumpla `GeneradorBorrador`, registrarlo en `PROVEEDORES` y configurar `IA_PROVEEDOR`, `IA_API_KEY`, `IA_MODELO`. El contrato no cambia.
 - Nada se publica automáticamente en redes.
 
@@ -410,5 +410,4 @@ Módulos de la memoria del proyecto **sin endpoints** en este OpenAPI (se defini
 - Librerías concretas de PDF, email y Web Push (VAPID).
 - Si el autor puede corregir o borrar un retraso mal registrado, y en qué plazo.
 - Preferencias de canal de notificación y plazo de conservación de notificaciones/auditoría.
-- Proveedor de IA real para el borrador RRSS (la arquitectura y el contrato ya están listos con el generador de plantilla).
 - Fuente canónica de alumnado: **resuelto parcialmente** — la intranet tiene su propia colección `alumnos` (retrasos). FEM sigue usando `fem_alumnos`; **PENDIENTE DE DECISIÓN** si se unifican y de dónde se importa el alumnado (altas hoy solo vía seed de desarrollo).

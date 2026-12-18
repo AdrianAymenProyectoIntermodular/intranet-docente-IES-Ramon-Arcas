@@ -138,7 +138,7 @@ export type AdjuntoMeta = {
 export type BorradorRrss = {
   estado: 'pendiente' | 'listo' | 'error'
   texto?: string | null
-  /** "plantilla" = generador temporal sin IA */
+  /** "prompt" = prompt para pegar en una IA (por defecto, IA-1); "plantilla" = texto ordenado sin IA */
   proveedor?: string | null
   modelo?: string | null
   generado_en?: string | null

@@ -144,4 +144,4 @@ Sin endpoints en OpenAPI todavía (detalle en [api-contract.md](api-contract.md)
 ## Pendiente de decisión
 
 - Librerías concretas: generación PDF, email, push (VAPID), AutoFirma cliente.
-- Proveedor de IA para el borrador RRSS. **Decidido el diseño**: interfaz `GeneradorBorrador` en `app/services/ia/` y selección por `IA_PROVEEDOR`; mientras tanto se usa el generador `plantilla` (temporal, sin IA, por indicación del profesorado).
+- Proveedor de IA para el borrador RRSS. **Decidido (IA-1, 18-12-2026):** no se conecta ningún proveedor; el generador por defecto `prompt` deja en el ticket un prompt que el administrador de RRSS copia en una IA. La interfaz `GeneradorBorrador` en `app/services/ia/` y `IA_PROVEEDOR` permiten conectar un modelo real si algún día se decide.

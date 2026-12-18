@@ -214,8 +214,8 @@ function DetalleContenido({ ticket: t, onUpdated }: { ticket: Ticket; onUpdated:
 }
 
 /**
- * Borrador de texto para redes. Hoy lo genera una plantilla temporal (sin IA):
- * se indica siempre para que nadie lo tome por texto de un modelo.
+ * Borrador para redes (IA-1). Con el proveedor `prompt` (por defecto) es un prompt que el
+ * responsable copia en una IA; con `plantilla`, un texto ordenado sin IA. Se indica siempre cuál es.
  */
 function BorradorRedes({ ticket, onUpdated }: { ticket: Ticket; onUpdated: (t: Ticket) => void }) {
   const user = useUser()
@@ -258,11 +258,13 @@ function BorradorRedes({ ticket, onUpdated }: { ticket: Ticket; onUpdated: (t: T
     }
   }
 
+  const esPrompt = borrador?.proveedor === 'prompt'
+
   const copiar = async () => {
     if (!borrador?.texto) return
     try {
       await navigator.clipboard.writeText(borrador.texto)
-      toast.ok('Texto copiado')
+      toast.ok(esPrompt ? 'Prompt copiado: pégalo en tu IA' : 'Texto copiado')
     } catch {
       toast.error('No se pudo copiar. Selecciona el texto y cópialo a mano.')
     }
@@ -271,9 +273,16 @@ function BorradorRedes({ ticket, onUpdated }: { ticket: Ticket; onUpdated: (t: T
   return (
     <section className="borrador" aria-label="Borrador para redes">
       <div className="row-between">
-        <h3>Borrador para redes</h3>
-        {borrador?.proveedor === 'plantilla' && <Badge tone="neutro">Plantilla, IA pendiente de conectar</Badge>}
+        <h3>{esPrompt ? 'Prompt para la IA' : 'Borrador para redes'}</h3>
+        {esPrompt && <Badge tone="neutro">Cópialo en tu IA</Badge>}
+        {borrador?.proveedor === 'plantilla' && <Badge tone="neutro">Plantilla sin IA</Badge>}
       </div>
+      {esPrompt && borrador?.estado === 'listo' && (
+        <p className="subtle">
+          Copia este prompt, pégalo en la IA que uses (ChatGPT, Gemini, Claude…) y revisa el texto que te devuelva
+          antes de publicarlo junto con las imágenes adjuntas.
+        </p>
+      )}
       {!borrador || borrador.estado === 'pendiente' ? (
         <div className="row subtle">
           <Spinner size={16} /> Generando el borrador…
@@ -286,7 +295,7 @@ function BorradorRedes({ ticket, onUpdated }: { ticket: Ticket; onUpdated: (t: T
       <div className="row">
         {borrador?.estado === 'listo' && (
           <Button size="sm" icon={Copy} onClick={() => void copiar()}>
-            Copiar texto
+            {esPrompt ? 'Copiar prompt' : 'Copiar texto'}
           </Button>
         )}
         {puedeRegenerar && borrador?.estado !== 'pendiente' && (
