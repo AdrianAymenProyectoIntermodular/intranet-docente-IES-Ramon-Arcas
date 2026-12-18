@@ -62,6 +62,37 @@ def nombre_seguro(nombre: str | None) -> str:
     return base[:120] or "archivo"
 
 
+async def leer_validado(
+    archivo: UploadFile, permitidos: tuple[str, ...], *, no_permitido: str
+) -> tuple[bytes, str, str]:
+    """
+    Lee el archivo sin pasar de `MAX_BYTES` y lo valida: tamaño (413), vacío (422) y formato real
+    por bytes mágicos coherente con la extensión y el MIME declarado (415 con `no_permitido`).
+    Devuelve (datos, nombre saneado, formato real). La comparten adjuntos de tickets y justificantes.
+    """
+    datos = await archivo.read(MAX_BYTES + 1)
+    if len(datos) > MAX_BYTES:
+        raise HTTPException(
+            status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+            detail="El archivo supera el tamaño máximo de 5 MB",
+        )
+    if not datos:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="El archivo está vacío")
+
+    nombre = nombre_seguro(archivo.filename)
+    real = detectar_formato(datos)
+    extension = os.path.splitext(nombre)[1].lower()
+    declarado = (archivo.content_type or "").split(";")[0].strip().lower()
+    valido = (
+        real in permitidos
+        and extension in FORMATOS[real].extensiones
+        and declarado in (FORMATOS[real].mime, "application/octet-stream", "")
+    )
+    if not valido:
+        raise HTTPException(status_code=status.HTTP_415_UNSUPPORTED_MEDIA_TYPE, detail=no_permitido)
+    return datos, nombre, real
+
+
 def _bucket(db: AsyncIOMotorDatabase) -> AsyncIOMotorGridFSBucket:
     return AsyncIOMotorGridFSBucket(db, bucket_name=BUCKET)
 
@@ -79,31 +110,13 @@ async def subir(
             detail=f"La solicitud ya tiene el máximo de {MAX_POR_TICKET} adjuntos",
         )
 
-    datos = await archivo.read(MAX_BYTES + 1)
-    if len(datos) > MAX_BYTES:
-        raise HTTPException(
-            status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
-            detail="El archivo supera el tamaño máximo de 5 MB",
-        )
-    if not datos:
-        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="El archivo está vacío")
-
-    nombre = nombre_seguro(archivo.filename)
     permitidos = PERMITIDOS[ticket.tipo]
-    real = detectar_formato(datos)
-    extension = os.path.splitext(nombre)[1].lower()
-    declarado = (archivo.content_type or "").split(";")[0].strip().lower()
-    valido = (
-        real in permitidos
-        and extension in FORMATOS[real].extensiones
-        and declarado in (FORMATOS[real].mime, "application/octet-stream", "")
+    legibles = ", ".join(f.upper() for f in permitidos)
+    datos, nombre, real = await leer_validado(
+        archivo,
+        permitidos,
+        no_permitido=f"Tipo de archivo no permitido para esta solicitud. Formatos admitidos: {legibles}",
     )
-    if not valido:
-        legibles = ", ".join(f.upper() for f in permitidos)
-        raise HTTPException(
-            status_code=status.HTTP_415_UNSUPPORTED_MEDIA_TYPE,
-            detail=f"Tipo de archivo no permitido para esta solicitud. Formatos admitidos: {legibles}",
-        )
 
     mime = FORMATOS[real].mime
     file_id = await _bucket(db).upload_from_stream(
