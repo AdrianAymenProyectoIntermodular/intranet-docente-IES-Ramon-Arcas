@@ -9,6 +9,7 @@ import { AnunciosPage } from './pages/AnunciosPage'
 import { AuditoriaPage } from './pages/AuditoriaPage'
 import { AusenciasPage } from './pages/ausencias/AusenciasPage'
 import { BienvenidaPage } from './pages/BienvenidaPage'
+import { ComisionesPage } from './pages/comisiones/ComisionesPage'
 import { ConvivenciaPage } from './pages/convivencia/ConvivenciaPage'
 import { DireccionPage } from './pages/DireccionPage'
 import { EmplazamientoPage } from './pages/emplazamiento/EmplazamientoPage'
@@ -45,8 +46,9 @@ export default function App() {
         <Route path="guardias" element={<GuardiasPage />} />
         <Route path="horario" element={<HorarioPage />} />
         <Route path="convivencia" element={<ConvivenciaPage />} />
-        {/* Fase 3 (Aymen): ausencias */}
+        {/* Fase 3 (Aymen): ausencias y comisiones de servicio */}
         <Route path="ausencias" element={<AusenciasPage />} />
+        <Route path="comisiones" element={<ComisionesPage />} />
         <Route path="notificaciones" element={<NotificacionesPage />} />
         <Route path="perfil" element={<PerfilPage />} />
         <Route

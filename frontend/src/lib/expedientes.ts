@@ -131,3 +131,20 @@ export async function abrirDescarga(obtener: () => Promise<Blob>, nombre: string
     throw err
   }
 }
+
+/* Fechas y franjas de un alta (ausencias y comisiones) */
+
+export type ValorFechas = { desde: string; hasta: string; porHoras: boolean; franjas: string[] }
+
+/** Valida en el cliente lo mismo que el formulario muestra; el backend vuelve a comprobarlo (RF-1). */
+export function erroresFechas(v: ValorFechas): { fechas?: string; franjas?: string } {
+  if (!v.desde || (!v.porHoras && !v.hasta)) return { fechas: 'Indica las fechas.' }
+  if (!v.porHoras && v.hasta < v.desde) return { fechas: 'La fecha de fin no puede ser anterior a la de inicio.' }
+  if (v.porHoras && v.franjas.length === 0) return { franjas: 'Marca al menos una franja.' }
+  return {}
+}
+
+/** Petición: con franjas, `fecha_fin` = `fecha_inicio` (por horas es dentro de un día). */
+export function fechasPayload(v: ValorFechas): { fecha_inicio: string; fecha_fin: string; franjas: string[] } {
+  return { fecha_inicio: v.desde, fecha_fin: v.porHoras ? v.desde : v.hasta, franjas: v.porHoras ? v.franjas : [] }
+}

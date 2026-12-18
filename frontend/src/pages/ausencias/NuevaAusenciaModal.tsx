@@ -7,12 +7,13 @@ import { Notice } from '../../components/ui/Feedback'
 import { Checkbox, Field, Input, Select, Textarea } from '../../components/ui/Field'
 import { Modal } from '../../components/ui/Modal'
 import { useApi } from '../../hooks/useApi'
-import { esGestor, TIPO_AUSENCIA } from '../../lib/expedientes'
+import { erroresFechas, esGestor, fechasPayload, TIPO_AUSENCIA, type ValorFechas } from '../../lib/expedientes'
 import { isoLocal } from '../../lib/format'
 import { errorMessage } from '../../services/api'
 import { createAusencia, listFranjas } from '../../services/modulos'
 import type { Ausencia, AusenciaCreatePayload, AusenciaTipo } from '../../services/types'
 import { listDirectorio } from '../../services/usuarios'
+import { CamposFechas } from './CamposFechas'
 
 const ICONOS: Record<AusenciaTipo, LucideIcon> = {
   generica: Stethoscope,
@@ -36,10 +37,7 @@ export function NuevaAusenciaModal({ onClose, onCreated }: { onClose: () => void
 
   const [tipo, setTipo] = useState<AusenciaTipo | null>(null)
   const [para, setPara] = useState(user.id)
-  const [desde, setDesde] = useState(isoLocal())
-  const [hasta, setHasta] = useState(isoLocal())
-  const [porHoras, setPorHoras] = useState(false)
-  const [elegidas, setElegidas] = useState<string[]>([])
+  const [fechas, setFechas] = useState<ValorFechas>({ desde: isoLocal(), hasta: isoLocal(), porHoras: false, franjas: [] })
   const [motivo, setMotivo] = useState('')
   const [actividad, setActividad] = useState('')
   const [participantes, setParticipantes] = useState<string[]>([])
@@ -48,7 +46,6 @@ export function NuevaAusenciaModal({ onClose, onCreated }: { onClose: () => void
   const [errorApi, setErrorApi] = useState<string | null>(null)
   const [enviando, setEnviando] = useState(false)
 
-  const lectivas = useMemo(() => (franjas.data ?? []).filter((f) => f.tipo !== 'recreo'), [franjas.data])
   const companeros = useMemo(() => {
     const q = buscar.trim().toLowerCase()
     return (directorio.data ?? []).filter(
@@ -59,10 +56,7 @@ export function NuevaAusenciaModal({ onClose, onCreated }: { onClose: () => void
   const alternar = (lista: string[], id: string) => (lista.includes(id) ? lista.filter((x) => x !== id) : [...lista, id])
 
   const validar = (): Errores => {
-    const e: Errores = {}
-    if (!desde || (!porHoras && !hasta)) e.fechas = 'Indica las fechas.'
-    else if (!porHoras && hasta < desde) e.fechas = 'La fecha de fin no puede ser anterior a la de inicio.'
-    if (porHoras && elegidas.length === 0) e.franjas = 'Marca al menos una franja.'
+    const e: Errores = { ...erroresFechas(fechas) }
     if (tipo === 'extraescolar' && !actividad.trim()) e.actividad = 'Indica la actividad.'
     if (motivo.length > 500) e.motivo = 'Máximo 500 caracteres.'
     return e
@@ -76,9 +70,7 @@ export function NuevaAusenciaModal({ onClose, onCreated }: { onClose: () => void
     if (Object.keys(errs).length) return
     const payload: AusenciaCreatePayload = {
       tipo,
-      fecha_inicio: desde,
-      fecha_fin: porHoras ? desde : hasta,
-      franjas: porHoras ? elegidas : [],
+      ...fechasPayload(fechas),
       ...(motivo.trim() ? { motivo: motivo.trim() } : {}),
       ...(para !== user.id ? { docente_id: para } : {}),
       ...(tipo === 'extraescolar' ? { actividad: actividad.trim(), participantes } : {}),
@@ -156,59 +148,13 @@ export function NuevaAusenciaModal({ onClose, onCreated }: { onClose: () => void
             </Field>
           )}
 
-          <fieldset className="field">
-            <legend className="field-label">Duración</legend>
-            <div className="segmented" role="radiogroup" aria-label="Duración">
-              <label className="segmented-option">
-                <input type="radio" name="duracion" checked={!porHoras} onChange={() => setPorHoras(false)} />
-                <span>Uno o varios días completos</span>
-              </label>
-              <label className="segmented-option">
-                <input type="radio" name="duracion" checked={porHoras} onChange={() => setPorHoras(true)} />
-                <span>Unas horas de un día</span>
-              </label>
-            </div>
-          </fieldset>
-
-          <div className="form-row">
-            <Field label={porHoras ? 'Día' : 'Desde'} required error={errores.fechas}>
-              <Input type="date" value={desde} onChange={(e) => setDesde(e.target.value)} />
-            </Field>
-            {!porHoras && (
-              <Field label="Hasta" required hint="Como máximo 31 días.">
-                <Input type="date" value={hasta} min={desde} onChange={(e) => setHasta(e.target.value)} />
-              </Field>
-            )}
-          </div>
-
-          {porHoras && (
-            <fieldset className="field">
-              <legend className="field-label">
-                Franjas<span className="field-required" aria-hidden> *</span>
-              </legend>
-              {franjas.loading ? (
-                <p className="subtle">Cargando franjas…</p>
-              ) : lectivas.length === 0 ? (
-                <Notice tone="aviso">El centro aún no tiene franjas configuradas: registra el día completo.</Notice>
-              ) : (
-                <div className="franjas-check">
-                  {lectivas.map((f) => (
-                    <Checkbox
-                      key={f.id}
-                      label={`${f.inicio}–${f.fin}`}
-                      checked={elegidas.includes(f.id)}
-                      onChange={() => setElegidas((l) => alternar(l, f.id))}
-                    />
-                  ))}
-                </div>
-              )}
-              {errores.franjas && (
-                <p className="field-error" role="alert">
-                  {errores.franjas}
-                </p>
-              )}
-            </fieldset>
-          )}
+          <CamposFechas
+            valor={fechas}
+            onChange={setFechas}
+            franjas={franjas.data}
+            cargando={franjas.loading}
+            errores={errores}
+          />
 
           {tipo === 'extraescolar' && (
             <>
