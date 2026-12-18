@@ -1,0 +1,307 @@
+{
+ "voz": {
+  "nombre": "Liam",
+  "id": "TX3LPaxmHKxFdv7VOQHJ",
+  "modelo": "eleven_v4",
+  "idioma": "es"
+ },
+ "escenas": [
+  {
+   "texto": "Auditoría registra las acciones importantes: quién hizo qué y cuándo.",
+   "archivo": "e1.mp3",
+   "huella": "da601bef02e3a935",
+   "duracion": 5,
+   "palabras": [
+    {
+     "w": "Auditoría",
+     "ini": 0,
+     "fin": 0.56
+    },
+    {
+     "w": "registra",
+     "ini": 0.76,
+     "fin": 1.04
+    },
+    {
+     "w": "las",
+     "ini": 1.12,
+     "fin": 1.2
+    },
+    {
+     "w": "acciones",
+     "ini": 1.28,
+     "fin": 1.76
+    },
+    {
+     "w": "importantes:",
+     "ini": 2.08,
+     "fin": 2.96
+    },
+    {
+     "w": "quién",
+     "ini": 3,
+     "fin": 3.2
+    },
+    {
+     "w": "hizo",
+     "ini": 3.24,
+     "fin": 3.52
+    },
+    {
+     "w": "qué",
+     "ini": 3.6,
+     "fin": 3.76
+    },
+    {
+     "w": "y",
+     "ini": 4,
+     "fin": 4.08
+    },
+    {
+     "w": "cuándo.",
+     "ini": 4.16,
+     "fin": 4.8
+    }
+   ]
+  },
+  {
+   "texto": "Filtra por tipo de acción, por recurso o por fechas para encontrar lo que buscas.",
+   "archivo": "e2.mp3",
+   "huella": "8db5b121879d16c9",
+   "duracion": 5.64,
+   "palabras": [
+    {
+     "w": "Filtra",
+     "ini": 0,
+     "fin": 0.4
+    },
+    {
+     "w": "por",
+     "ini": 0.52,
+     "fin": 0.64
+    },
+    {
+     "w": "tipo",
+     "ini": 0.76,
+     "fin": 0.88
+    },
+    {
+     "w": "de",
+     "ini": 0.92,
+     "fin": 0.96
+    },
+    {
+     "w": "acción,",
+     "ini": 1.24,
+     "fin": 1.76
+    },
+    {
+     "w": "por",
+     "ini": 1.84,
+     "fin": 1.92
+    },
+    {
+     "w": "recurso",
+     "ini": 2,
+     "fin": 2.64
+    },
+    {
+     "w": "o",
+     "ini": 2.72,
+     "fin": 2.8
+    },
+    {
+     "w": "por",
+     "ini": 2.88,
+     "fin": 3.04
+    },
+    {
+     "w": "fechas",
+     "ini": 3.12,
+     "fin": 3.52
+    },
+    {
+     "w": "para",
+     "ini": 3.6,
+     "fin": 3.68
+    },
+    {
+     "w": "encontrar",
+     "ini": 3.76,
+     "fin": 4.16
+    },
+    {
+     "w": "lo",
+     "ini": 4.24,
+     "fin": 4.32
+    },
+    {
+     "w": "que",
+     "ini": 4.36,
+     "fin": 4.4
+    },
+    {
+     "w": "buscas.",
+     "ini": 4.52,
+     "fin": 5.44
+    }
+   ]
+  },
+  {
+   "texto": "Cada fila muestra la fecha, el usuario y la acción. Pulsa Ver para el detalle del cambio.",
+   "archivo": "e3.mp3",
+   "huella": "71465a7e7216f0e6",
+   "duracion": 6.68,
+   "palabras": [
+    {
+     "w": "Cada",
+     "ini": 0,
+     "fin": 0.24
+    },
+    {
+     "w": "fila",
+     "ini": 0.32,
+     "fin": 0.64
+    },
+    {
+     "w": "muestra",
+     "ini": 0.72,
+     "fin": 1.04
+    },
+    {
+     "w": "la",
+     "ini": 1.12,
+     "fin": 1.2
+    },
+    {
+     "w": "fecha,",
+     "ini": 1.28,
+     "fin": 1.88
+    },
+    {
+     "w": "el",
+     "ini": 1.92,
+     "fin": 2
+    },
+    {
+     "w": "usuario",
+     "ini": 2.32,
+     "fin": 2.64
+    },
+    {
+     "w": "y",
+     "ini": 2.72,
+     "fin": 2.76
+    },
+    {
+     "w": "la",
+     "ini": 2.8,
+     "fin": 2.88
+    },
+    {
+     "w": "acción.",
+     "ini": 3.36,
+     "fin": 3.9
+    },
+    {
+     "w": "Pulsa",
+     "ini": 3.96,
+     "fin": 4.24
+    },
+    {
+     "w": "Ver",
+     "ini": 4.32,
+     "fin": 4.72
+    },
+    {
+     "w": "para",
+     "ini": 4.8,
+     "fin": 4.88
+    },
+    {
+     "w": "el",
+     "ini": 4.92,
+     "fin": 4.96
+    },
+    {
+     "w": "detalle",
+     "ini": 5.04,
+     "fin": 5.44
+    },
+    {
+     "w": "del",
+     "ini": 5.52,
+     "fin": 5.6
+    },
+    {
+     "w": "cambio.",
+     "ini": 5.64,
+     "fin": 6.48
+    }
+   ]
+  },
+  {
+   "texto": "Es solo de lectura: nadie puede modificar ni borrar el registro.",
+   "archivo": "e4.mp3",
+   "huella": "39e4853dc5e033dd",
+   "duracion": 4.92,
+   "palabras": [
+    {
+     "w": "Es",
+     "ini": 0,
+     "fin": 0.08
+    },
+    {
+     "w": "solo",
+     "ini": 0.24,
+     "fin": 0.48
+    },
+    {
+     "w": "de",
+     "ini": 0.52,
+     "fin": 0.56
+    },
+    {
+     "w": "lectura:",
+     "ini": 0.72,
+     "fin": 1.52
+    },
+    {
+     "w": "nadie",
+     "ini": 1.6,
+     "fin": 1.92
+    },
+    {
+     "w": "puede",
+     "ini": 2,
+     "fin": 2.16
+    },
+    {
+     "w": "modificar",
+     "ini": 2.24,
+     "fin": 2.96
+    },
+    {
+     "w": "ni",
+     "ini": 3.04,
+     "fin": 3.12
+    },
+    {
+     "w": "borrar",
+     "ini": 3.24,
+     "fin": 3.52
+    },
+    {
+     "w": "el",
+     "ini": 3.6,
+     "fin": 3.68
+    },
+    {
+     "w": "registro.",
+     "ini": 4.16,
+     "fin": 4.72
+    }
+   ]
+  }
+ ]
+}

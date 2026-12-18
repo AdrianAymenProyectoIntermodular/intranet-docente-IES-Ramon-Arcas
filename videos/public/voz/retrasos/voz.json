@@ -1,0 +1,375 @@
+{
+ "voz": {
+  "nombre": "Liam",
+  "id": "TX3LPaxmHKxFdv7VOQHJ",
+  "modelo": "eleven_v4",
+  "idioma": "es"
+ },
+ "escenas": [
+  {
+   "texto": "Registrar un retraso te lleva diez segundos.",
+   "archivo": "e1.mp3",
+   "huella": "22a5bb811cee0459",
+   "duracion": 3.16,
+   "palabras": [
+    {
+     "w": "Registrar",
+     "ini": 0,
+     "fin": 0.64
+    },
+    {
+     "w": "un",
+     "ini": 0.72,
+     "fin": 0.88
+    },
+    {
+     "w": "retraso",
+     "ini": 0.96,
+     "fin": 1.36
+    },
+    {
+     "w": "te",
+     "ini": 1.44,
+     "fin": 1.52
+    },
+    {
+     "w": "lleva",
+     "ini": 1.573,
+     "fin": 1.76
+    },
+    {
+     "w": "diez",
+     "ini": 1.92,
+     "fin": 2.12
+    },
+    {
+     "w": "segundos.",
+     "ini": 2.16,
+     "fin": 2.96
+    }
+   ]
+  },
+  {
+   "texto": "Busca al alumno por su nombre, o filtra por grupo, y selecciónalo.",
+   "archivo": "e2.mp3",
+   "huella": "e0e2577c21678f48",
+   "duracion": 4.92,
+   "palabras": [
+    {
+     "w": "Busca",
+     "ini": 0,
+     "fin": 0.32
+    },
+    {
+     "w": "al",
+     "ini": 0.36,
+     "fin": 0.4
+    },
+    {
+     "w": "alumno",
+     "ini": 0.48,
+     "fin": 0.88
+    },
+    {
+     "w": "por",
+     "ini": 0.92,
+     "fin": 0.96
+    },
+    {
+     "w": "su",
+     "ini": 1.04,
+     "fin": 1.12
+    },
+    {
+     "w": "nombre,",
+     "ini": 1.2,
+     "fin": 1.76
+    },
+    {
+     "w": "o",
+     "ini": 1.84,
+     "fin": 2
+    },
+    {
+     "w": "filtra",
+     "ini": 2.16,
+     "fin": 2.48
+    },
+    {
+     "w": "por",
+     "ini": 2.56,
+     "fin": 2.64
+    },
+    {
+     "w": "grupo,",
+     "ini": 2.84,
+     "fin": 3.2
+    },
+    {
+     "w": "y",
+     "ini": 3.28,
+     "fin": 3.36
+    },
+    {
+     "w": "selecciónalo.",
+     "ini": 3.44,
+     "fin": 4.72
+    }
+   ]
+  },
+  {
+   "texto": "La fecha y la hora ya vienen puestas. Solo falta el módulo, y tu horario te sugiere los tuyos.",
+   "archivo": "e3.mp3",
+   "huella": "ba8ee1ddc0308885",
+   "duracion": 6.52,
+   "palabras": [
+    {
+     "w": "La",
+     "ini": 0,
+     "fin": 0.16
+    },
+    {
+     "w": "fecha",
+     "ini": 0.24,
+     "fin": 0.56
+    },
+    {
+     "w": "y",
+     "ini": 0.6,
+     "fin": 0.64
+    },
+    {
+     "w": "la",
+     "ini": 0.72,
+     "fin": 0.8
+    },
+    {
+     "w": "hora",
+     "ini": 0.96,
+     "fin": 1.12
+    },
+    {
+     "w": "ya",
+     "ini": 1.2,
+     "fin": 1.36
+    },
+    {
+     "w": "vienen",
+     "ini": 1.467,
+     "fin": 1.68
+    },
+    {
+     "w": "puestas.",
+     "ini": 1.72,
+     "fin": 2.72
+    },
+    {
+     "w": "Solo",
+     "ini": 2.84,
+     "fin": 2.96
+    },
+    {
+     "w": "falta",
+     "ini": 3.04,
+     "fin": 3.2
+    },
+    {
+     "w": "el",
+     "ini": 3.28,
+     "fin": 3.36
+    },
+    {
+     "w": "módulo,",
+     "ini": 3.4,
+     "fin": 3.92
+    },
+    {
+     "w": "y",
+     "ini": 3.96,
+     "fin": 4
+    },
+    {
+     "w": "tu",
+     "ini": 4.08,
+     "fin": 4.24
+    },
+    {
+     "w": "horario",
+     "ini": 4.28,
+     "fin": 4.64
+    },
+    {
+     "w": "te",
+     "ini": 4.72,
+     "fin": 4.8
+    },
+    {
+     "w": "sugiere",
+     "ini": 4.88,
+     "fin": 5.2
+    },
+    {
+     "w": "los",
+     "ini": 5.28,
+     "fin": 5.36
+    },
+    {
+     "w": "tuyos.",
+     "ini": 5.44,
+     "fin": 6.32
+    }
+   ]
+  },
+  {
+   "texto": "Pulsa Registrar retraso y listo, queda guardado.",
+   "archivo": "e4.mp3",
+   "huella": "44ca614e998fd4ec",
+   "duracion": 3.88,
+   "palabras": [
+    {
+     "w": "Pulsa",
+     "ini": 0,
+     "fin": 0.4
+    },
+    {
+     "w": "Registrar",
+     "ini": 0.48,
+     "fin": 1.04
+    },
+    {
+     "w": "retraso",
+     "ini": 1.12,
+     "fin": 1.68
+    },
+    {
+     "w": "y",
+     "ini": 1.72,
+     "fin": 1.76
+    },
+    {
+     "w": "listo,",
+     "ini": 1.84,
+     "fin": 2.48
+    },
+    {
+     "w": "queda",
+     "ini": 2.6,
+     "fin": 2.72
+    },
+    {
+     "w": "guardado.",
+     "ini": 2.8,
+     "fin": 3.68
+    }
+   ]
+  },
+  {
+   "texto": "Al lado tienes el histórico del alumno en este curso, para ver de un vistazo si llega tarde a menudo.",
+   "archivo": "e5.mp3",
+   "huella": "a1d1a296cfa2931a",
+   "duracion": 6.2,
+   "palabras": [
+    {
+     "w": "Al",
+     "ini": 0,
+     "fin": 0.16
+    },
+    {
+     "w": "lado",
+     "ini": 0.2,
+     "fin": 0.48
+    },
+    {
+     "w": "tienes",
+     "ini": 0.64,
+     "fin": 0.96
+    },
+    {
+     "w": "el",
+     "ini": 1,
+     "fin": 1.04
+    },
+    {
+     "w": "histórico",
+     "ini": 1.16,
+     "fin": 1.52
+    },
+    {
+     "w": "del",
+     "ini": 1.6,
+     "fin": 1.68
+    },
+    {
+     "w": "alumno",
+     "ini": 1.76,
+     "fin": 2.08
+    },
+    {
+     "w": "en",
+     "ini": 2.12,
+     "fin": 2.16
+    },
+    {
+     "w": "este",
+     "ini": 2.24,
+     "fin": 2.48
+    },
+    {
+     "w": "curso,",
+     "ini": 2.68,
+     "fin": 3.2
+    },
+    {
+     "w": "para",
+     "ini": 3.28,
+     "fin": 3.36
+    },
+    {
+     "w": "ver",
+     "ini": 3.44,
+     "fin": 3.52
+    },
+    {
+     "w": "de",
+     "ini": 3.56,
+     "fin": 3.6
+    },
+    {
+     "w": "un",
+     "ini": 3.68,
+     "fin": 3.72
+    },
+    {
+     "w": "vistazo",
+     "ini": 3.76,
+     "fin": 4.32
+    },
+    {
+     "w": "si",
+     "ini": 4.4,
+     "fin": 4.56
+    },
+    {
+     "w": "llega",
+     "ini": 4.64,
+     "fin": 4.88
+    },
+    {
+     "w": "tarde",
+     "ini": 4.96,
+     "fin": 5.2
+    },
+    {
+     "w": "a",
+     "ini": 5.24,
+     "fin": 5.28
+    },
+    {
+     "w": "menudo.",
+     "ini": 5.4,
+     "fin": 6
+    }
+   ]
+  }
+ ]
+}

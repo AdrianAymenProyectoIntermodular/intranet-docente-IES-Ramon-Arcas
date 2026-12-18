@@ -887,6 +887,9 @@ html.modal-open {
 .modal-lg .modal-surface {
   width: min(720px, calc(100vw - 32px));
 }
+.modal-xl .modal-surface {
+  width: min(1080px, calc(100vw - 32px));
+}
 .modal-header {
   display: flex;
   align-items: flex-start;

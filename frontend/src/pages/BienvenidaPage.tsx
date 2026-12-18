@@ -1,8 +1,10 @@
 import { CirclePlay } from 'lucide-react'
+import { useState } from 'react'
 import { Link } from 'react-router'
 import { useUser } from '../auth/auth-context'
 import { PageHeader } from '../components/layout/PageHeader'
-import { ButtonLink } from '../components/ui/Button'
+import { Button, ButtonLink } from '../components/ui/Button'
+import { Modal } from '../components/ui/Modal'
 import { Panel } from '../components/ui/Panel'
 import { primerNombre } from '../lib/format'
 import { VIDEOS_MODULO } from '../lib/onboarding'
@@ -12,6 +14,8 @@ import { puede } from '../lib/permissions'
 /** Guía de primeros pasos: una secuencia real de tareas para empezar a usar la intranet. */
 export function BienvenidaPage() {
   const user = useUser()
+  // Vídeo abierto en el reproductor: se ve dentro de la intranet, sin abrir otra pestaña.
+  const [viendo, setViendo] = useState<{ titulo: string; url: string; portada?: string } | null>(null)
   const pasos = [
     {
       titulo: 'Revisa tus datos',
@@ -89,9 +93,15 @@ export function BienvenidaPage() {
                   {video && <p className="subtle video-guion">{video.guion}</p>}
                 </div>
                 {video?.url ? (
-                  <a className="video-estado" href={video.url} target="_blank" rel="noopener noreferrer">
-                    <CirclePlay size={15} aria-hidden /> Ver vídeo ({video.duracion})
-                  </a>
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    icon={CirclePlay}
+                    className="video-estado"
+                    onClick={() => setViendo({ titulo: m.label, url: video.url!, portada: video.portada })}
+                  >
+                    Ver vídeo ({video.duracion})
+                  </Button>
                 ) : (
                   <span className="subtle video-estado">
                     <CirclePlay size={15} aria-hidden /> {video ? `${video.duracion}, próximamente` : 'Próximamente'}
@@ -102,6 +112,16 @@ export function BienvenidaPage() {
           })}
         </ul>
       </Panel>
+
+      <Modal open={viendo !== null} onClose={() => setViendo(null)} title={viendo?.titulo ?? 'Vídeo'} size="xl">
+        {viendo && (
+          // Al cerrar, el Modal desmonta su contenido y el vídeo se detiene.
+          // Los subtítulos van incrustados en la imagen.
+          <video className="video-reproductor" src={viendo.url} poster={viendo.portada} controls autoPlay playsInline>
+            Tu navegador no puede reproducir este vídeo.
+          </video>
+        )}
+      </Modal>
     </>
   )
 }

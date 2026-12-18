@@ -1,0 +1,360 @@
+{
+ "voz": {
+  "nombre": "Liam",
+  "id": "TX3LPaxmHKxFdv7VOQHJ",
+  "modelo": "eleven_v4",
+  "idioma": "es"
+ },
+ "escenas": [
+  {
+   "texto": "En Formación en Empresas sigues a tu alumnado en prácticas.",
+   "archivo": "e1.mp3",
+   "huella": "92eff5c664f9a69e",
+   "duracion": 3.56,
+   "palabras": [
+    {
+     "w": "En",
+     "ini": 0,
+     "fin": 0.16
+    },
+    {
+     "w": "Formación",
+     "ini": 0.28,
+     "fin": 0.64
+    },
+    {
+     "w": "en",
+     "ini": 0.68,
+     "fin": 0.72
+    },
+    {
+     "w": "Empresas",
+     "ini": 0.84,
+     "fin": 1.44
+    },
+    {
+     "w": "sigues",
+     "ini": 1.52,
+     "fin": 1.84
+    },
+    {
+     "w": "a",
+     "ini": 1.867,
+     "fin": 1.893
+    },
+    {
+     "w": "tu",
+     "ini": 1.92,
+     "fin": 2
+    },
+    {
+     "w": "alumnado",
+     "ini": 2.04,
+     "fin": 2.4
+    },
+    {
+     "w": "en",
+     "ini": 2.48,
+     "fin": 2.56
+    },
+    {
+     "w": "prácticas.",
+     "ini": 2.6,
+     "fin": 3.36
+    }
+   ]
+  },
+  {
+   "texto": "Arriba tienes el resumen: cuántos están en prácticas, cuántas empresas colaboran y el avance medio.",
+   "archivo": "e2.mp3",
+   "huella": "7be2784d4ba2215b",
+   "duracion": 6.92,
+   "palabras": [
+    {
+     "w": "Arriba",
+     "ini": 0,
+     "fin": 0.4
+    },
+    {
+     "w": "tienes",
+     "ini": 0.48,
+     "fin": 0.8
+    },
+    {
+     "w": "el",
+     "ini": 0.84,
+     "fin": 0.88
+    },
+    {
+     "w": "resumen:",
+     "ini": 0.96,
+     "fin": 1.92
+    },
+    {
+     "w": "cuántos",
+     "ini": 1.96,
+     "fin": 2.24
+    },
+    {
+     "w": "están",
+     "ini": 2.32,
+     "fin": 2.56
+    },
+    {
+     "w": "en",
+     "ini": 2.6,
+     "fin": 2.64
+    },
+    {
+     "w": "prácticas,",
+     "ini": 2.72,
+     "fin": 3.6
+    },
+    {
+     "w": "cuántas",
+     "ini": 3.68,
+     "fin": 3.92
+    },
+    {
+     "w": "empresas",
+     "ini": 4,
+     "fin": 4.4
+    },
+    {
+     "w": "colaboran",
+     "ini": 4.48,
+     "fin": 5.12
+    },
+    {
+     "w": "y",
+     "ini": 5.2,
+     "fin": 5.28
+    },
+    {
+     "w": "el",
+     "ini": 5.36,
+     "fin": 5.44
+    },
+    {
+     "w": "avance",
+     "ini": 5.52,
+     "fin": 5.84
+    },
+    {
+     "w": "medio.",
+     "ini": 5.92,
+     "fin": 6.72
+    }
+   ]
+  },
+  {
+   "texto": "Cada alumno muestra sus horas sobre las quinientas previstas. Para actualizarlas, pulsa Horas, escribe el total y guarda.",
+   "archivo": "e3.mp3",
+   "huella": "8c3675653d6815be",
+   "duracion": 8.84,
+   "palabras": [
+    {
+     "w": "Cada",
+     "ini": 0,
+     "fin": 0.24
+    },
+    {
+     "w": "alumno",
+     "ini": 0.32,
+     "fin": 0.72
+    },
+    {
+     "w": "muestra",
+     "ini": 0.8,
+     "fin": 1.2
+    },
+    {
+     "w": "sus",
+     "ini": 1.28,
+     "fin": 1.36
+    },
+    {
+     "w": "horas",
+     "ini": 1.44,
+     "fin": 1.68
+    },
+    {
+     "w": "sobre",
+     "ini": 1.72,
+     "fin": 1.92
+    },
+    {
+     "w": "las",
+     "ini": 2.04,
+     "fin": 2.16
+    },
+    {
+     "w": "quinientas",
+     "ini": 2.28,
+     "fin": 2.72
+    },
+    {
+     "w": "previstas.",
+     "ini": 2.8,
+     "fin": 3.893
+    },
+    {
+     "w": "Para",
+     "ini": 3.947,
+     "fin": 4
+    },
+    {
+     "w": "actualizarlas,",
+     "ini": 4.16,
+     "fin": 5.08
+    },
+    {
+     "w": "pulsa",
+     "ini": 5.12,
+     "fin": 5.68
+    },
+    {
+     "w": "Horas,",
+     "ini": 5.76,
+     "fin": 6.44
+    },
+    {
+     "w": "escribe",
+     "ini": 6.48,
+     "fin": 6.8
+    },
+    {
+     "w": "el",
+     "ini": 6.88,
+     "fin": 6.96
+    },
+    {
+     "w": "total",
+     "ini": 7.24,
+     "fin": 7.52
+    },
+    {
+     "w": "y",
+     "ini": 7.6,
+     "fin": 7.68
+    },
+    {
+     "w": "guarda.",
+     "ini": 7.84,
+     "fin": 8.64
+    }
+   ]
+  },
+  {
+   "texto": "Filtra por estado o busca por alumno o empresa.",
+   "archivo": "e4.mp3",
+   "huella": "c160e87893cac855",
+   "duracion": 3.88,
+   "palabras": [
+    {
+     "w": "Filtra",
+     "ini": 0,
+     "fin": 0.4
+    },
+    {
+     "w": "por",
+     "ini": 0.48,
+     "fin": 0.56
+    },
+    {
+     "w": "estado",
+     "ini": 0.64,
+     "fin": 1.2
+    },
+    {
+     "w": "o",
+     "ini": 1.28,
+     "fin": 1.36
+    },
+    {
+     "w": "busca",
+     "ini": 1.44,
+     "fin": 1.76
+    },
+    {
+     "w": "por",
+     "ini": 1.84,
+     "fin": 1.92
+    },
+    {
+     "w": "alumno",
+     "ini": 2,
+     "fin": 2.48
+    },
+    {
+     "w": "o",
+     "ini": 2.52,
+     "fin": 2.56
+    },
+    {
+     "w": "empresa.",
+     "ini": 2.64,
+     "fin": 3.68
+    }
+   ]
+  },
+  {
+   "texto": "Y en la pestaña Mapa localizas todas las empresas colaboradoras.",
+   "archivo": "e5.mp3",
+   "huella": "2acd55d2fd790e80",
+   "duracion": 4.44,
+   "palabras": [
+    {
+     "w": "Y",
+     "ini": 0,
+     "fin": 0.08
+    },
+    {
+     "w": "en",
+     "ini": 0.12,
+     "fin": 0.16
+    },
+    {
+     "w": "la",
+     "ini": 0.24,
+     "fin": 0.32
+    },
+    {
+     "w": "pestaña",
+     "ini": 0.4,
+     "fin": 0.8
+    },
+    {
+     "w": "Mapa",
+     "ini": 0.88,
+     "fin": 1.36
+    },
+    {
+     "w": "localizas",
+     "ini": 1.44,
+     "fin": 2.16
+    },
+    {
+     "w": "todas",
+     "ini": 2.24,
+     "fin": 2.56
+    },
+    {
+     "w": "las",
+     "ini": 2.64,
+     "fin": 2.72
+    },
+    {
+     "w": "empresas",
+     "ini": 2.8,
+     "fin": 3.2
+    },
+    {
+     "w": "colaboradoras.",
+     "ini": 3.28,
+     "fin": 4.24
+    }
+   ]
+  }
+ ]
+}

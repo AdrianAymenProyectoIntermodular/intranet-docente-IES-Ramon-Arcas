@@ -1,0 +1,475 @@
+{
+ "voz": {
+  "nombre": "Liam",
+  "id": "TX3LPaxmHKxFdv7VOQHJ",
+  "modelo": "eleven_v4",
+  "idioma": "es"
+ },
+ "escenas": [
+  {
+   "texto": "Cuando falta un compañero, sus clases se convierten en guardias. Las ves todas en Guardias.",
+   "archivo": "e1.mp3",
+   "huella": "d601ec997b140418",
+   "duracion": 5.96,
+   "palabras": [
+    {
+     "w": "Cuando",
+     "ini": 0,
+     "fin": 0.32
+    },
+    {
+     "w": "falta",
+     "ini": 0.4,
+     "fin": 0.64
+    },
+    {
+     "w": "un",
+     "ini": 0.68,
+     "fin": 0.72
+    },
+    {
+     "w": "compañero,",
+     "ini": 0.84,
+     "fin": 1.52
+    },
+    {
+     "w": "sus",
+     "ini": 1.6,
+     "fin": 1.76
+    },
+    {
+     "w": "clases",
+     "ini": 1.84,
+     "fin": 2.16
+    },
+    {
+     "w": "se",
+     "ini": 2.24,
+     "fin": 2.32
+    },
+    {
+     "w": "convierten",
+     "ini": 2.4,
+     "fin": 2.8
+    },
+    {
+     "w": "en",
+     "ini": 2.88,
+     "fin": 2.96
+    },
+    {
+     "w": "guardias.",
+     "ini": 3.12,
+     "fin": 3.8
+    },
+    {
+     "w": "Las",
+     "ini": 4,
+     "fin": 4.16
+    },
+    {
+     "w": "ves",
+     "ini": 4.28,
+     "fin": 4.4
+    },
+    {
+     "w": "todas",
+     "ini": 4.48,
+     "fin": 4.8
+    },
+    {
+     "w": "en",
+     "ini": 4.88,
+     "fin": 4.96
+    },
+    {
+     "w": "Guardias.",
+     "ini": 5.04,
+     "fin": 5.76
+    }
+   ]
+  },
+  {
+   "texto": "Jefatura pulsa Asignar guardias del día. La intranet elige, entre quien está de guardia en esa hora, a quien menos guardias ha hecho en ese hueco. Si hay empate, lo sortea.",
+   "archivo": "e2.mp3",
+   "huella": "db4c369cedcb731e",
+   "duracion": 12.04,
+   "palabras": [
+    {
+     "w": "Jefatura",
+     "ini": 0,
+     "fin": 0.56
+    },
+    {
+     "w": "pulsa",
+     "ini": 0.64,
+     "fin": 1.04
+    },
+    {
+     "w": "Asignar",
+     "ini": 1.12,
+     "fin": 1.68
+    },
+    {
+     "w": "guardias",
+     "ini": 1.76,
+     "fin": 2.16
+    },
+    {
+     "w": "del",
+     "ini": 2.24,
+     "fin": 2.32
+    },
+    {
+     "w": "día.",
+     "ini": 2.4,
+     "fin": 3.2
+    },
+    {
+     "w": "La",
+     "ini": 3.24,
+     "fin": 3.28
+    },
+    {
+     "w": "intranet",
+     "ini": 3.36,
+     "fin": 3.92
+    },
+    {
+     "w": "elige,",
+     "ini": 4.16,
+     "fin": 4.56
+    },
+    {
+     "w": "entre",
+     "ini": 4.72,
+     "fin": 4.88
+    },
+    {
+     "w": "quien",
+     "ini": 4.96,
+     "fin": 5.12
+    },
+    {
+     "w": "está",
+     "ini": 5.2,
+     "fin": 5.36
+    },
+    {
+     "w": "de",
+     "ini": 5.4,
+     "fin": 5.44
+    },
+    {
+     "w": "guardia",
+     "ini": 5.52,
+     "fin": 5.84
+    },
+    {
+     "w": "en",
+     "ini": 5.88,
+     "fin": 5.92
+    },
+    {
+     "w": "esa",
+     "ini": 6,
+     "fin": 6.16
+    },
+    {
+     "w": "hora,",
+     "ini": 6.24,
+     "fin": 6.8
+    },
+    {
+     "w": "a",
+     "ini": 6.84,
+     "fin": 6.88
+    },
+    {
+     "w": "quien",
+     "ini": 6.96,
+     "fin": 7.2
+    },
+    {
+     "w": "menos",
+     "ini": 7.28,
+     "fin": 7.6
+    },
+    {
+     "w": "guardias",
+     "ini": 7.72,
+     "fin": 8.08
+    },
+    {
+     "w": "ha",
+     "ini": 8.12,
+     "fin": 8.16
+    },
+    {
+     "w": "hecho",
+     "ini": 8.24,
+     "fin": 8.48
+    },
+    {
+     "w": "en",
+     "ini": 8.52,
+     "fin": 8.56
+    },
+    {
+     "w": "ese",
+     "ini": 8.64,
+     "fin": 8.8
+    },
+    {
+     "w": "hueco.",
+     "ini": 8.92,
+     "fin": 9.68
+    },
+    {
+     "w": "Si",
+     "ini": 9.76,
+     "fin": 9.84
+    },
+    {
+     "w": "hay",
+     "ini": 9.92,
+     "fin": 10
+    },
+    {
+     "w": "empate,",
+     "ini": 10.12,
+     "fin": 10.72
+    },
+    {
+     "w": "lo",
+     "ini": 10.76,
+     "fin": 10.8
+    },
+    {
+     "w": "sortea.",
+     "ini": 10.88,
+     "fin": 11.84
+    }
+   ]
+  },
+  {
+   "texto": "Si el asignado no puede, jefatura cambia quién la cubre.",
+   "archivo": "e3.mp3",
+   "huella": "2e3c3a2254e46f5c",
+   "duracion": 4.2,
+   "palabras": [
+    {
+     "w": "Si",
+     "ini": 0,
+     "fin": 0.08
+    },
+    {
+     "w": "el",
+     "ini": 0.16,
+     "fin": 0.24
+    },
+    {
+     "w": "asignado",
+     "ini": 0.32,
+     "fin": 0.8
+    },
+    {
+     "w": "no",
+     "ini": 0.88,
+     "fin": 0.96
+    },
+    {
+     "w": "puede,",
+     "ini": 1,
+     "fin": 1.64
+    },
+    {
+     "w": "jefatura",
+     "ini": 1.68,
+     "fin": 2.24
+    },
+    {
+     "w": "cambia",
+     "ini": 2.32,
+     "fin": 2.72
+    },
+    {
+     "w": "quién",
+     "ini": 2.8,
+     "fin": 2.96
+    },
+    {
+     "w": "la",
+     "ini": 3.04,
+     "fin": 3.12
+    },
+    {
+     "w": "cubre.",
+     "ini": 3.16,
+     "fin": 4
+    }
+   ]
+  },
+  {
+   "texto": "Y al terminar, se marca como cubierta y se suma al contador del profesor.",
+   "archivo": "e4.mp3",
+   "huella": "a8a70b79de3ebd82",
+   "duracion": 5.08,
+   "palabras": [
+    {
+     "w": "Y",
+     "ini": 0,
+     "fin": 0.04
+    },
+    {
+     "w": "al",
+     "ini": 0.08,
+     "fin": 0.16
+    },
+    {
+     "w": "terminar,",
+     "ini": 0.24,
+     "fin": 0.96
+    },
+    {
+     "w": "se",
+     "ini": 1.04,
+     "fin": 1.12
+    },
+    {
+     "w": "marca",
+     "ini": 1.28,
+     "fin": 1.44
+    },
+    {
+     "w": "como",
+     "ini": 1.56,
+     "fin": 1.68
+    },
+    {
+     "w": "cubierta",
+     "ini": 1.733,
+     "fin": 2.32
+    },
+    {
+     "w": "y",
+     "ini": 2.4,
+     "fin": 2.48
+    },
+    {
+     "w": "se",
+     "ini": 2.56,
+     "fin": 2.72
+    },
+    {
+     "w": "suma",
+     "ini": 2.8,
+     "fin": 3.04
+    },
+    {
+     "w": "al",
+     "ini": 3.12,
+     "fin": 3.2
+    },
+    {
+     "w": "contador",
+     "ini": 3.44,
+     "fin": 3.68
+    },
+    {
+     "w": "del",
+     "ini": 3.76,
+     "fin": 3.84
+    },
+    {
+     "w": "profesor.",
+     "ini": 3.92,
+     "fin": 4.88
+    }
+   ]
+  },
+  {
+   "texto": "Con los botones de arriba cambias de día para ver el cuadrante de cualquier fecha.",
+   "archivo": "e5.mp3",
+   "huella": "b590b52de900acb8",
+   "duracion": 5,
+   "palabras": [
+    {
+     "w": "Con",
+     "ini": 0,
+     "fin": 0.08
+    },
+    {
+     "w": "los",
+     "ini": 0.16,
+     "fin": 0.32
+    },
+    {
+     "w": "botones",
+     "ini": 0.4,
+     "fin": 0.72
+    },
+    {
+     "w": "de",
+     "ini": 0.76,
+     "fin": 0.8
+    },
+    {
+     "w": "arriba",
+     "ini": 0.88,
+     "fin": 1.36
+    },
+    {
+     "w": "cambias",
+     "ini": 1.44,
+     "fin": 1.84
+    },
+    {
+     "w": "de",
+     "ini": 1.92,
+     "fin": 2
+    },
+    {
+     "w": "día",
+     "ini": 2.2,
+     "fin": 2.4
+    },
+    {
+     "w": "para",
+     "ini": 2.48,
+     "fin": 2.64
+    },
+    {
+     "w": "ver",
+     "ini": 2.72,
+     "fin": 2.8
+    },
+    {
+     "w": "el",
+     "ini": 2.88,
+     "fin": 2.96
+    },
+    {
+     "w": "cuadrante",
+     "ini": 3,
+     "fin": 3.44
+    },
+    {
+     "w": "de",
+     "ini": 3.52,
+     "fin": 3.6
+    },
+    {
+     "w": "cualquier",
+     "ini": 3.68,
+     "fin": 4.16
+    },
+    {
+     "w": "fecha.",
+     "ini": 4.36,
+     "fin": 4.8
+    }
+   ]
+  }
+ ]
+}

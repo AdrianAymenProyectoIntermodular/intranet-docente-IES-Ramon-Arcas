@@ -1,0 +1,342 @@
+{
+ "voz": {
+  "nombre": "Liam",
+  "id": "TX3LPaxmHKxFdv7VOQHJ",
+  "modelo": "eleven_v4",
+  "idioma": "es"
+ },
+ "escenas": [
+  {
+   "texto": "Tu semana, de un vistazo: esto es Mi horario.",
+   "archivo": "e1.mp3",
+   "huella": "b9c2e3cf9f817c31",
+   "duracion": 3.8,
+   "palabras": [
+    {
+     "w": "Tu",
+     "ini": 0,
+     "fin": 0.16
+    },
+    {
+     "w": "semana,",
+     "ini": 0.24,
+     "fin": 0.88
+    },
+    {
+     "w": "de",
+     "ini": 0.96,
+     "fin": 1.04
+    },
+    {
+     "w": "un",
+     "ini": 1.08,
+     "fin": 1.12
+    },
+    {
+     "w": "vistazo:",
+     "ini": 1.2,
+     "fin": 2.16
+    },
+    {
+     "w": "esto",
+     "ini": 2.36,
+     "fin": 2.56
+    },
+    {
+     "w": "es",
+     "ini": 2.64,
+     "fin": 2.8
+    },
+    {
+     "w": "Mi",
+     "ini": 2.84,
+     "fin": 2.88
+    },
+    {
+     "w": "horario.",
+     "ini": 2.96,
+     "fin": 3.6
+    }
+   ]
+  },
+  {
+   "texto": "Cada bloque es una hora: tus clases con el grupo y el aula, las guardias y las horas de reducción.",
+   "archivo": "e2.mp3",
+   "huella": "a7adeba832a40a87",
+   "duracion": 6.52,
+   "palabras": [
+    {
+     "w": "Cada",
+     "ini": 0,
+     "fin": 0.24
+    },
+    {
+     "w": "bloque",
+     "ini": 0.36,
+     "fin": 0.72
+    },
+    {
+     "w": "es",
+     "ini": 0.8,
+     "fin": 0.96
+    },
+    {
+     "w": "una",
+     "ini": 1.04,
+     "fin": 1.28
+    },
+    {
+     "w": "hora:",
+     "ini": 1.44,
+     "fin": 2.08
+    },
+    {
+     "w": "tus",
+     "ini": 2.133,
+     "fin": 2.24
+    },
+    {
+     "w": "clases",
+     "ini": 2.28,
+     "fin": 2.56
+    },
+    {
+     "w": "con",
+     "ini": 2.64,
+     "fin": 2.72
+    },
+    {
+     "w": "el",
+     "ini": 2.76,
+     "fin": 2.8
+    },
+    {
+     "w": "grupo",
+     "ini": 2.88,
+     "fin": 3.28
+    },
+    {
+     "w": "y",
+     "ini": 3.32,
+     "fin": 3.36
+    },
+    {
+     "w": "el",
+     "ini": 3.44,
+     "fin": 3.52
+    },
+    {
+     "w": "aula,",
+     "ini": 3.64,
+     "fin": 4.16
+    },
+    {
+     "w": "las",
+     "ini": 4.24,
+     "fin": 4.32
+    },
+    {
+     "w": "guardias",
+     "ini": 4.4,
+     "fin": 4.96
+    },
+    {
+     "w": "y",
+     "ini": 5,
+     "fin": 5.04
+    },
+    {
+     "w": "las",
+     "ini": 5.12,
+     "fin": 5.2
+    },
+    {
+     "w": "horas",
+     "ini": 5.28,
+     "fin": 5.44
+    },
+    {
+     "w": "de",
+     "ini": 5.48,
+     "fin": 5.52
+    },
+    {
+     "w": "reducción.",
+     "ini": 5.6,
+     "fin": 6.32
+    }
+   ]
+  },
+  {
+   "texto": "Arriba tienes el resumen: cuántas clases, guardias y reducciones haces a la semana.",
+   "archivo": "e3.mp3",
+   "huella": "4b67736c5c36b9e7",
+   "duracion": 6.2,
+   "palabras": [
+    {
+     "w": "Arriba",
+     "ini": 0,
+     "fin": 0.4
+    },
+    {
+     "w": "tienes",
+     "ini": 0.48,
+     "fin": 0.72
+    },
+    {
+     "w": "el",
+     "ini": 0.8,
+     "fin": 0.88
+    },
+    {
+     "w": "resumen:",
+     "ini": 1,
+     "fin": 1.84
+    },
+    {
+     "w": "cuántas",
+     "ini": 1.88,
+     "fin": 2.24
+    },
+    {
+     "w": "clases,",
+     "ini": 2.32,
+     "fin": 2.96
+    },
+    {
+     "w": "guardias",
+     "ini": 3.04,
+     "fin": 3.6
+    },
+    {
+     "w": "y",
+     "ini": 3.68,
+     "fin": 3.72
+    },
+    {
+     "w": "reducciones",
+     "ini": 3.76,
+     "fin": 4.56
+    },
+    {
+     "w": "haces",
+     "ini": 4.64,
+     "fin": 4.88
+    },
+    {
+     "w": "a",
+     "ini": 4.96,
+     "fin": 4.987
+    },
+    {
+     "w": "la",
+     "ini": 5.013,
+     "fin": 5.04
+    },
+    {
+     "w": "semana.",
+     "ini": 5.12,
+     "fin": 6
+    }
+   ]
+  },
+  {
+   "texto": "Y el día de hoy aparece marcado. En Inicio verás siempre lo que te toca hoy, sin buscarlo.",
+   "archivo": "e4.mp3",
+   "huella": "a9f99db74b365512",
+   "duracion": 6.12,
+   "palabras": [
+    {
+     "w": "Y",
+     "ini": 0,
+     "fin": 0.08
+    },
+    {
+     "w": "el",
+     "ini": 0.16,
+     "fin": 0.24
+    },
+    {
+     "w": "día",
+     "ini": 0.36,
+     "fin": 0.48
+    },
+    {
+     "w": "de",
+     "ini": 0.56,
+     "fin": 0.64
+    },
+    {
+     "w": "hoy",
+     "ini": 0.68,
+     "fin": 0.88
+    },
+    {
+     "w": "aparece",
+     "ini": 0.96,
+     "fin": 1.36
+    },
+    {
+     "w": "marcado.",
+     "ini": 1.48,
+     "fin": 2.36
+    },
+    {
+     "w": "En",
+     "ini": 2.4,
+     "fin": 2.48
+    },
+    {
+     "w": "Inicio",
+     "ini": 2.72,
+     "fin": 2.96
+    },
+    {
+     "w": "verás",
+     "ini": 3.04,
+     "fin": 3.44
+    },
+    {
+     "w": "siempre",
+     "ini": 3.52,
+     "fin": 3.84
+    },
+    {
+     "w": "lo",
+     "ini": 3.92,
+     "fin": 4
+    },
+    {
+     "w": "que",
+     "ini": 4.04,
+     "fin": 4.08
+    },
+    {
+     "w": "te",
+     "ini": 4.16,
+     "fin": 4.24
+    },
+    {
+     "w": "toca",
+     "ini": 4.28,
+     "fin": 4.48
+    },
+    {
+     "w": "hoy,",
+     "ini": 4.56,
+     "fin": 4.92
+    },
+    {
+     "w": "sin",
+     "ini": 4.96,
+     "fin": 5.04
+    },
+    {
+     "w": "buscarlo.",
+     "ini": 5.24,
+     "fin": 5.92
+    }
+   ]
+  }
+ ]
+}
