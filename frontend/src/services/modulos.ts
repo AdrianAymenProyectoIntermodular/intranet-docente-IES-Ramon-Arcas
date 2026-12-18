@@ -6,6 +6,8 @@ import type {
   Anuncio,
   AnuncioCreatePayload,
   Comentario,
+  DashboardAusencias,
+  DashboardComisiones,
   DashboardConvivencia,
   DashboardFem,
   DashboardKpis,
@@ -117,6 +119,14 @@ export function fetchDashboardRrss(): Promise<DashboardRrss> {
 
 export function fetchDashboardRetrasos(): Promise<DashboardRetrasos> {
   return apiFetch<DashboardRetrasos>('/api/v1/dashboard/retrasos')
+}
+
+export function getDashboardAusencias(curso_escolar?: string): Promise<DashboardAusencias> {
+  return apiFetch<DashboardAusencias>(`/api/v1/dashboard/ausencias${query({ curso_escolar })}`)
+}
+
+export function getDashboardComisiones(curso_escolar?: string): Promise<DashboardComisiones> {
+  return apiFetch<DashboardComisiones>(`/api/v1/dashboard/comisiones${query({ curso_escolar })}`)
 }
 
 export function getDashboardConvivencia(curso_escolar?: string): Promise<DashboardConvivencia> {

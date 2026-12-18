@@ -229,20 +229,36 @@ async def export_me_datos(db: AsyncIOMotorDatabase, user: UsuarioPublic) -> Usua
         }
         async for doc in db["tickets"].find({"solicitante_id": user.id})
     ]
+    # F3-06 RF-4 (G-7): el dueño de un expediente es `docente_id` (F3-05 §6). Nunca el justificante ni el PDF.
     ausencias = [
         {
             "id": str(doc["_id"]),
             "tipo": doc.get("tipo"),
+            "estado": doc.get("estado"),
             "fecha_inicio": doc.get("fecha_inicio"),
             "fecha_fin": doc.get("fecha_fin"),
+            "franjas": doc.get("franjas") or [],
         }
-        async for doc in db["ausencias"].find({"usuario_id": user.id})
+        async for doc in db["ausencias"].find({"docente_id": user.id})
+    ]
+    comisiones = [
+        {
+            "id": str(doc["_id"]),
+            "estado": doc.get("estado"),
+            "fecha_inicio": doc.get("fecha_inicio"),
+            "fecha_fin": doc.get("fecha_fin"),
+            "franjas": doc.get("franjas") or [],
+            "organismo": doc.get("organismo"),
+            "lugar": doc.get("lugar"),
+        }
+        async for doc in db["comisiones"].find({"docente_id": user.id})
     ]
     conexion = await db["google_conexiones"].find_one({"usuario_id": user.id}, {"conectado_en": 1})
     return UsuarioDatosPersonales(
         usuario=user,
         exportado_en=utcnow(),
         ausencias=ausencias,
+        comisiones=comisiones,
         tickets=tickets,
         suscripciones_push=[],
         google_calendar=GoogleCalendarExportacion(

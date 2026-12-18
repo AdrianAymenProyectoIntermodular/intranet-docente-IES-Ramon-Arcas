@@ -110,7 +110,7 @@ Alineada a la memoria del proyecto ([memoria-proyecto.md](memoria-proyecto.md), 
 |------|-------------------|---------------------|
 | **1 — Cimientos** | Esquema / temporalización; auth básica; núcleo de roles | **Hecho.** OpenAPI + docs, Google OAuth + JWT/Redis, roles, Docker Compose, PWA mínima |
 | **2 — Núcleo funcional** | Anuncios, FEM, RRSS/IA, retrasos, aula, roles completos, onboarding, RMI/compras | **Hecha.** Runtime + UI: anuncios (ámbito + curso), tickets (RMI/RRSS/compras + adjuntos, visibilidad por usuario), borrador RRSS (generador mock), FEM (alumnos/horas, empresas, mapa Leaflet), dashboard (KPIs 3, 5, 6 y 7; umbral de retrasos configurable), retrasos, emplazamiento en el aula, roles/auditoría completa (+ UI), onboarding (guía + vídeos sugeridos), CI. Detalle: [fase-2-reparto.md](fase-2-reparto.md#cierre-de-la-fase-2) |
-| **3 — Guardias y firma** | Guardias + ausencias/firma; convivencia; comisiones; módulo ticket restante | **En curso.** Implementados: franjas + horario editable con editor en la PWA ([F3-01](specs/F3-01-horario-franjas.md)), guardias ([F3-02](specs/F3-02-guardias.md), PWA [F3-03](specs/F3-03-pwa-guardias.md)) y aula de convivencia con PWA y KPI 8 ([F3-04](specs/F3-04-convivencia.md)); estado de verificación en [seguimiento.md](seguimiento.md). Ausencias/firma: contrato definido, runtime pendiente. Comisiones / reservas / docs: fuera de contrato aún |
+| **3 — Guardias y firma** | Guardias + ausencias/firma; convivencia; comisiones; módulo ticket restante | **En curso.** Implementados: franjas + horario editable con editor en la PWA ([F3-01](specs/F3-01-horario-franjas.md)), guardias ([F3-02](specs/F3-02-guardias.md), PWA [F3-03](specs/F3-03-pwa-guardias.md)) y aula de convivencia con PWA y KPI 8 ([F3-04](specs/F3-04-convivencia.md)); estado de verificación en [seguimiento.md](seguimiento.md). Ausencias, firma y comisiones: contrato completo en [F3-05](specs/F3-05-ausencias-comisiones.md) (borrador pendiente de revisión de Aymen), runtime pendiente (Aymen). Reservas / repositorio documental: fuera de contrato aún |
 | **4 — Integraciones** | OAuth completo, Calendar, notificaciones push/email, docs técnicas | **En curso.** Service worker, push en el dispositivo y bandeja ([F4-01](specs/F4-01-pwa-push-bandeja.md)); OAuth para Calendar y sincronización de guardias ([F4-02](specs/F4-02-oauth-completo-calendar.md)). Backend de notificaciones y email (I4-01/I4-02, Aymen): pendiente |
 
 ### Ownership orientativo
@@ -125,7 +125,7 @@ Alineada a la memoria del proyecto ([memoria-proyecto.md](memoria-proyecto.md), 
 Sin endpoints en OpenAPI todavía (detalle en [api-contract.md](api-contract.md)):
 
 - Comparador de horarios
-- Repositorio documental, reservas de espacios/recursos, comisiones de servicio
+- Repositorio documental, reservas de espacios/recursos
 - Onboarding / primeros pasos (contenido)
 
 ## Decisiones cerradas

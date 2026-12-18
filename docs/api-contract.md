@@ -124,24 +124,48 @@ Regla (cerrada; implementada en `services/guardia_service.py` + `guardia_algorit
 
 ## Ausencias
 
+Especificación: [F3-05](specs/F3-05-ausencias-comisiones.md) (borrador, pendiente de revisión de Aymen). «Gestores» = `jefatura` y `admin`.
+
 | Método | Endpoint | Auth | Roles / propiedad | Descripción |
 |--------|----------|------|-------------------|-------------|
-| POST | `/api/v1/ausencias` | Auth | — | Registro; `201` + cuerpo `Ausencia` + `Location` |
-| GET | `/api/v1/ausencias/{id}` | Auth | dueño / `admin` / `jefatura` | Detalle |
-| POST | `/api/v1/ausencias/{id}/justificante` | Auth | dueño | Subida de justificante |
-| GET | `/api/v1/ausencias/{id}/pdf` | Auth | dueño | PDF autocompletado |
-| POST | `/api/v1/ausencias/{id}/firma` | Auth | dueño | Firma; body `FirmaRequest` → `Ausencia` |
+| POST | `/api/v1/ausencias` | Auth | — (gestores para `docente_id` ajeno) | Alta (día completo o por franjas de un día); extraescolar con `actividad` y `participantes` crea una por participante (todo o nada). `201` + `Ausencia` + `Location`. `403`, `409` (solape con ausencia o comisión no anulada), `422` |
+| GET | `/api/v1/ausencias` | Auth | `alcance=todas`: gestores | Paginado `{items, page, limit, total}`; filtros `alcance`, `docente_id`, `tipo`, `estado`, `desde`, `hasta`, `actividad_id` |
+| GET | `/api/v1/ausencias/{id}` | Auth | dueño / gestores | Detalle |
+| POST | `/api/v1/ausencias/{id}/anulacion` | Auth | dueño antes del inicio / gestores | `{motivo?}` → `Ausencia` `anulada`; `?actividad=true` (gestores) anula toda la actividad. `409` si es final o hay guardias `cubierta` |
+| POST | `/api/v1/ausencias/{id}/justificante` | Auth | dueño | Multipart `archivo` (PDF/JPG/PNG ≤ 5 MB) + `motivo`; solo genérica en `pendiente_justificante` (tras el fin). → `Ausencia`. `409`, `413`, `415`, `422`, `429` |
+| GET | `/api/v1/ausencias/{id}/justificante` | Auth | dueño / gestores | Descarga; auditada si no es el dueño |
+| GET | `/api/v1/ausencias/{id}/pdf` | Auth | dueño / gestores | PDF autocompletado (al vuelo) o el firmado guardado. `409` si `anulada` |
+| POST | `/api/v1/ausencias/{id}/firma` | Auth | dueño | `FirmaRequest` → `Ausencia` `firmada`. `409` (estado, perfil sin DNI), `422` (imagen), `501` (`autofirma`) |
+
+### Máquina de estados (única para ausencias y comisiones)
+
+`registrada` → `pendiente_justificante` (solo genérica, al pasar el fin; se aplica al leerla) → `pendiente_firma` (al subir el justificante) → `firmada`. Administrativa, extraescolar y comisión pasan de `registrada` a `pendiente_firma` en el mismo alta. Cualquier estado no final → `anulada`. `firmada` y `anulada` son finales; transición no válida → `409`.
 
 ### Firma (decisión cerrada)
 
 | Campo | Valor |
 |-------|--------|
-| `proveedor` | `manuscrita` (objetivo garantizado) o `autofirma` (mejor esfuerzo) |
-| `firma_base64` | Imagen PNG/JPEG en base64 (captura en pantalla o payload del cliente) |
+| `proveedor` | `manuscrita` (objetivo garantizado) o `autofirma` (mejor esfuerzo; `501` en esta fase) |
+| `firma_base64` | PNG/JPEG en base64 (prefijo data-URL opcional), ≤ 512 KB, 100×40–2000×1000 px, con trazo |
 
-AutoFirma depende de certificado e instalación en el equipo del usuario; no bloquea la evaluación si la vía manuscrita funciona.
+El PDF se regenera con la firma incrustada (ReportLab + Pillow) y se guarda; `documento_sha256` permite comprobar que no ha cambiado. AutoFirma depende de certificado e instalación en el equipo del usuario; no bloquea la evaluación si la vía manuscrita funciona.
 
-Estados de ausencia: `registrada` → `pendiente_justificante` (si genérica) → `pendiente_firma` → `firmada`.
+### Contrato con las guardias
+
+Las guardias leen `ausencias` y `comisiones` no anuladas con el esquema de [F3-02 §4.3](specs/F3-02-guardias.md) (`docente_id`, `fecha_inicio`, `fecha_fin`, `franjas`). Una comisión de servicio genera guardias igual que una ausencia.
+
+## Comisiones de servicio
+
+Mismo flujo que las ausencias sin justificante ([F3-05](specs/F3-05-ausencias-comisiones.md) RF-10, RF-11).
+
+| Método | Endpoint | Auth | Roles / propiedad | Descripción |
+|--------|----------|------|-------------------|-------------|
+| POST | `/api/v1/comisiones` | Auth | — (gestores para `docente_id` ajeno) | `{motivo, organismo, lugar, fecha_inicio, fecha_fin, franjas?, observaciones?}` → `201` + `Comision` (`pendiente_firma`) + `Location`. `409` solape, `422` |
+| GET | `/api/v1/comisiones` | Auth | `alcance=todas`: gestores | Paginado; filtros `alcance`, `docente_id`, `estado`, `desde`, `hasta` |
+| GET | `/api/v1/comisiones/{id}` | Auth | dueño / gestores | Detalle |
+| POST | `/api/v1/comisiones/{id}/anulacion` | Auth | dueño antes del inicio / gestores | → `Comision` `anulada` |
+| GET | `/api/v1/comisiones/{id}/pdf` | Auth | dueño / gestores | PDF (al vuelo o firmado) |
+| POST | `/api/v1/comisiones/{id}/firma` | Auth | dueño | `FirmaRequest` → `Comision` `firmada` |
 
 ## Tickets
 
@@ -237,6 +261,8 @@ Ventana fija en Redis. Al superarlo: `429`, cuerpo `{"detail": "Demasiadas petic
 | GET | `/api/v1/dashboard/fem` | Auth | `directiva`, `admin` | KPI 5 (empresas activas por municipio y ciclo) y KPI 6 (horas sobre las previstas) |
 | GET | `/api/v1/dashboard/retrasos` | Auth | `directiva`, `admin` | KPI 3 (retrasos por grupo y módulo; alumnado sobre el umbral). `?curso_escolar=` (por defecto, el actual) |
 | GET | `/api/v1/dashboard/convivencia` | Auth | `directiva`, `admin` | KPI 8 (uso del aula de convivencia: derivaciones, franjas previstas, asistencia, por grupo y por mes, franjas sin docente). Solo agregados, sin nombres ni ids de alumnos. `?curso_escolar=` (por defecto, el actual) |
+| GET | `/api/v1/dashboard/ausencias` | Auth | `directiva`, `admin` | KPI 4 ([F3-06](specs/F3-06-enganches-ausencias-kpis.md) RF-6): ausencias del curso por tipo y mes, anuladas aparte, docentes distintos y guardias generadas/cubiertas. Solo agregados. `?curso_escolar=` |
+| GET | `/api/v1/dashboard/comisiones` | Auth | `directiva`, `admin` | KPI 9 (F3-06 RF-7): comisiones del curso por estado y mes, anuladas aparte y docentes distintos. Solo agregados. `?curso_escolar=` |
 | GET | `/api/v1/dashboard/configuracion` | Auth | `directiva`, `admin` | Umbral de tasa alta de retrasos |
 | PUT | `/api/v1/dashboard/configuracion` | Auth | `directiva`, `admin` | Cambiar el umbral (`1`–`100`); auditado con antes/después |
 | GET | `/api/v1/dashboard/rrss` | Auth | `directiva`, `admin` | KPI 7 (publicaciones RRSS por departamento y % publicado: `resuelto` o `cerrado`) |
@@ -401,13 +427,12 @@ Módulos de la memoria del proyecto **sin endpoints** en este OpenAPI (se defini
 | Comparador de horarios | Intersección de huecos libres entre docentes |
 | Repositorio documental | Docs por departamento / proyecto |
 | Reserva de espacios y recursos | Con detección de solapamientos |
-| Comisiones de servicio | Reutilizará flujo de PDF/firma de ausencias |
 | Onboarding / primeros pasos | Guía de bienvenida (contenido, no solo `pendiente→activo`) |
 | Google Calendar | Sincronización de horarios/ausencias |
 
 ## Pendiente de decisión (módulos posteriores)
 
-- Librerías concretas de PDF, email y Web Push (VAPID).
+- Librerías concretas de email y Web Push (VAPID). PDF y firma: ReportLab + Pillow, propuesta en [F3-05](specs/F3-05-ausencias-comisiones.md) D-8.
 - Si el autor puede corregir o borrar un retraso mal registrado, y en qué plazo.
 - Preferencias de canal de notificación y plazo de conservación de notificaciones/auditoría.
 - Fuente canónica de alumnado: **resuelto parcialmente** — la intranet tiene su propia colección `alumnos` (retrasos). FEM sigue usando `fem_alumnos`; **PENDIENTE DE DECISIÓN** si se unifican y de dónde se importa el alumnado (altas hoy solo vía seed de desarrollo).

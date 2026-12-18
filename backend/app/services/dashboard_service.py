@@ -6,6 +6,11 @@ from bson import ObjectId
 from motor.motor_asyncio import AsyncIOMotorDatabase
 
 from app.models.dashboard import (
+    DashboardAusencias,
+    DashboardComisiones,
+    GuardiasCurso,
+    TotalPorClave,
+    TotalPorMes,
     AlumnoSobreUmbral,
     AsistenciasConvivencia,
     ConfiguracionDashboard,
@@ -26,18 +31,20 @@ from app.models.fem import FemEstado
 from app.models.ticket import TicketEstado, TicketTipo
 from app.models.usuario import UsuarioEstado, UsuarioPublic
 from app.services import convivencia_acceso, franja_service
-from app.services.ausencias_consulta import ausentes_en
+from app.services.ausencias_consulta import ANULADA, COLECCIONES, ausentes_en, filtro_vigentes
 from app.services.guardia_service import DIAS, ZONA_CENTRO, dia_semana
+from app.services.guardia_service import hoy as hoy_centro
 from app.services.retraso_service import curso_escolar_de
 
 
 async def get_kpis(db: AsyncIOMotorDatabase) -> DashboardKpis:
     """Agrega contadores desde las colecciones existentes."""
-    hoy = datetime.now(UTC).date().isoformat()
-
-    ausencias_hoy = await db["ausencias"].count_documents(
-        {"fecha_inicio": {"$lte": hoy}, "fecha_fin": {"$gte": hoy}}
-    )
+    # F3-06 RF-5 (G-8): docentes distintos fuera del centro hoy (día de Madrid), sin anuladas.
+    hoy = hoy_centro().isoformat()
+    fuera: set[str] = set()
+    for coleccion in COLECCIONES:
+        fuera.update(d for d in await db[coleccion].distinct("docente_id", filtro_vigentes(hoy)) if d)
+    ausencias_hoy = len(fuera)
     guardias_pendientes = await db["guardias"].count_documents({"estado": "pendiente"})
     tickets_abiertos = await db["tickets"].count_documents(
         {"estado": {"$in": [TicketEstado.abierto.value, TicketEstado.en_proceso.value]}}
@@ -425,4 +432,78 @@ async def get_convivencia(
             for m, vals in sorted(por_mes.items(), key=lambda kv: kv[0])
         ],
         franjas_sin_docente=franjas_sin_docente,
+    )
+
+
+# --- KPIs 4 y 9 (F3-06 RF-6 y RF-7) ----------------------------------------------------------------
+
+TIPOS_AUSENCIA = ("generica", "administrativa", "extraescolar")
+ESTADOS_COMISION = ("registrada", "pendiente_firma", "firmada")
+
+
+async def _expedientes_curso(
+    db: AsyncIOMotorDatabase, coleccion: str, curso_escolar: str | None
+) -> tuple[str, list[dict], int]:
+    """(curso, expedientes no anulados con inicio en el curso, número de anulados)."""
+    curso = curso_escolar or curso_escolar_de(hoy_centro())
+    inicio, fin = _rango_curso(curso)
+    filtro = {"fecha_inicio": {"$gte": inicio.isoformat(), "$lte": fin.isoformat()}}
+    vigentes: list[dict] = []
+    anulados = 0
+    async for doc in db[coleccion].find(filtro, {"docente_id": 1, "estado": 1, "tipo": 1, "fecha_inicio": 1}):
+        if doc.get("estado") == ANULADA:
+            anulados += 1
+        else:
+            vigentes.append(doc)
+    return curso, vigentes, anulados
+
+
+def _por_clave(docs: list[dict], campo: str, claves: tuple[str, ...]) -> list[TotalPorClave]:
+    cuenta = {c: 0 for c in claves}
+    for d in docs:
+        valor = d.get(campo)
+        if valor in cuenta:
+            cuenta[valor] += 1
+    return [TotalPorClave(clave=c, total=n) for c, n in cuenta.items()]
+
+
+def _por_mes(docs: list[dict]) -> list[TotalPorMes]:
+    cuenta: dict[str, int] = {}
+    for d in docs:
+        mes = str(d.get("fecha_inicio", ""))[:7]
+        if mes:
+            cuenta[mes] = cuenta.get(mes, 0) + 1
+    return [TotalPorMes(mes=m, total=n) for m, n in sorted(cuenta.items())]
+
+
+async def get_ausencias(db: AsyncIOMotorDatabase, curso_escolar: str | None = None) -> DashboardAusencias:
+    """KPI 4: ausencias del profesorado del curso, sin nombres ni ids."""
+    curso, docs, anuladas = await _expedientes_curso(db, "ausencias", curso_escolar)
+    inicio, fin = _rango_curso(curso)
+    rango = {"fecha": {"$gte": inicio.isoformat(), "$lte": fin.isoformat()}}
+    generadas = await db["guardias"].count_documents(rango)
+    cubiertas = await db["guardias"].count_documents({**rango, "estado": "cubierta"})
+    return DashboardAusencias(
+        curso_escolar=curso,
+        total=len(docs),
+        anuladas=anuladas,
+        docentes_distintos=len({d["docente_id"] for d in docs if d.get("docente_id")}),
+        por_tipo=_por_clave(docs, "tipo", TIPOS_AUSENCIA),
+        por_mes=_por_mes(docs),
+        guardias=GuardiasCurso(
+            generadas=generadas, cubiertas=cubiertas, porcentaje_cubiertas=_porcentaje(cubiertas, generadas)
+        ),
+    )
+
+
+async def get_comisiones(db: AsyncIOMotorDatabase, curso_escolar: str | None = None) -> DashboardComisiones:
+    """KPI 9: comisiones de servicio gestionadas en el curso, sin nombres ni ids."""
+    curso, docs, anuladas = await _expedientes_curso(db, "comisiones", curso_escolar)
+    return DashboardComisiones(
+        curso_escolar=curso,
+        total=len(docs),
+        anuladas=anuladas,
+        docentes_distintos=len({d["docente_id"] for d in docs if d.get("docente_id")}),
+        por_estado=_por_clave(docs, "estado", ESTADOS_COMISION),
+        por_mes=_por_mes(docs),
     )

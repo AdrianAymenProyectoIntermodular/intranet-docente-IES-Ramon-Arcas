@@ -29,6 +29,8 @@ tags:
     description: Cuadrante y asignación
   - name: Ausencias
     description: Registro, justificante, PDF y firma
+  - name: Comisiones
+    description: Comisiones de servicio (mismo flujo de PDF y firma que las ausencias)
   - name: Tickets
     description: Solicitudes RMI / RRSS / Compras y comentarios
   - name: FEM
@@ -876,6 +878,18 @@ paths:
     post:
       tags: [Ausencias]
       summary: Registrar ausencia
+      description: |
+        Spec: `docs/specs/F3-05-ausencias-comisiones.md` (RF-1…RF-3).
+
+        - Nace `registrada`; administrativa y extraescolar pasan a `pendiente_firma` en el mismo alta;
+          una genérica cuyo fin ya ha pasado nace en `pendiente_justificante`.
+        - `franjas` vacía u omitida = día completo; con franjas, `fecha_inicio` debe ser igual a `fecha_fin`.
+        - Rango ≤ 31 días naturales, con algún día lectivo; fechas pasadas hasta 30 días atrás.
+        - `docente_id` ajeno solo para `jefatura` / `admin` (403 al resto).
+        - `extraescolar`: obligatorios `actividad` y `participantes`; crea una ausencia por participante
+          (el creador siempre incluido) con el mismo `actividad_id`. Todo o nada. Devuelve la del titular.
+        - 409 si el docente (o algún participante) ya tiene una ausencia o comisión no anulada que solapa.
+        Auditado (`ausencias.crear`).
       operationId: createAusencia
       security:
         - BearerAuth: []
@@ -885,14 +899,24 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/AusenciaCreate'
-            example:
-              tipo: generica
-              fecha_inicio: "2026-10-03"
-              fecha_fin: "2026-10-03"
-              motivo: Visita medica
+            examples:
+              generica_por_horas:
+                value:
+                  tipo: generica
+                  fecha_inicio: "2027-01-12"
+                  fecha_fin: "2027-01-12"
+                  franjas: ["2", "3"]
+                  motivo: Cita médica
+              extraescolar:
+                value:
+                  tipo: extraescolar
+                  fecha_inicio: "2027-02-04"
+                  fecha_fin: "2027-02-04"
+                  actividad: Visita al Museo Arqueológico de Lorca
+                  participantes: ["64f1a2b3c4d5e6f7a8b9c0d2"]
       responses:
         '201':
-          description: Ausencia creada
+          description: Ausencia creada (la del titular)
           headers:
             Location:
               schema:
@@ -902,10 +926,56 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Ausencia'
-        '400':
-          $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+    get:
+      tags: [Ausencias]
+      summary: Listar ausencias
+      description: |
+        Paginado, por `fecha_inicio` descendente. `alcance=propias` (por defecto) devuelve las del usuario;
+        `alcance=todas` solo `jefatura` / `admin` (403 al resto) y admite `docente_id`.
+        `desde` / `hasta` filtran las que solapan ese rango. Los estados se devuelven ya actualizados
+        (una genérica cuyo fin ha pasado aparece en `pendiente_justificante`).
+      operationId: listAusencias
+      security:
+        - BearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/ExpedienteAlcance'
+        - $ref: '#/components/parameters/ExpedienteDocenteId'
+        - name: tipo
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/AusenciaTipo'
+        - $ref: '#/components/parameters/ExpedienteEstado'
+        - $ref: '#/components/parameters/ExpedienteDesde'
+        - $ref: '#/components/parameters/ExpedienteHasta'
+        - name: actividad_id
+          in: query
+          required: false
+          schema:
+            type: string
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: Página de ausencias
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AusenciaPaginated'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '422':
           $ref: '#/components/responses/UnprocessableEntity'
 
@@ -913,7 +983,7 @@ paths:
     get:
       tags: [Ausencias]
       summary: Detalle de una ausencia
-      description: Requiere ser dueño de la ausencia (o `admin` / `jefatura`).
+      description: Dueño de la ausencia, `jefatura` o `admin`.
       operationId: getAusencia
       security:
         - BearerAuth: []
@@ -933,11 +1003,60 @@ paths:
         '404':
           $ref: '#/components/responses/NotFound'
 
+  /api/v1/ausencias/{id}/anulacion:
+    post:
+      tags: [Ausencias]
+      summary: Anular una ausencia
+      description: |
+        El dueño solo antes del inicio de la ausencia; `jefatura` / `admin` en cualquier estado no final.
+        409 si ya está `firmada` o `anulada`, o si alguna guardia que generó está `cubierta`
+        (las `pendiente` / `asignada` se retiran). `?actividad=true` (solo gestores, en extraescolares)
+        anula a todos los participantes de la actividad, todo o nada. Auditado (`ausencias.anular`).
+      operationId: anularAusencia
+      security:
+        - BearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/ResourceId'
+        - name: actividad
+          in: query
+          required: false
+          schema:
+            type: boolean
+            default: false
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AnulacionRequest'
+      responses:
+        '200':
+          description: Ausencia anulada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Ausencia'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
   /api/v1/ausencias/{id}/justificante:
     post:
       tags: [Ausencias]
       summary: Subir justificante
-      description: Requiere ser dueño de la ausencia (propiedad, no rol).
+      description: |
+        Solo el dueño, solo en ausencias `generica` en estado `pendiente_justificante`
+        (es decir, una vez pasado el fin de la ausencia); si no → 409. PDF/JPG/PNG de hasta 5 MB,
+        validados por bytes mágicos como los adjuntos de tickets. `motivo` es obligatorio si la
+        ausencia no lo tenía. La ausencia pasa a `pendiente_firma`. Un solo justificante por ausencia.
+        Comparte el rate limit de las subidas. Auditado (`ausencias.justificante`).
       operationId: uploadJustificante
       security:
         - BearerAuth: []
@@ -954,29 +1073,88 @@ paths:
                 archivo:
                   type: string
                   format: binary
+                motivo:
+                  type: string
+                  maxLength: 500
       responses:
         '200':
-          description: Justificante asociado
+          description: Justificante guardado; ausencia en `pendiente_firma`
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/DetailMessage'
-        '400':
-          $ref: '#/components/responses/BadRequest'
+                $ref: '#/components/schemas/Ausencia'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '413':
+          description: Archivo mayor de 5 MB
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDetail'
+        '415':
+          description: Formato no permitido (solo PDF, JPG o PNG)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorDetail'
         '422':
           $ref: '#/components/responses/UnprocessableEntity'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+    get:
+      tags: [Ausencias]
+      summary: Descargar el justificante
+      description: |
+        Dueño, `jefatura` o `admin`. 404 si no hay justificante. `Content-Disposition: attachment` y
+        `X-Content-Type-Options: nosniff`. Cada descarga por alguien que no es el dueño se audita
+        (`ausencias.justificante.leer`): puede contener datos de salud.
+      operationId: getJustificante
+      security:
+        - BearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/ResourceId'
+      responses:
+        '200':
+          description: Archivo del justificante
+          content:
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+            image/jpeg:
+              schema:
+                type: string
+                format: binary
+            image/png:
+              schema:
+                type: string
+                format: binary
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
 
   /api/v1/ausencias/{id}/pdf:
     get:
       tags: [Ausencias]
-      summary: Descargar PDF de la ausencia
-      description: Requiere ser dueño de la ausencia.
+      summary: Descargar el PDF de la ausencia
+      description: |
+        Dueño, `jefatura` o `admin`. Sin firmar se genera al vuelo con los datos autocompletados del
+        docente (nombre y email de la cuenta; DNI, teléfono y departamento del perfil). Firmada, se
+        devuelve el PDF firmado guardado (su SHA-256 es `documento_sha256`). 409 si está `anulada`.
+        `Cache-Control: no-store`.
       operationId: getAusenciaPdf
       security:
         - BearerAuth: []
@@ -996,16 +1174,21 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
 
   /api/v1/ausencias/{id}/firma:
     post:
       tags: [Ausencias]
-      summary: Insertar firma
+      summary: Firmar la ausencia
       description: |
-        Incrusta la firma en el PDF de la ausencia.
+        Solo el dueño y solo en `pendiente_firma` (409 si no). 409 también si el perfil no tiene DNI.
 
-        - `proveedor: manuscrita` — objetivo garantizado (imagen capturada en pantalla, PNG/JPEG en base64).
-        - `proveedor: autofirma` — mejor esfuerzo (depende de certificado y AutoFirma en el cliente).
+        - `proveedor: manuscrita` — objetivo garantizado: PNG o JPEG en base64 (prefijo data-URL
+          opcional), ≤ 512 KB, entre 100×40 y 2000×1000 px y con trazo (no vacía); si no → 422.
+          Se genera el PDF definitivo con la firma incrustada, se guarda y la ausencia pasa a `firmada`.
+        - `proveedor: autofirma` — mejor esfuerzo, no disponible en esta fase → 501.
+        Auditado (`ausencias.firmar`).
       operationId: firmarAusencia
       security:
         - BearerAuth: []
@@ -1024,16 +1207,218 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Ausencia'
-        '400':
-          $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
         '422':
           $ref: '#/components/responses/UnprocessableEntity'
+        '501':
+          $ref: '#/components/responses/NotImplemented'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+  /api/v1/comisiones:
+    post:
+      tags: [Comisiones]
+      summary: Solicitar una comisión de servicio
+      description: |
+        Spec: `docs/specs/F3-05-ausencias-comisiones.md` (RF-10, RF-11). Mismas reglas de fechas, franjas,
+        solape (también contra ausencias) y `docente_id` que `POST /ausencias`. Nace `registrada` y pasa a
+        `pendiente_firma` en el mismo alta (no lleva justificante). A efectos de guardias el docente
+        cuenta como ausente. Auditado (`comisiones.crear`).
+      operationId: createComision
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ComisionCreate'
+            example:
+              motivo: Jornada de coordinación de la FP Dual
+              organismo: Consejería de Educación y Formación Profesional
+              lugar: CPR Región de Murcia, Murcia
+              fecha_inicio: "2027-01-20"
+              fecha_fin: "2027-01-20"
+      responses:
+        '201':
+          description: Comisión creada
+          headers:
+            Location:
+              schema:
+                type: string
+                example: /api/v1/comisiones/64f1a2b3c4d5e6f7a8b9c0e1
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Comision'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+    get:
+      tags: [Comisiones]
+      summary: Listar comisiones de servicio
+      description: Mismas reglas de alcance y filtros que `GET /ausencias` (sin `tipo` ni `actividad_id`).
+      operationId: listComisiones
+      security:
+        - BearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/ExpedienteAlcance'
+        - $ref: '#/components/parameters/ExpedienteDocenteId'
+        - $ref: '#/components/parameters/ExpedienteEstado'
+        - $ref: '#/components/parameters/ExpedienteDesde'
+        - $ref: '#/components/parameters/ExpedienteHasta'
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: Página de comisiones
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ComisionPaginated'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+
+  /api/v1/comisiones/{id}:
+    get:
+      tags: [Comisiones]
+      summary: Detalle de una comisión
+      description: Dueño, `jefatura` o `admin`.
+      operationId: getComision
+      security:
+        - BearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/ResourceId'
+      responses:
+        '200':
+          description: Comisión
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Comision'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/v1/comisiones/{id}/anulacion:
+    post:
+      tags: [Comisiones]
+      summary: Anular una comisión
+      description: Mismas reglas que `POST /ausencias/{id}/anulacion` (sin `actividad`). Auditado (`comisiones.anular`).
+      operationId: anularComision
+      security:
+        - BearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/ResourceId'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AnulacionRequest'
+      responses:
+        '200':
+          description: Comisión anulada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Comision'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+  /api/v1/comisiones/{id}/pdf:
+    get:
+      tags: [Comisiones]
+      summary: Descargar el PDF de la comisión
+      description: Mismas reglas que `GET /ausencias/{id}/pdf`.
+      operationId: getComisionPdf
+      security:
+        - BearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/ResourceId'
+      responses:
+        '200':
+          description: Documento PDF
+          content:
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /api/v1/comisiones/{id}/firma:
+    post:
+      tags: [Comisiones]
+      summary: Firmar la comisión
+      description: Mismas reglas que `POST /ausencias/{id}/firma`. Auditado (`comisiones.firmar`).
+      operationId: firmarComision
+      security:
+        - BearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/ResourceId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FirmaRequest'
+      responses:
+        '200':
+          description: Comisión firmada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Comision'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '501':
+          $ref: '#/components/responses/NotImplemented'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
 
   /api/v1/tickets:
     get:
@@ -1682,6 +2067,72 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/DashboardRetrasos'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+
+  /api/v1/dashboard/ausencias:
+    get:
+      tags: [Dashboard]
+      summary: Indicador de ausencias del profesorado
+      description: |
+        KPI 4 (F3-06 RF-6): ausencias no anuladas con inicio en el curso, anuladas aparte, docentes distintos,
+        por tipo y por mes, y guardias generadas y cubiertas en el curso. Solo agregados. Roles `directiva`, `admin`.
+      operationId: getDashboardAusencias
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: curso_escolar
+          in: query
+          required: false
+          description: Curso escolar (por defecto, el actual en Europe/Madrid).
+          schema:
+            type: string
+            pattern: '^\d{4}/\d{4}$'
+          example: 2026/2027
+      responses:
+        '200':
+          description: Ausencias agregadas
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DashboardAusencias'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+
+  /api/v1/dashboard/comisiones:
+    get:
+      tags: [Dashboard]
+      summary: Indicador de comisiones de servicio gestionadas
+      description: |
+        KPI 9 (F3-06 RF-7): comisiones no anuladas con inicio en el curso, anuladas aparte, docentes distintos,
+        por estado y por mes. Solo agregados. Roles `directiva`, `admin`.
+      operationId: getDashboardComisiones
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: curso_escolar
+          in: query
+          required: false
+          description: Curso escolar (por defecto, el actual en Europe/Madrid).
+          schema:
+            type: string
+            pattern: '^\d{4}/\d{4}$'
+          example: 2026/2027
+      responses:
+        '200':
+          description: Comisiones agregadas
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DashboardComisiones'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
@@ -2858,6 +3309,44 @@ components:
       schema:
         type: string
       description: Identificador de una franja `lectiva`
+    ExpedienteAlcance:
+      name: alcance
+      in: query
+      required: false
+      schema:
+        type: string
+        enum: [propias, todas]
+        default: propias
+      description: "`todas` solo para `jefatura` / `admin` (403 al resto)"
+    ExpedienteDocenteId:
+      name: docente_id
+      in: query
+      required: false
+      schema:
+        type: string
+      description: Solo con `alcance=todas`
+    ExpedienteEstado:
+      name: estado
+      in: query
+      required: false
+      schema:
+        $ref: '#/components/schemas/AusenciaEstado'
+    ExpedienteDesde:
+      name: desde
+      in: query
+      required: false
+      schema:
+        type: string
+        format: date
+      description: Expedientes que terminan en esta fecha o después
+    ExpedienteHasta:
+      name: hasta
+      in: query
+      required: false
+      schema:
+        type: string
+        format: date
+      description: Expedientes que empiezan en esta fecha o antes (`desde` > `hasta` → 422)
     Page:
       name: page
       in: query
@@ -2945,6 +3434,14 @@ components:
             $ref: '#/components/schemas/ErrorDetail'
           example:
             detail: Google no responde ahora mismo; inténtalo de nuevo más tarde
+    NotImplemented:
+      description: Funcionalidad documentada pero no disponible en esta fase
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorDetail'
+          example:
+            detail: La firma con AutoFirma no está disponible; usa la firma manuscrita
     ServiceUnavailable:
       description: Servicio no disponible (p. ej. no se pudo registrar la auditoría obligatoria)
       content:
@@ -3392,21 +3889,42 @@ components:
 
     AusenciaEstado:
       type: string
-      enum: [registrada, pendiente_justificante, pendiente_firma, firmada]
+      enum: [registrada, pendiente_justificante, pendiente_firma, firmada, anulada]
       description: |
-        Flujo genérico: registrada → (si genérica, tras la guardia) pendiente_justificante
-        → pendiente_firma → firmada. Administrativa/extraescolar pueden omitir justificante.
+        Máquina de estados única de ausencias y comisiones (F3-05 §4):
+        registrada → pendiente_justificante (solo genérica, al pasar el fin) → pendiente_firma
+        (al subir el justificante) → firmada. Administrativa, extraescolar y comisión pasan de
+        registrada a pendiente_firma en el mismo alta. Cualquier estado no final → anulada.
+        `firmada` y `anulada` son finales. Transición no válida → 409.
 
-    Ausencia:
+    JustificanteMeta:
       type: object
-      required: [id, docente_id, tipo, estado, fecha_inicio, fecha_fin]
+      required: [nombre, mime, tamano, subido_en]
+      properties:
+        nombre:
+          type: string
+        mime:
+          type: string
+          enum: [application/pdf, image/jpeg, image/png]
+        tamano:
+          type: integer
+          description: Bytes
+        subido_en:
+          type: string
+          format: date-time
+
+    ExpedienteBase:
+      type: object
+      description: Campos comunes de ausencias y comisiones (F3-05 §6)
+      required: [id, docente_id, docente_nombre, estado, fecha_inicio, fecha_fin, franjas, firmada, inicio_en, fin_en, registrada_por_id, creado_en]
       properties:
         id:
           type: string
         docente_id:
           type: string
-        tipo:
-          $ref: '#/components/schemas/AusenciaTipo'
+        docente_nombre:
+          type: string
+          readOnly: true
         estado:
           $ref: '#/components/schemas/AusenciaEstado'
         fecha_inicio:
@@ -3415,27 +3933,85 @@ components:
         fecha_fin:
           type: string
           format: date
-        motivo:
-          type: string
-          nullable: true
         franjas:
           type: array
           items:
             type: string
-          description: Huecos horarios afectados; vacío o ausente = día completo
-        justificante_url:
+          description: Ids de franja afectados; vacío = día completo
+        inicio_en:
+          type: string
+          format: date-time
+          readOnly: true
+          description: Inicio de la primera franja afectada (Europe/Madrid, con desfase)
+        fin_en:
+          type: string
+          format: date-time
+          readOnly: true
+          description: Fin de la última franja afectada (Europe/Madrid); desde entonces se puede subir el justificante
+        motivo:
           type: string
           nullable: true
+        registrada_por_id:
+          type: string
+        registrada_por_nombre:
+          type: string
+          readOnly: true
         firmada:
           type: boolean
-          default: false
+          description: Igual a `estado == firmada` (compatibilidad con el contrato de la Fase 1)
         firma_proveedor:
           allOf:
             - $ref: '#/components/schemas/FirmaProveedor'
           nullable: true
+        firmada_en:
+          type: string
+          format: date-time
+          nullable: true
+        documento_sha256:
+          type: string
+          nullable: true
+          description: SHA-256 (hex) del PDF firmado que devuelve `GET …/pdf`
+        anulada_en:
+          type: string
+          format: date-time
+          nullable: true
+        anulada_por_id:
+          type: string
+          nullable: true
+        anulada_por_nombre:
+          type: string
+          nullable: true
+          readOnly: true
+        motivo_anulacion:
+          type: string
+          nullable: true
         creado_en:
           type: string
           format: date-time
+        actualizado_en:
+          type: string
+          format: date-time
+
+    Ausencia:
+      allOf:
+        - $ref: '#/components/schemas/ExpedienteBase'
+        - type: object
+          required: [tipo]
+          properties:
+            tipo:
+              $ref: '#/components/schemas/AusenciaTipo'
+            actividad:
+              type: string
+              nullable: true
+              description: Solo extraescolar
+            actividad_id:
+              type: string
+              nullable: true
+              description: Solo extraescolar; agrupa las ausencias de todos los participantes
+            justificante:
+              allOf:
+                - $ref: '#/components/schemas/JustificanteMeta'
+              nullable: true
 
     AusenciaCreate:
       type: object
@@ -3443,26 +4019,127 @@ components:
       properties:
         tipo:
           $ref: '#/components/schemas/AusenciaTipo'
+        docente_id:
+          type: string
+          description: Solo `jefatura` / `admin`, para registrar en nombre de otro docente activo
         fecha_inicio:
           type: string
           format: date
         fecha_fin:
           type: string
           format: date
-        motivo:
-          type: string
         franjas:
           type: array
           items:
             type: string
-          description: Si se omite, se interpreta como día completo
+          uniqueItems: true
+          description: Si se omite o va vacía, día completo; con franjas, `fecha_inicio` = `fecha_fin`
+        motivo:
+          type: string
+          maxLength: 500
+        actividad:
+          type: string
+          maxLength: 120
+          description: Obligatorio en extraescolar
+        participantes:
+          type: array
+          items:
+            type: string
+          uniqueItems: true
+          maxItems: 40
+          description: Obligatorio en extraescolar; ids de usuarios activos (el titular se añade siempre)
+
+    AusenciaPaginated:
+      type: object
+      required: [items, page, limit, total]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Ausencia'
+        page:
+          type: integer
+        limit:
+          type: integer
+        total:
+          type: integer
+
+    Comision:
+      allOf:
+        - $ref: '#/components/schemas/ExpedienteBase'
+        - type: object
+          required: [organismo, lugar]
+          properties:
+            organismo:
+              type: string
+            lugar:
+              type: string
+            observaciones:
+              type: string
+              nullable: true
+
+    ComisionCreate:
+      type: object
+      required: [motivo, organismo, lugar, fecha_inicio, fecha_fin]
+      properties:
+        docente_id:
+          type: string
+          description: Solo `jefatura` / `admin`
+        motivo:
+          type: string
+          maxLength: 500
+          description: Formación o reunión a la que se asiste
+        organismo:
+          type: string
+          maxLength: 200
+          description: Organismo convocante (p. ej. Consejería de Educación y Formación Profesional)
+        lugar:
+          type: string
+          maxLength: 200
+        fecha_inicio:
+          type: string
+          format: date
+        fecha_fin:
+          type: string
+          format: date
+        franjas:
+          type: array
+          items:
+            type: string
+          uniqueItems: true
+          description: Si se omite o va vacía, día completo; con franjas, `fecha_inicio` = `fecha_fin`
+        observaciones:
+          type: string
+          maxLength: 500
+
+    ComisionPaginated:
+      type: object
+      required: [items, page, limit, total]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Comision'
+        page:
+          type: integer
+        limit:
+          type: integer
+        total:
+          type: integer
+
+    AnulacionRequest:
+      type: object
+      properties:
+        motivo:
+          type: string
+          maxLength: 300
 
     FirmaProveedor:
       type: string
       enum: [manuscrita, autofirma]
       description: |
         `manuscrita` = objetivo garantizado del proyecto.
-        `autofirma` = mejor esfuerzo (certificado + AutoFirma en el equipo del usuario).
+        `autofirma` = mejor esfuerzo; en esta fase responde 501.
 
     FirmaRequest:
       type: object
@@ -3472,10 +4149,11 @@ components:
           $ref: '#/components/schemas/FirmaProveedor'
         firma_base64:
           type: string
+          maxLength: 700000
           description: |
-            Imagen de la firma en base64 (PNG o JPEG), sin prefijo data-URL obligatorio.
-            Con `manuscrita` es la captura en pantalla; con `autofirma` el payload
-            que el cliente obtenga del proceso de firma.
+            Imagen de la firma manuscrita en base64, PNG o JPEG (se comprueba el formato real),
+            con prefijo `data:image/png;base64,` opcional. Decodificada ≤ 512 KB, entre 100×40 y
+            2000×1000 px y con trazo (no vacía).
 
     TicketTipo:
       type: string
@@ -4031,6 +4709,12 @@ components:
           format: date-time
         ausencias:
           type: array
+          description: Ausencias del usuario por `docente_id` (id, tipo, estado, fechas, franjas). Sin justificante ni PDF.
+          items:
+            type: object
+        comisiones:
+          type: array
+          description: Comisiones del usuario (id, estado, fechas, franjas, organismo, lugar). Sin PDF.
           items:
             type: object
         tickets:
@@ -4631,6 +5315,59 @@ components:
       properties:
         asistio:
           type: boolean
+
+    TotalPorClave:
+      type: object
+      required: [clave, total]
+      properties:
+        clave: {type: string}
+        total: {type: integer, minimum: 0}
+
+    TotalPorMes:
+      type: object
+      required: [mes, total]
+      properties:
+        mes: {type: string, pattern: '^\d{4}-\d{2}$', example: 2026-12}
+        total: {type: integer, minimum: 0}
+
+    DashboardAusencias:
+      type: object
+      description: KPI 4. `por_tipo` trae siempre generica, administrativa y extraescolar.
+      required: [curso_escolar, total, anuladas, docentes_distintos, por_tipo, por_mes, guardias]
+      properties:
+        curso_escolar: {type: string, example: 2026/2027}
+        total: {type: integer, minimum: 0}
+        anuladas: {type: integer, minimum: 0}
+        docentes_distintos: {type: integer, minimum: 0}
+        por_tipo:
+          type: array
+          items: {$ref: '#/components/schemas/TotalPorClave'}
+        por_mes:
+          type: array
+          items: {$ref: '#/components/schemas/TotalPorMes'}
+        guardias:
+          type: object
+          required: [generadas, cubiertas, porcentaje_cubiertas]
+          properties:
+            generadas: {type: integer, minimum: 0}
+            cubiertas: {type: integer, minimum: 0}
+            porcentaje_cubiertas: {type: number, minimum: 0, maximum: 100}
+
+    DashboardComisiones:
+      type: object
+      description: KPI 9. `por_estado` trae siempre registrada, pendiente_firma y firmada.
+      required: [curso_escolar, total, anuladas, docentes_distintos, por_estado, por_mes]
+      properties:
+        curso_escolar: {type: string, example: 2026/2027}
+        total: {type: integer, minimum: 0}
+        anuladas: {type: integer, minimum: 0}
+        docentes_distintos: {type: integer, minimum: 0}
+        por_estado:
+          type: array
+          items: {$ref: '#/components/schemas/TotalPorClave'}
+        por_mes:
+          type: array
+          items: {$ref: '#/components/schemas/TotalPorMes'}
 
     DashboardConvivencia:
       type: object

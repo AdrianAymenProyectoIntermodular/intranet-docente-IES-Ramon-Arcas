@@ -4,16 +4,7 @@ import { Field, Select } from '../../components/ui/Field'
 import { Panel } from '../../components/ui/Panel'
 import { useApi } from '../../hooks/useApi'
 import { getDashboardConvivencia } from '../../services/modulos'
-
-function cursoEscolarActual(fecha = new Date()): string {
-  const inicio = fecha.getMonth() >= 8 ? fecha.getFullYear() : fecha.getFullYear() - 1
-  return `${inicio}/${inicio + 1}`
-}
-
-function cursosDisponibles(actual: string): string[] {
-  const inicio = Number(actual.split('/')[0])
-  return [0, 1, 2].map((offset) => `${inicio - offset}/${inicio - offset + 1}`)
-}
+import { cursoEscolarActual, cursosDisponibles } from './cursoEscolar'
 
 /**
  * KPI 8: uso del aula de convivencia por curso escolar (solo agregados, sin nombres ni ids).

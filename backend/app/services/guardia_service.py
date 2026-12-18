@@ -221,12 +221,14 @@ async def asignar(db: AsyncIOMotorDatabase, fecha: date, franja: str | None) -> 
     return await listar(db, fecha, franja)
 
 
-async def _encolar_calendar(db: AsyncIOMotorDatabase, guardia_id: str) -> None:
+async def _encolar_calendar(
+    db: AsyncIOMotorDatabase, guardia_id: str, huerfanos: dict[str, str] | None = None
+) -> None:
     """Deja la guardia pendiente de sincronizar con Google Calendar (RF-6). Nunca lanza."""
     try:
         from app.services import google_calendar_service  # import local: evita el ciclo
 
-        await google_calendar_service.encolar_guardia(db, guardia_id)
+        await google_calendar_service.encolar_guardia(db, guardia_id, huerfanos=huerfanos)
     except Exception as exc:
         logger.warning("No se pudo encolar la guardia %s para Calendar: %s", guardia_id, type(exc).__name__)
 
@@ -320,3 +322,46 @@ async def patch(
         await _encolar_calendar(db, guardia_id)
     despues = await con_nombres(db, [_a_guardia(actualizado)], _NOMBRES)
     return antes, despues[0]
+
+
+async def retirar_guardias_de(
+    db: AsyncIOMotorDatabase,
+    ausente_id: str,
+    fecha_inicio: date,
+    fecha_fin: date,
+    franjas: list[str],
+    *,
+    excluir_expediente_id: str | None = None,
+) -> int:
+    """
+    G-2 (F3-06 RF-2): retira las guardias que generó una ausencia o comisión que se va a anular.
+
+    Pensada para llamarse ANTES de marcar el expediente `anulada`, con su id en
+    `excluir_expediente_id`. Conserva las guardias de huecos en los que el docente sigue fuera por
+    otro expediente; si alguna de las que habría que retirar ya está `cubierta`, lanza 409 sin
+    borrar nada. Devuelve cuántas guardias ha borrado.
+    """
+    filtro: dict[str, Any] = {
+        "ausente_id": ausente_id,
+        "fecha": {"$gte": fecha_inicio.isoformat(), "$lte": fecha_fin.isoformat()},
+    }
+    if franjas:
+        filtro["franja"] = {"$in": list(franjas)}
+    excluir = [excluir_expediente_id] if excluir_expediente_id else []
+    retirables: list[dict[str, Any]] = []
+    async for doc in db[COLLECTION].find(filtro):
+        sigue_ausente = await ausentes_en(db, date.fromisoformat(doc["fecha"]), doc["franja"], excluir)
+        if ausente_id not in sigue_ausente:
+            retirables.append(doc)
+    if any(d["estado"] == GuardiaEstado.cubierta.value for d in retirables):
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Ya hay guardias realizadas para esta ausencia")
+    borradas = 0
+    for doc in retirables:
+        eventos = doc.get("calendar_eventos") or {}
+        if eventos:
+            await _encolar_calendar(db, str(doc["_id"]), huerfanos=eventos)
+        res = await db[COLLECTION].delete_one(
+            {"_id": doc["_id"], "estado": {"$in": [GuardiaEstado.pendiente.value, GuardiaEstado.asignada.value]}}
+        )
+        borradas += res.deleted_count
+    return borradas

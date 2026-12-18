@@ -317,29 +317,34 @@ async def reintentar_revocaciones(db: AsyncIOMotorDatabase) -> int:
 # --- Cola de pendientes ---------------------------------------------------------------------------
 
 
-async def _encolar(db: AsyncIOMotorDatabase, guardia_id: str) -> None:
+async def _encolar(db: AsyncIOMotorDatabase, guardia_id: str, huerfanos: dict[str, str] | None = None) -> None:
     ahora = utcnow()
-    await db[PENDIENTES].update_one(
-        {"guardia_id": guardia_id},
-        {
-            "$setOnInsert": {
-                "intentos": 0,
-                "bloqueado_hasta": None,
-                "ultimo_error": None,
-                "creado_en": ahora,
-            },
-            "$min": {"proximo_intento": ahora},
-            # Cambia con cada encolado: así el trabajador no borra un cambio llegado mientras procesaba.
-            "$inc": {"cambios": 1},
+    cambios: dict[str, Any] = {
+        "$setOnInsert": {
+            "intentos": 0,
+            "bloqueado_hasta": None,
+            "ultimo_error": None,
+            "creado_en": ahora,
         },
-        upsert=True,
-    )
+        "$min": {"proximo_intento": ahora},
+        # Cambia con cada encolado: así el trabajador no borra un cambio llegado mientras procesaba.
+        "$inc": {"cambios": 1},
+    }
+    if huerfanos:
+        # Eventos que quedan sin guardia (F3-06 RF-3): se borran aunque la guardia ya no exista.
+        cambios["$set"] = {f"huerfanos.{usuario_id}": evento for usuario_id, evento in huerfanos.items()}
+    await db[PENDIENTES].update_one({"guardia_id": guardia_id}, cambios, upsert=True)
 
 
-async def encolar_guardia(db: AsyncIOMotorDatabase, guardia_id: str) -> None:
-    """Encola una guardia (sin duplicar, adelantando `proximo_intento`). Nunca lanza."""
+async def encolar_guardia(
+    db: AsyncIOMotorDatabase, guardia_id: str, huerfanos: dict[str, str] | None = None
+) -> None:
+    """Encola una guardia (sin duplicar, adelantando `proximo_intento`). Nunca lanza.
+
+    `huerfanos` ({usuario_id: id_evento}) se pasa cuando la guardia se va a borrar (G-2).
+    """
     try:
-        await _encolar(db, str(guardia_id))
+        await _encolar(db, str(guardia_id), huerfanos)
     except Exception as exc:  # encolar jamás debe romper la operación
         logger.warning("No se pudo encolar la guardia %s para Calendar: %s", guardia_id, type(exc).__name__)
 
@@ -428,12 +433,29 @@ async def _recrear_calendario(db: AsyncIOMotorDatabase, usuario_id: str, token: 
     return nuevo
 
 
-async def reconciliar_guardia(db: AsyncIOMotorDatabase, guardia_id: str) -> None:
+async def _borrar_huerfanos(db: AsyncIOMotorDatabase, huerfanos: dict[str, str]) -> None:
+    """F3-06 RF-3: borra los eventos de una guardia que ya no existe."""
+    for usuario_id, evento in sorted(huerfanos.items()):
+        conexion = await db[CONEXIONES].find_one({"usuario_id": usuario_id})
+        if conexion is None or conexion.get("estado") != "conectado":
+            continue
+
+        async def borrar(token: str, calendario_id: str, _e: str = evento) -> None:
+            await google_calendar_api.borrar_evento(token, calendario_id, _e)
+
+        await _ejecutar(db, conexion, borrar)
+
+
+async def reconciliar_guardia(
+    db: AsyncIOMotorDatabase, guardia_id: str, huerfanos: dict[str, str] | None = None
+) -> None:
     """RF-8: lleva el Calendar de los usuarios implicados al estado deseado. Idempotente."""
     if not ObjectId.is_valid(guardia_id):
         return
     guardia = await db[guardia_service.COLLECTION].find_one({"_id": ObjectId(guardia_id)})
     if guardia is None:
+        if huerfanos:
+            await _borrar_huerfanos(db, huerfanos)
         return
     deseado: str | None = guardia.get("cubre_id")
     implicados = set((guardia.get("calendar_eventos") or {}).keys())
@@ -515,7 +537,11 @@ async def _fallo(db: AsyncIOMotorDatabase, pendiente: dict[str, Any], motivo: st
 
 async def _procesar(db: AsyncIOMotorDatabase, pendiente: dict[str, Any]) -> None:
     try:
-        await reconciliar_guardia(db, pendiente["guardia_id"])
+        huerfanos = pendiente.get("huerfanos")
+        if huerfanos:
+            await reconciliar_guardia(db, pendiente["guardia_id"], huerfanos)
+        else:
+            await reconciliar_guardia(db, pendiente["guardia_id"])
     except ErrorTemporal as exc:
         await _fallo(db, pendiente, str(exc)[:200])
         return
