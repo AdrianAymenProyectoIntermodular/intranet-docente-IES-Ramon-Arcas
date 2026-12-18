@@ -101,3 +101,11 @@ def test_limites_de_texto_igual_que_el_contrato() -> None:
                 continue
             maximos = [m.max_length for m in modelo.model_fields[campo].metadata if hasattr(m, "max_length")]
             assert maximos == [limite], (esquema, campo)
+
+
+def test_directorio_igual_que_el_contrato() -> None:
+    from app.models.usuario import UsuarioDirectorio
+
+    assert "get" in SPEC["paths"]["/api/v1/usuarios/directorio"]
+    assert "get" in app.openapi()["paths"]["/api/v1/usuarios/directorio"]
+    assert set(UsuarioDirectorio.model_fields) == _propiedades("UsuarioDirectorio")

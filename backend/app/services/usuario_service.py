@@ -20,6 +20,7 @@ from app.models.usuario import (
     Role,
     UsuarioCreate,
     UsuarioDatosPersonales,
+    UsuarioDirectorio,
     UsuarioEstado,
     UsuarioMePatch,
     UsuarioPatch,
@@ -54,6 +55,16 @@ async def get_by_id(db: AsyncIOMotorDatabase, user_id: str) -> UsuarioPublic | N
         return None
     doc = await db[COLLECTION].find_one({"_id": ObjectId(user_id)})
     return doc_to_usuario(doc) if doc else None
+
+
+async def directorio(db: AsyncIOMotorDatabase) -> list[UsuarioDirectorio]:
+    """F3-05 RF-3b: personal activo por nombre, con solo id, nombre y departamento (minimización)."""
+    cursor = db[COLLECTION].find({"estado": UsuarioEstado.activo.value}, {"name": 1, "departamento": 1})
+    entradas = [
+        UsuarioDirectorio(id=str(doc["_id"]), name=doc["name"], departamento=doc.get("departamento") or "")
+        async for doc in cursor
+    ]
+    return sorted(entradas, key=lambda u: (u.name.casefold(), u.id))
 
 
 async def get_by_email(db: AsyncIOMotorDatabase, email: str) -> dict[str, Any] | None:
