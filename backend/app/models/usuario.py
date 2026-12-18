@@ -125,6 +125,7 @@ class UsuarioDatosPersonales(BaseModel):
     usuario: UsuarioPublic
     exportado_en: datetime
     ausencias: list[dict[str, Any]] = Field(default_factory=list)
+    comisiones: list[dict[str, Any]] = Field(default_factory=list)
     tickets: list[dict[str, Any]] = Field(default_factory=list)
     suscripciones_push: list[dict[str, Any]] = Field(default_factory=list)
     google_calendar: GoogleCalendarExportacion = Field(default_factory=GoogleCalendarExportacion)

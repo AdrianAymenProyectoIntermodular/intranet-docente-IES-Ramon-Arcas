@@ -439,6 +439,30 @@ export type DashboardConvivencia = {
   franjas_sin_docente: number
 }
 
+export type TotalPorClave = { clave: string; total: number }
+export type TotalPorMes = { mes: string; total: number }
+
+/** KPI 4 (F3-06 RF-6): solo agregados. */
+export type DashboardAusencias = {
+  curso_escolar: string
+  total: number
+  anuladas: number
+  docentes_distintos: number
+  por_tipo: TotalPorClave[]
+  por_mes: TotalPorMes[]
+  guardias: { generadas: number; cubiertas: number; porcentaje_cubiertas: number }
+}
+
+/** KPI 9 (F3-06 RF-7): solo agregados. */
+export type DashboardComisiones = {
+  curso_escolar: string
+  total: number
+  anuladas: number
+  docentes_distintos: number
+  por_estado: TotalPorClave[]
+  por_mes: TotalPorMes[]
+}
+
 // --- Notificaciones (contrato OpenAPI /api/v1/notificaciones) ---
 
 export type NotificacionTipo = 'anuncio_destacado' | 'guardia_asignada' | 'horario_modificado' | 'ticket_estado'

@@ -2,6 +2,7 @@ import { CircleCheck, CircleDashed, CircleDot, RefreshCw } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { useState } from 'react'
 import { ConvivenciaPanel } from './direccion/ConvivenciaPanel'
+import { AusenciasPanel, ComisionesPanel } from './direccion/ExpedientesPanel'
 import { RetrasosPanel } from './direccion/RetrasosPanel'
 import { PageHeader } from '../components/layout/PageHeader'
 import { Button } from '../components/ui/Button'
@@ -29,7 +30,11 @@ const INDICADORES: { nombre: string; estado: EstadoKpi; nota: string }[] = [
     estado: 'disponible',
     nota: 'Umbral de tasa alta configurable por dirección en el propio panel.',
   },
-  { nombre: 'Ausencias del profesorado', estado: 'pendiente', nota: 'Llega con el módulo de ausencias (Fase 3).' },
+  {
+    nombre: 'Ausencias del profesorado',
+    estado: 'parcial',
+    nota: 'Por tipo y mes, y guardias cubiertas. Se llena cuando se registran ausencias (Fase 3).',
+  },
   {
     nombre: 'Empresas FEM activas por municipio y ciclo',
     estado: 'disponible',
@@ -46,7 +51,11 @@ const INDICADORES: { nombre: string; estado: EstadoKpi; nota: string }[] = [
     estado: 'disponible',
     nota: 'Derivaciones, franjas previstas, asistencia y franjas sin docente por curso escolar (solo agregados).',
   },
-  { nombre: 'Comisiones de servicio gestionadas', estado: 'pendiente', nota: 'Módulo no iniciado.' },
+  {
+    nombre: 'Comisiones de servicio gestionadas',
+    estado: 'parcial',
+    nota: 'Por estado y mes. Se llena cuando se registran comisiones (Fase 3).',
+  },
 ]
 
 export function DireccionPage() {
@@ -83,7 +92,7 @@ export function DireccionPage() {
           <Cifra label="Solicitudes abiertas" valor={kpis.data?.tickets_abiertos} nota="Pendientes o en curso" />
           <Cifra label="Docentes activos" valor={kpis.data?.docentes_activos} nota="Cuentas con acceso" />
           <Cifra label="Alumnado FEM en prácticas" valor={kpis.data?.alumnos_fem_activos} nota="Todos los ciclos" />
-          <Cifra label="Ausencias hoy" valor={null} nota="Sin datos hasta que exista el módulo de ausencias" />
+          <Cifra label="Ausencias hoy" valor={kpis.data?.ausencias_hoy} nota="Docentes fuera hoy (ausencias y comisiones)" />
         </dl>
       )}
 
@@ -133,6 +142,10 @@ export function DireccionPage() {
       <RetrasosPanel recarga={recarga} />
 
       <ConvivenciaPanel recarga={recarga} />
+
+      <AusenciasPanel recarga={recarga} />
+
+      <ComisionesPanel recarga={recarga} />
 
       <Panel
         title="Empresas FEM activas"

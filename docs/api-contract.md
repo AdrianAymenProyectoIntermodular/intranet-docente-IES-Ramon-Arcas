@@ -261,6 +261,8 @@ Ventana fija en Redis. Al superarlo: `429`, cuerpo `{"detail": "Demasiadas petic
 | GET | `/api/v1/dashboard/fem` | Auth | `directiva`, `admin` | KPI 5 (empresas activas por municipio y ciclo) y KPI 6 (horas sobre las previstas) |
 | GET | `/api/v1/dashboard/retrasos` | Auth | `directiva`, `admin` | KPI 3 (retrasos por grupo y módulo; alumnado sobre el umbral). `?curso_escolar=` (por defecto, el actual) |
 | GET | `/api/v1/dashboard/convivencia` | Auth | `directiva`, `admin` | KPI 8 (uso del aula de convivencia: derivaciones, franjas previstas, asistencia, por grupo y por mes, franjas sin docente). Solo agregados, sin nombres ni ids de alumnos. `?curso_escolar=` (por defecto, el actual) |
+| GET | `/api/v1/dashboard/ausencias` | Auth | `directiva`, `admin` | KPI 4 ([F3-06](specs/F3-06-enganches-ausencias-kpis.md) RF-6): ausencias del curso por tipo y mes, anuladas aparte, docentes distintos y guardias generadas/cubiertas. Solo agregados. `?curso_escolar=` |
+| GET | `/api/v1/dashboard/comisiones` | Auth | `directiva`, `admin` | KPI 9 (F3-06 RF-7): comisiones del curso por estado y mes, anuladas aparte y docentes distintos. Solo agregados. `?curso_escolar=` |
 | GET | `/api/v1/dashboard/configuracion` | Auth | `directiva`, `admin` | Umbral de tasa alta de retrasos |
 | PUT | `/api/v1/dashboard/configuracion` | Auth | `directiva`, `admin` | Cambiar el umbral (`1`–`100`); auditado con antes/después |
 | GET | `/api/v1/dashboard/rrss` | Auth | `directiva`, `admin` | KPI 7 (publicaciones RRSS por departamento y % publicado: `resuelto` o `cerrado`) |

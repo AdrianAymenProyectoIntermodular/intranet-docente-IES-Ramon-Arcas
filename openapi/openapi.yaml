@@ -2074,6 +2074,72 @@ paths:
         '422':
           $ref: '#/components/responses/UnprocessableEntity'
 
+  /api/v1/dashboard/ausencias:
+    get:
+      tags: [Dashboard]
+      summary: Indicador de ausencias del profesorado
+      description: |
+        KPI 4 (F3-06 RF-6): ausencias no anuladas con inicio en el curso, anuladas aparte, docentes distintos,
+        por tipo y por mes, y guardias generadas y cubiertas en el curso. Solo agregados. Roles `directiva`, `admin`.
+      operationId: getDashboardAusencias
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: curso_escolar
+          in: query
+          required: false
+          description: Curso escolar (por defecto, el actual en Europe/Madrid).
+          schema:
+            type: string
+            pattern: '^\d{4}/\d{4}$'
+          example: 2026/2027
+      responses:
+        '200':
+          description: Ausencias agregadas
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DashboardAusencias'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+
+  /api/v1/dashboard/comisiones:
+    get:
+      tags: [Dashboard]
+      summary: Indicador de comisiones de servicio gestionadas
+      description: |
+        KPI 9 (F3-06 RF-7): comisiones no anuladas con inicio en el curso, anuladas aparte, docentes distintos,
+        por estado y por mes. Solo agregados. Roles `directiva`, `admin`.
+      operationId: getDashboardComisiones
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: curso_escolar
+          in: query
+          required: false
+          description: Curso escolar (por defecto, el actual en Europe/Madrid).
+          schema:
+            type: string
+            pattern: '^\d{4}/\d{4}$'
+          example: 2026/2027
+      responses:
+        '200':
+          description: Comisiones agregadas
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DashboardComisiones'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+
   /api/v1/dashboard/convivencia:
     get:
       tags: [Dashboard]
@@ -4643,6 +4709,12 @@ components:
           format: date-time
         ausencias:
           type: array
+          description: Ausencias del usuario por `docente_id` (id, tipo, estado, fechas, franjas). Sin justificante ni PDF.
+          items:
+            type: object
+        comisiones:
+          type: array
+          description: Comisiones del usuario (id, estado, fechas, franjas, organismo, lugar). Sin PDF.
           items:
             type: object
         tickets:
@@ -5243,6 +5315,59 @@ components:
       properties:
         asistio:
           type: boolean
+
+    TotalPorClave:
+      type: object
+      required: [clave, total]
+      properties:
+        clave: {type: string}
+        total: {type: integer, minimum: 0}
+
+    TotalPorMes:
+      type: object
+      required: [mes, total]
+      properties:
+        mes: {type: string, pattern: '^\d{4}-\d{2}$', example: 2026-12}
+        total: {type: integer, minimum: 0}
+
+    DashboardAusencias:
+      type: object
+      description: KPI 4. `por_tipo` trae siempre generica, administrativa y extraescolar.
+      required: [curso_escolar, total, anuladas, docentes_distintos, por_tipo, por_mes, guardias]
+      properties:
+        curso_escolar: {type: string, example: 2026/2027}
+        total: {type: integer, minimum: 0}
+        anuladas: {type: integer, minimum: 0}
+        docentes_distintos: {type: integer, minimum: 0}
+        por_tipo:
+          type: array
+          items: {$ref: '#/components/schemas/TotalPorClave'}
+        por_mes:
+          type: array
+          items: {$ref: '#/components/schemas/TotalPorMes'}
+        guardias:
+          type: object
+          required: [generadas, cubiertas, porcentaje_cubiertas]
+          properties:
+            generadas: {type: integer, minimum: 0}
+            cubiertas: {type: integer, minimum: 0}
+            porcentaje_cubiertas: {type: number, minimum: 0, maximum: 100}
+
+    DashboardComisiones:
+      type: object
+      description: KPI 9. `por_estado` trae siempre registrada, pendiente_firma y firmada.
+      required: [curso_escolar, total, anuladas, docentes_distintos, por_estado, por_mes]
+      properties:
+        curso_escolar: {type: string, example: 2026/2027}
+        total: {type: integer, minimum: 0}
+        anuladas: {type: integer, minimum: 0}
+        docentes_distintos: {type: integer, minimum: 0}
+        por_estado:
+          type: array
+          items: {$ref: '#/components/schemas/TotalPorClave'}
+        por_mes:
+          type: array
+          items: {$ref: '#/components/schemas/TotalPorMes'}
 
     DashboardConvivencia:
       type: object

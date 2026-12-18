@@ -7,6 +7,8 @@ from fastapi import APIRouter, Depends, Query
 from app.core.database import get_db
 from app.core.deps import require_roles
 from app.models.dashboard import (
+    DashboardAusencias,
+    DashboardComisiones,
     ConfiguracionDashboard,
     ConfiguracionDashboardPut,
     DashboardConvivencia,
@@ -57,6 +59,24 @@ async def get_dashboard_convivencia(
 ) -> DashboardConvivencia:
     """KPI 8: uso del aula de convivencia del curso escolar (solo agregados, sin nombres ni ids)."""
     return await dashboard_service.get_convivencia(get_db(), curso_escolar=curso_escolar)
+
+
+@router.get("/ausencias", response_model=DashboardAusencias)
+async def get_dashboard_ausencias(
+    _current: Direccion,
+    curso_escolar: Annotated[str | None, Query(pattern=r"^\d{4}/\d{4}$", examples=["2026/2027"])] = None,
+) -> DashboardAusencias:
+    """KPI 4: ausencias del profesorado del curso escolar (solo agregados)."""
+    return await dashboard_service.get_ausencias(get_db(), curso_escolar=curso_escolar)
+
+
+@router.get("/comisiones", response_model=DashboardComisiones)
+async def get_dashboard_comisiones(
+    _current: Direccion,
+    curso_escolar: Annotated[str | None, Query(pattern=r"^\d{4}/\d{4}$", examples=["2026/2027"])] = None,
+) -> DashboardComisiones:
+    """KPI 9: comisiones de servicio del curso escolar (solo agregados)."""
+    return await dashboard_service.get_comisiones(get_db(), curso_escolar=curso_escolar)
 
 
 @router.get("/configuracion", response_model=ConfiguracionDashboard)

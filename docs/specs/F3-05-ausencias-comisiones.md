@@ -299,3 +299,4 @@ Pytest contra Mongo de test, con reloj inyectado. Cada criterio, al menos un tes
 | Fecha | Cambio |
 |---|---|
 | 17-12-2026 | Borrador redactado por Adrián (I3-01, parte de ausencias y comisiones) y publicado en `openapi.yaml` y `api-contract.md`. Pendiente de revisión de Aymen. |
+| 18-12-2026 | G-1, G-2, G-6, G-7 y G-8 implementados por Adrián en [F3-06](F3-06-enganches-ausencias-kpis.md). `retirar_guardias_de` admite además `excluir_expediente_id` (llamarla antes de marcar `anulada`, con el id del expediente). |
