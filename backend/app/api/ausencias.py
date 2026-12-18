@@ -3,11 +3,18 @@
 from datetime import date
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, Query, Response, status
+from fastapi import APIRouter, Body, Query, Response, status
 
 from app.core.database import get_db
 from app.core.deps import CurrentActiveUser
-from app.models.ausencia import Ausencia, AusenciaCreate, AusenciaEstado, AusenciaPaginated, AusenciaTipo
+from app.models.ausencia import (
+    AnulacionRequest,
+    Ausencia,
+    AusenciaCreate,
+    AusenciaEstado,
+    AusenciaPaginated,
+    AusenciaTipo,
+)
 from app.services import ausencia_service
 
 router = APIRouter(prefix="/ausencias", tags=["Ausencias"])
@@ -52,3 +59,16 @@ async def list_ausencias(
 @router.get("/{id}", response_model=Ausencia)
 async def get_ausencia(id: str, current: CurrentActiveUser) -> Ausencia:
     return await ausencia_service.obtener(get_db(), current, id)
+
+
+@router.post("/{id}/anulacion", response_model=Ausencia)
+async def anular_ausencia(
+    id: str,
+    current: CurrentActiveUser,
+    payload: Annotated[AnulacionRequest | None, Body()] = None,
+    actividad: bool = False,
+) -> Ausencia:
+    """Anula la ausencia (o, `actividad=true`, la extraescolar entera) y retira sus guardias pendientes."""
+    return await ausencia_service.anular(
+        get_db(), current, id, motivo=payload.motivo if payload else None, actividad=actividad
+    )

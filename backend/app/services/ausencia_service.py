@@ -1,4 +1,4 @@
-"""Ausencias del profesorado (F3-05 §5.1): alta (incluida extraescolar), listado y detalle.
+"""Ausencias del profesorado (F3-05 §5.1): alta (incluida extraescolar), listado, detalle y anulación.
 
 La máquina de estados vive en `flujo_firma`. Las validaciones de fechas, el docente titular y el
 solape se escriben parametrizados para que `comision_service` los reutilice (F3-05 RF-10).
@@ -17,7 +17,7 @@ from pymongo import ASCENDING, DESCENDING
 from app.models.ausencia import Ausencia, AusenciaCreate, AusenciaPaginated, AusenciaTipo, doc_to_ausencia
 from app.models.franja import Franja
 from app.models.usuario import UsuarioEstado, UsuarioPublic
-from app.services import auditoria_service, flujo_firma, franja_service, usuario_service
+from app.services import auditoria_service, flujo_firma, franja_service, guardia_service, usuario_service
 from app.services.ausencias_consulta import COLECCIONES as COLECCIONES_EXPEDIENTE
 from app.services.ausencias_consulta import filtro_vigentes
 from app.services.nombres import nombres_de
@@ -400,3 +400,181 @@ async def obtener(db: AsyncIOMotorDatabase, actor: UsuarioPublic, ausencia_id: s
     franjas = await franja_service.listar(db)
     doc = await promover(db, COLLECTION, doc, ahora(), franjas)
     return (await _a_modelos(db, [doc], franjas))[0]
+
+
+# --- Anulación (RF-7) ----------------------------------------------------------------------
+
+
+async def _hay_guardias_cubiertas(db: AsyncIOMotorDatabase, docs: Sequence[dict[str, Any]]) -> bool:
+    """
+    Comprobación previa para anular varias a la vez (actividad entera, todo o nada): `retirar_guardias_de`
+    ya da 409 con guardias cubiertas, pero lo haría a mitad de la lista. Como un docente no puede tener
+    dos expedientes no anulados que se solapen (RF-1), toda guardia cubierta en su rango es de este.
+    """
+    for doc in docs:
+        filtro: dict[str, Any] = {
+            "ausente_id": doc["docente_id"],
+            "fecha": {"$gte": doc["fecha_inicio"], "$lte": doc["fecha_fin"]},
+            "estado": "cubierta",
+        }
+        if doc.get("franjas"):
+            filtro["franja"] = {"$in": doc["franjas"]}
+        if await db[guardia_service.COLLECTION].find_one(filtro, {"_id": 1}):
+            return True
+    return False
+
+
+async def anular_expedientes(
+    db: AsyncIOMotorDatabase,
+    coleccion: str,
+    docs: Sequence[dict[str, Any]],
+    actor: UsuarioPublic,
+    *,
+    momento: datetime,
+    franjas: Sequence[Franja],
+    motivo: str | None,
+    accion: str,
+    recurso_tipo: str,
+    sujeto: str,
+) -> list[dict[str, Any]]:
+    """
+    Anula uno o varios expedientes (ausencias o comisiones), todo o nada:
+    1. transición válida para todos (409) y, si no es gestor, antes del inicio (403);
+    2. retira sus guardias (G-2) ANTES de marcarlos `anulada` (409 si alguna ya está cubierta);
+    3. guarda con actualización condicional sobre el estado leído y audita; si algo falla, los
+       anulados vuelven a su estado anterior. Las guardias retiradas no se recrean: jefatura las
+       vuelve a generar al asignar el día si la ausencia sigue vigente.
+    """
+    for doc in docs:
+        flujo_firma.exigir_transicion(doc, flujo_firma.ANULACION, sujeto=sujeto)
+    if not es_gestor(actor):
+        for doc in docs:
+            inicio, _ = flujo_firma.inicio_y_fin(doc, franjas)
+            if momento >= inicio:
+                raise HTTPException(
+                    status_code=status.HTTP_403_FORBIDDEN,
+                    detail=f"{sujeto} ya ha empezado: solo jefatura o administración pueden anularla",
+                )
+    if len(docs) > 1 and await _hay_guardias_cubiertas(db, docs):
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Ya hay guardias realizadas para esta ausencia")
+
+    for doc in docs:
+        await guardia_service.retirar_guardias_de(
+            db,
+            doc["docente_id"],
+            date.fromisoformat(doc["fecha_inicio"]),
+            date.fromisoformat(doc["fecha_fin"]),
+            doc.get("franjas") or [],
+            excluir_expediente_id=str(doc["_id"]),
+        )
+
+    cambios = {
+        "estado": flujo_firma.ANULADA,
+        "anulada_en": momento,
+        "anulada_por_id": actor.id,
+        "motivo_anulacion": motivo,
+        "actualizado_en": momento,
+    }
+    anulados: list[dict[str, Any]] = []
+    try:
+        for doc in docs:
+            res = await db[coleccion].update_one({"_id": doc["_id"], "estado": doc["estado"]}, {"$set": cambios})
+            if not res.modified_count:
+                raise HTTPException(
+                    status_code=status.HTTP_409_CONFLICT,
+                    detail=f"{sujeto} ha cambiado mientras se anulaba; vuelve a intentarlo",
+                )
+            anulados.append(doc)
+        for doc in docs:
+            await auditoria_service.record_required(
+                db,
+                accion=accion,
+                usuario_id=actor.id,
+                usuario_nombre=actor.name,
+                recurso_tipo=recurso_tipo,
+                recurso_id=str(doc["_id"]),
+                detalle={**detalle_auditoria(doc), "estado_anterior": doc["estado"]},
+            )
+    except HTTPException:
+        for doc in anulados:
+            await db[coleccion].update_one(
+                {"_id": doc["_id"], "estado": flujo_firma.ANULADA},
+                {
+                    "$set": {"estado": doc["estado"], "actualizado_en": doc.get("actualizado_en")},
+                    "$unset": {"anulada_en": "", "anulada_por_id": "", "motivo_anulacion": ""},
+                },
+            )
+        raise
+
+    resultado = [{**doc, **cambios} for doc in docs]
+    for doc in resultado:
+        await _tras_cambio(db, doc, "anulada")
+    return resultado
+
+
+async def anular(
+    db: AsyncIOMotorDatabase,
+    actor: UsuarioPublic,
+    ausencia_id: str,
+    *,
+    motivo: str | None = None,
+    actividad: bool = False,
+) -> Ausencia:
+    """RF-7: el dueño antes del inicio; los gestores siempre que no sea final. `actividad=True`: la extraescolar entera."""
+    momento = ahora()
+    franjas = await franja_service.listar(db)
+    doc = await cargar(db, COLLECTION, ausencia_id, "Ausencia no encontrada")
+    exigir_dueno_o_gestor(doc, actor, "No puedes anular la ausencia de otro docente")
+    doc = await promover(db, COLLECTION, doc, momento, franjas)
+
+    docs = [doc]
+    if actividad:
+        if not es_gestor(actor):
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Solo jefatura o administración pueden anular la actividad entera",
+            )
+        if not doc.get("actividad_id"):
+            raise HTTPException(status_code=_422, detail="Solo se puede anular la actividad entera en una extraescolar")
+        # Las ya anuladas por separado no impiden anular el resto de la actividad.
+        docs = [
+            await promover(db, COLLECTION, d, momento, franjas)
+            async for d in db[COLLECTION].find({"actividad_id": doc["actividad_id"], "estado": {"$ne": flujo_firma.ANULADA}})
+        ]
+        if not docs:
+            flujo_firma.exigir_transicion(doc, flujo_firma.ANULACION)
+
+    anulados = await anular_expedientes(
+        db,
+        COLLECTION,
+        docs,
+        actor,
+        momento=momento,
+        franjas=franjas,
+        motivo=motivo,
+        accion="ausencias.anular",
+        recurso_tipo="ausencia",
+        sujeto="La ausencia",
+    )
+    pedido = next((d for d in anulados if d["_id"] == doc["_id"]), anulados[0])
+    return (await _a_modelos(db, [pedido], franjas))[0]
+
+
+# --- Consulta para guardias (RF-9) ---------------------------------------------------------
+
+
+async def ausencias_en_franja(db: AsyncIOMotorDatabase, fecha: date, franja: str) -> list[dict[str, Any]]:
+    """
+    Ausencias y comisiones no anuladas que cubren `(fecha, franja)` (lista de franjas vacía = día
+    completo). Cada documento lleva `coleccion` (`ausencias` | `comisiones`). Las guardias no dependen
+    de esta función: leen con `ausencias_consulta.ausentes_en` (G-1), que aplica el mismo criterio.
+    """
+    filtro = {
+        **filtro_vigentes(fecha.isoformat()),
+        "$or": [{"franjas": franja}, {"franjas": {"$size": 0}}, {"franjas": {"$exists": False}}, {"franjas": None}],
+    }
+    encontrados: list[dict[str, Any]] = []
+    for coleccion in COLECCIONES_EXPEDIENTE:
+        async for doc in db[coleccion].find(filtro).sort([("fecha_inicio", ASCENDING), ("_id", ASCENDING)]):
+            encontrados.append({**doc, "coleccion": coleccion})
+    return encontrados

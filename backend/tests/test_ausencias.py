@@ -28,7 +28,7 @@ from bson import ObjectId
 from app.core.database import get_db, get_redis
 from app.main import app
 from app.models.usuario import Role, UsuarioEstado, UsuarioPatch
-from app.services import auditoria_service, ausencia_service, auth_service, usuario_service
+from app.services import auditoria_service, ausencia_service, auth_service, franja_service, guardia_service, usuario_service
 from app.services.flujo_firma import ZONA_CENTRO
 
 FRANJAS = [
@@ -417,3 +417,217 @@ async def test_extraescolar_si_falla_la_auditoria_no_queda_ninguna(
     res = await client.post(URL, json=extraescolar([eva]), headers=h)
     assert res.status_code == 503
     assert await get_db()["ausencias"].count_documents({}) == 0
+
+
+# --- Anulación (RF-7, CA-8, CA-9, CA-10) ------------------------------------------------------
+
+
+async def con_clases(uid: str, franjas: list[str], dia: str = "lunes") -> None:
+    horas = {f["id"]: (f["inicio"], f["fin"]) for f in FRANJAS}
+    bloques = [
+        {"inicio": horas[f][0], "fin": horas[f][1], "franja": f, "tipo": "clase", "asignatura": "DWES", "grupo": "2DAW"}
+        for f in franjas
+    ]
+    await get_db()["usuarios"].update_one({"_id": ObjectId(uid)}, {"$set": {f"horario.{dia}": bloques}})
+
+
+async def generar_guardias(dia: date = LUNES) -> list[dict]:
+    db = get_db()
+    await guardia_service.generar(db, dia, await franja_service.listar(db))
+    return await db["guardias"].find({"fecha": dia.isoformat()}).sort("franja", 1).to_list(None)
+
+
+async def test_dueno_anula_antes_del_inicio(client: AsyncClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    h, ana = await activar(client, monkeypatch, "ana")
+    ausencia = (await client.post(URL, json=alta(franjas=["1"]), headers=h)).json()
+    res = await client.post(f"{URL}/{ausencia['id']}/anulacion", json={"motivo": " Al final no falto "}, headers=h)
+    assert res.status_code == 200, res.text
+    body = res.json()
+    assert body["estado"] == "anulada" and body["anulada_por_id"] == ana and body["anulada_por_nombre"] == "Ana"
+    assert body["motivo_anulacion"] == "Al final no falto" and body["anulada_en"]
+    entrada = await get_db()["auditoria"].find_one({"accion": "ausencias.anular"})
+    assert entrada["recurso_id"] == ausencia["id"] and entrada["detalle"]["estado_anterior"] == "registrada"
+
+
+async def test_anulacion_sin_cuerpo(client: AsyncClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    h, _ = await activar(client, monkeypatch, "ana")
+    ausencia = (await client.post(URL, json=alta(), headers=h)).json()
+    res = await client.post(f"{URL}/{ausencia['id']}/anulacion", headers=h)
+    assert res.status_code == 200 and res.json()["motivo_anulacion"] is None
+
+
+async def test_dueno_no_anula_tras_el_inicio_y_gestor_si(
+    client: AsyncClient, monkeypatch: pytest.MonkeyPatch, reloj: Reloj
+) -> None:
+    h, ana = await activar(client, monkeypatch, "ana")
+    hj, _ = await activar(client, monkeypatch, "jefe", [Role.jefatura])
+    ausencia = (await client.post(URL, json=alta(franjas=["2"]), headers=h)).json()
+    reloj.momento = madrid(LUNES, "09:10")  # empieza la franja 2
+    res = await client.post(f"{URL}/{ausencia['id']}/anulacion", headers=h)
+    assert res.status_code == 403 and "ya ha empezado" in res.json()["detail"]
+    res = await client.post(f"{URL}/{ausencia['id']}/anulacion", headers=hj)
+    assert res.status_code == 200 and res.json()["estado"] == "anulada"
+
+
+async def test_anulacion_permisos_y_estados_finales(client: AsyncClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    h, ana = await activar(client, monkeypatch, "ana")
+    he, _ = await activar(client, monkeypatch, "eva")
+    ausencia = (await client.post(URL, json=alta(), headers=h)).json()
+    assert (await client.post(f"{URL}/{ausencia['id']}/anulacion", headers=he)).status_code == 403
+    assert (await client.post(f"{URL}/{ObjectId()}/anulacion", headers=h)).status_code == 404
+    assert (await client.post(f"{URL}/{ausencia['id']}/anulacion", headers=h)).status_code == 200
+    otra = await client.post(f"{URL}/{ausencia['id']}/anulacion", headers=h)
+    assert otra.status_code == 409 and "anulada" in otra.json()["detail"]
+
+    firmada = await get_db()["ausencias"].insert_one(
+        {
+            "docente_id": ana, "tipo": "administrativa", "estado": "firmada", "fecha_inicio": "2027-01-20",
+            "fecha_fin": "2027-01-20", "franjas": [], "registrada_por_id": ana, "creado_en": datetime.now(),
+        }
+    )
+    res = await client.post(f"{URL}/{firmada.inserted_id}/anulacion", headers=h)
+    assert res.status_code == 409 and "firmada" in res.json()["detail"]
+
+
+async def test_anulacion_retira_las_guardias_pendientes_y_asignadas(
+    client: AsyncClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    h, ana = await activar(client, monkeypatch, "ana")
+    await con_clases(ana, ["1", "2"])
+    ausencia = (await client.post(URL, json=alta(), headers=h)).json()
+    guardias = await generar_guardias()
+    assert [(g["franja"], g["estado"]) for g in guardias] == [("1", "pendiente"), ("2", "pendiente")]
+    await get_db()["guardias"].update_one({"_id": guardias[0]["_id"]}, {"$set": {"estado": "asignada"}})
+
+    assert (await client.post(f"{URL}/{ausencia['id']}/anulacion", headers=h)).status_code == 200
+    assert await get_db()["guardias"].count_documents({}) == 0
+    # CA-9: anulada, ya no genera guardias.
+    assert await generar_guardias() == []
+
+
+async def test_anulacion_con_guardia_cubierta_409_y_no_cambia_nada(
+    client: AsyncClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    h, ana = await activar(client, monkeypatch, "ana")
+    hj, _ = await activar(client, monkeypatch, "jefe", [Role.jefatura])
+    await con_clases(ana, ["1", "2"])
+    ausencia = (await client.post(URL, json=alta(), headers=h)).json()
+    guardias = await generar_guardias()
+    await get_db()["guardias"].update_one({"_id": guardias[1]["_id"]}, {"$set": {"estado": "cubierta"}})
+
+    res = await client.post(f"{URL}/{ausencia['id']}/anulacion", headers=hj)
+    assert res.status_code == 409 and "guardias realizadas" in res.json()["detail"]
+    assert (await client.get(f"{URL}/{ausencia['id']}", headers=h)).json()["estado"] == "registrada"
+    assert await get_db()["guardias"].count_documents({}) == 2
+
+
+async def test_si_la_auditoria_de_la_anulacion_falla_vuelve_a_su_estado(
+    client: AsyncClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    h, _ = await activar(client, monkeypatch, "ana")
+    ausencia = (await client.post(URL, json=alta("administrativa"), headers=h)).json()
+
+    async def falla(*_a: object, **_k: object) -> None:
+        raise RuntimeError("Mongo caído")
+
+    monkeypatch.setattr(auditoria_service, "_insert", falla)
+    assert (await client.post(f"{URL}/{ausencia['id']}/anulacion", headers=h)).status_code == 503
+    guardado = await get_db()["ausencias"].find_one({"_id": ObjectId(ausencia["id"])})
+    assert guardado["estado"] == "pendiente_firma"
+    assert "anulada_en" not in guardado and "anulada_por_id" not in guardado
+
+
+async def test_anular_la_actividad_entera(client: AsyncClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    he, eva = await activar(client, monkeypatch, "eva")
+    _, luis = await activar(client, monkeypatch, "luis")
+    h, ana = await activar(client, monkeypatch, "ana")
+    hj, _ = await activar(client, monkeypatch, "jefe", [Role.jefatura])
+    creada = (await client.post(URL, json=extraescolar([eva, luis]), headers=h)).json()
+    de_eva = await get_db()["ausencias"].find_one({"docente_id": eva})
+
+    # Un participante anula solo la suya; el resto sigue vigente.
+    assert (await client.post(f"{URL}/{de_eva['_id']}/anulacion", headers=he)).status_code == 200
+    assert await get_db()["ausencias"].count_documents({"estado": "pendiente_firma"}) == 2
+
+    assert (await client.post(f"{URL}/{creada['id']}/anulacion", params={"actividad": "true"}, headers=h)).status_code == 403
+    res = await client.post(f"{URL}/{creada['id']}/anulacion", params={"actividad": "true"}, headers=hj)
+    assert res.status_code == 200 and res.json()["id"] == creada["id"]
+    assert await get_db()["ausencias"].count_documents({"estado": "anulada"}) == 3
+    assert await get_db()["auditoria"].count_documents({"accion": "ausencias.anular"}) == 3
+
+
+async def test_anular_actividad_es_todo_o_nada(client: AsyncClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    _, eva = await activar(client, monkeypatch, "eva")
+    _, luis = await activar(client, monkeypatch, "luis")
+    h, ana = await activar(client, monkeypatch, "ana")
+    hj, _ = await activar(client, monkeypatch, "jefe", [Role.jefatura])
+    await con_clases(ana, ["1"])
+    await con_clases(luis, ["2"])
+    creada = (await client.post(URL, json=extraescolar([eva, luis]), headers=h)).json()
+    guardias = await generar_guardias()
+    de_luis = next(g for g in guardias if g["ausente_id"] == luis)
+    await get_db()["guardias"].update_one({"_id": de_luis["_id"]}, {"$set": {"estado": "cubierta"}})
+
+    res = await client.post(f"{URL}/{creada['id']}/anulacion", params={"actividad": "true"}, headers=hj)
+    assert res.status_code == 409
+    assert await get_db()["ausencias"].count_documents({"estado": "anulada"}) == 0
+    assert await get_db()["guardias"].count_documents({}) == 2  # tampoco se retira la de Ana
+
+    await get_db()["ausencias"].update_one({"docente_id": eva}, {"$set": {"estado": "firmada"}})
+    await get_db()["guardias"].delete_many({})
+    res = await client.post(f"{URL}/{creada['id']}/anulacion", params={"actividad": "true"}, headers=hj)
+    assert res.status_code == 409 and "firmada" in res.json()["detail"]
+    assert await get_db()["ausencias"].count_documents({"estado": "anulada"}) == 0
+
+
+async def test_anular_actividad_en_una_que_no_es_extraescolar_422(
+    client: AsyncClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    h, _ = await activar(client, monkeypatch, "ana")
+    hj, _ = await activar(client, monkeypatch, "jefe", [Role.jefatura])
+    ausencia = (await client.post(URL, json=alta(), headers=h)).json()
+    res = await client.post(f"{URL}/{ausencia['id']}/anulacion", params={"actividad": "true"}, headers=hj)
+    assert res.status_code == 422
+
+
+# --- Consulta para guardias (RF-9) y punto de integraciones (G-3) ------------------------------
+
+
+async def test_ausencias_en_franja(client: AsyncClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    h, ana = await activar(client, monkeypatch, "ana")
+    he, eva = await activar(client, monkeypatch, "eva")
+    db = get_db()
+    por_horas = (await client.post(URL, json=alta(franjas=["1"]), headers=h)).json()
+    anulada = (await client.post(URL, json=alta(franjas=["2"], dia=LUNES + timedelta(days=1)), headers=he)).json()
+    await client.post(f"{URL}/{anulada['id']}/anulacion", headers=he)
+    await db["comisiones"].insert_one(
+        {"docente_id": eva, "estado": "pendiente_firma", "fecha_inicio": LUNES.isoformat(), "fecha_fin": LUNES.isoformat(), "franjas": []}
+    )
+
+    en_1 = await ausencia_service.ausencias_en_franja(db, LUNES, "1")
+    assert {(d["coleccion"], d["docente_id"]) for d in en_1} == {("ausencias", ana), ("comisiones", eva)}
+    assert str(next(d for d in en_1 if d["coleccion"] == "ausencias")["_id"]) == por_horas["id"]
+    en_3 = await ausencia_service.ausencias_en_franja(db, LUNES, "3")
+    assert [(d["coleccion"], d["docente_id"]) for d in en_3] == [("comisiones", eva)]
+    assert await ausencia_service.ausencias_en_franja(db, LUNES + timedelta(days=1), "2") == []
+
+
+async def test_tras_cambio_recibe_cada_evento(client: AsyncClient, monkeypatch: pytest.MonkeyPatch, reloj: Reloj) -> None:
+    eventos: list[tuple[str, str]] = []
+
+    async def registrar(_db: object, doc: dict, evento: str) -> None:
+        eventos.append((evento, doc["estado"]))
+
+    monkeypatch.setattr(ausencia_service, "_tras_cambio", registrar)
+    h, _ = await activar(client, monkeypatch, "ana")
+    generica = (await client.post(URL, json=alta(franjas=["1"]), headers=h)).json()
+    otra = (await client.post(URL, json=alta("administrativa", dia=LUNES + timedelta(days=1)), headers=h)).json()
+    reloj.momento = madrid(LUNES, "12:00")
+    await client.get(f"{URL}/{generica['id']}", headers=h)
+    await client.post(f"{URL}/{otra['id']}/anulacion", headers=h)
+    assert eventos == [
+        ("creada", "registrada"),
+        ("creada", "pendiente_firma"),
+        ("pendiente_justificante", "pendiente_justificante"),
+        ("anulada", "anulada"),
+    ]
