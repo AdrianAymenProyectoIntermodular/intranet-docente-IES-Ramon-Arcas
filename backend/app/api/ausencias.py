@@ -1,0 +1,54 @@
+"""Endpoints de ausencias del profesorado (F3-05 §5.1). Router fino: la lógica está en `ausencia_service`."""
+
+from datetime import date
+from typing import Annotated, Literal
+
+from fastapi import APIRouter, Query, Response, status
+
+from app.core.database import get_db
+from app.core.deps import CurrentActiveUser
+from app.models.ausencia import Ausencia, AusenciaCreate, AusenciaEstado, AusenciaPaginated, AusenciaTipo
+from app.services import ausencia_service
+
+router = APIRouter(prefix="/ausencias", tags=["Ausencias"])
+
+
+@router.post("", response_model=Ausencia, status_code=status.HTTP_201_CREATED)
+async def create_ausencia(payload: AusenciaCreate, response: Response, current: CurrentActiveUser) -> Ausencia:
+    """Registra una ausencia (la del titular en extraescolares)."""
+    ausencia = await ausencia_service.crear(get_db(), payload, current)
+    response.headers["Location"] = f"/api/v1/ausencias/{ausencia.id}"
+    return ausencia
+
+
+@router.get("", response_model=AusenciaPaginated)
+async def list_ausencias(
+    current: CurrentActiveUser,
+    alcance: Literal["propias", "todas"] = "propias",
+    docente_id: Annotated[str | None, Query(max_length=40)] = None,
+    tipo: AusenciaTipo | None = None,
+    estado: AusenciaEstado | None = None,
+    desde: date | None = None,
+    hasta: date | None = None,
+    actividad_id: Annotated[str | None, Query(max_length=40)] = None,
+    page: Annotated[int, Query(ge=1)] = 1,
+    limit: Annotated[int, Query(ge=1, le=50)] = 10,
+) -> AusenciaPaginated:
+    return await ausencia_service.listar(
+        get_db(),
+        current,
+        alcance=alcance,
+        docente_id=docente_id,
+        tipo=tipo.value if tipo else None,
+        estado=estado.value if estado else None,
+        desde=desde,
+        hasta=hasta,
+        actividad_id=actividad_id,
+        page=page,
+        limit=limit,
+    )
+
+
+@router.get("/{id}", response_model=Ausencia)
+async def get_ausencia(id: str, current: CurrentActiveUser) -> Ausencia:
+    return await ausencia_service.obtener(get_db(), current, id)

@@ -1,0 +1,375 @@
+"""Ausencias del profesorado (F3-05 §5.1): alta, listado y detalle.
+
+La máquina de estados vive en `flujo_firma`. Las validaciones de fechas, el docente titular y el
+solape se escriben parametrizados para que `comision_service` los reutilice (F3-05 RF-10).
+Reloj inyectable: `ahora()` (los tests lo sustituyen con `monkeypatch`).
+"""
+
+from collections.abc import Sequence
+from datetime import UTC, date, datetime, timedelta
+from typing import Any
+
+from bson import ObjectId
+from fastapi import HTTPException, status
+from motor.motor_asyncio import AsyncIOMotorDatabase
+from pymongo import ASCENDING, DESCENDING
+
+from app.models.ausencia import Ausencia, AusenciaCreate, AusenciaPaginated, doc_to_ausencia
+from app.models.franja import Franja
+from app.models.usuario import UsuarioEstado, UsuarioPublic
+from app.services import auditoria_service, flujo_firma, franja_service, usuario_service
+from app.services.ausencias_consulta import COLECCIONES as COLECCIONES_EXPEDIENTE
+from app.services.ausencias_consulta import filtro_vigentes
+from app.services.nombres import nombres_de
+
+COLLECTION = "ausencias"
+GESTORES = frozenset({"jefatura", "admin"})
+MAX_DIAS_RANGO = 31  # D-6
+MAX_DIAS_ATRAS = 30  # D-6
+EVENTOS = frozenset({"creada", "anulada", "pendiente_justificante", "firmada"})
+
+_422 = status.HTTP_422_UNPROCESSABLE_CONTENT
+
+
+def ahora() -> datetime:
+    """Instante actual, aware en UTC. Los tests lo sustituyen con `monkeypatch`."""
+    return datetime.now(UTC)
+
+
+def es_gestor(usuario: UsuarioPublic) -> bool:
+    return bool(GESTORES.intersection(usuario.roles))
+
+
+async def ensure_indexes(db: AsyncIOMotorDatabase) -> None:
+    await db[COLLECTION].create_index([("docente_id", ASCENDING), ("fecha_inicio", ASCENDING)])
+    await db[COLLECTION].create_index([("estado", ASCENDING)])
+    await db[COLLECTION].create_index([("actividad_id", ASCENDING)])
+    await db[COLLECTION].create_index([("fecha_inicio", ASCENDING), ("fecha_fin", ASCENDING)])
+
+
+async def _tras_cambio(db: AsyncIOMotorDatabase, doc: dict[str, Any], evento: str) -> None:
+    """
+    G-3: punto único de integraciones tras un cambio de un expediente (ausencia o comisión).
+
+    `evento` ∈ {creada, anulada, pendiente_justificante, firmada}. De momento no hace nada: aquí se
+    enganchan Google Calendar (G-4, Adrián) y las notificaciones (G-5, I4-01). Se llama siempre
+    después de guardar el cambio y de auditarlo.
+    """
+    if evento not in EVENTOS:
+        raise ValueError(f"Evento de expediente desconocido: {evento}")
+
+
+# --- Validaciones comunes con comisiones ----------------------------------------------------
+
+
+def validar_fechas_y_franjas(
+    fecha_inicio: date,
+    fecha_fin: date,
+    franjas: Sequence[str],
+    *,
+    hoy: date,
+    franjas_centro: dict[str, Franja],
+) -> None:
+    """RF-1: rango, día lectivo, antigüedad máxima y franjas (422 con mensaje claro)."""
+    if fecha_inicio > fecha_fin:
+        raise HTTPException(status_code=_422, detail="La fecha de inicio no puede ser posterior a la de fin")
+    dias = (fecha_fin - fecha_inicio).days + 1
+    if dias > MAX_DIAS_RANGO:
+        raise HTTPException(status_code=_422, detail=f"El rango no puede superar {MAX_DIAS_RANGO} días naturales")
+    if not any((fecha_inicio + timedelta(days=i)).weekday() < 5 for i in range(dias)):
+        raise HTTPException(status_code=_422, detail="El rango no incluye ningún día de lunes a viernes")
+    if fecha_inicio < hoy - timedelta(days=MAX_DIAS_ATRAS):
+        raise HTTPException(
+            status_code=_422, detail=f"Solo se pueden registrar fechas de hasta {MAX_DIAS_ATRAS} días atrás"
+        )
+    if franjas:
+        if fecha_inicio != fecha_fin:
+            raise HTTPException(status_code=_422, detail="Una ausencia por horas tiene que ser de un solo día")
+        desconocidas = [f for f in franjas if f not in franjas_centro]
+        if desconocidas:
+            raise HTTPException(status_code=_422, detail=f"Franjas que no existen: {', '.join(desconocidas)}")
+
+
+async def docente_titular(
+    db: AsyncIOMotorDatabase, actor: UsuarioPublic, docente_id: str | None
+) -> UsuarioPublic:
+    """RF-2: el propio actor o, solo para gestores, otro docente activo."""
+    if docente_id is None or docente_id == actor.id:
+        return actor
+    if not es_gestor(actor):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Solo jefatura o administración pueden registrar en nombre de otro docente",
+        )
+    titular = await usuario_service.get_by_id(db, docente_id) if ObjectId.is_valid(docente_id) else None
+    if titular is None or titular.estado != UsuarioEstado.activo:
+        raise HTTPException(status_code=_422, detail="El docente indicado no existe o no está activo")
+    return titular
+
+
+async def con_solape(
+    db: AsyncIOMotorDatabase,
+    docente_ids: Sequence[str],
+    fecha_inicio: date,
+    fecha_fin: date,
+    franjas: Sequence[str],
+) -> list[str]:
+    """Ids de los docentes que ya tienen una ausencia o comisión no anulada que coincide (RF-1)."""
+    nuevo = {"fecha_inicio": fecha_inicio.isoformat(), "fecha_fin": fecha_fin.isoformat(), "franjas": list(franjas)}
+    filtro = {**filtro_vigentes(nuevo["fecha_inicio"], nuevo["fecha_fin"]), "docente_id": {"$in": list(docente_ids)}}
+    afectados: list[str] = []
+    for coleccion in COLECCIONES_EXPEDIENTE:
+        async for doc in db[coleccion].find(filtro, {"docente_id": 1, "fecha_inicio": 1, "fecha_fin": 1, "franjas": 1}):
+            if flujo_firma.solapa(nuevo, doc) and doc["docente_id"] not in afectados:
+                afectados.append(doc["docente_id"])
+    return afectados
+
+
+async def error_solape(db: AsyncIOMotorDatabase, actor: UsuarioPublic, afectados: Sequence[str]) -> HTTPException:
+    if list(afectados) == [actor.id]:
+        detail = "Ya tienes una ausencia o comisión que coincide con esas fechas y horas"
+    else:
+        nombres = await nombres_de(db, afectados)
+        quienes = ", ".join(nombres.get(i, i) for i in afectados)
+        detail = f"Ya hay una ausencia o comisión que coincide con esas fechas y horas: {quienes}"
+    return HTTPException(status_code=status.HTTP_409_CONFLICT, detail=detail)
+
+
+async def auditar_altas(
+    db: AsyncIOMotorDatabase,
+    coleccion: str,
+    docs: Sequence[dict[str, Any]],
+    *,
+    accion: str,
+    recurso_tipo: str,
+    actor: UsuarioPublic,
+) -> None:
+    """Una entrada por expediente; si la auditoría falla se borran las altas (CA-10) y se propaga el 503."""
+    try:
+        for doc in docs:
+            await auditoria_service.record_required(
+                db,
+                accion=accion,
+                usuario_id=actor.id,
+                usuario_nombre=actor.name,
+                recurso_tipo=recurso_tipo,
+                recurso_id=str(doc["_id"]),
+                detalle=detalle_auditoria(doc),
+            )
+    except HTTPException:
+        await db[coleccion].delete_many({"_id": {"$in": [d["_id"] for d in docs]}})
+        raise
+
+
+def detalle_auditoria(doc: dict[str, Any]) -> dict[str, Any]:
+    """Sin el motivo: puede contener datos de salud (F3-05 §8)."""
+    detalle = {
+        "docente_id": doc["docente_id"],
+        "estado": doc["estado"],
+        "fecha_inicio": doc["fecha_inicio"],
+        "fecha_fin": doc["fecha_fin"],
+        "franjas": doc.get("franjas") or [],
+    }
+    for campo in ("tipo", "actividad_id"):
+        if doc.get(campo):
+            detalle[campo] = doc[campo]
+    return detalle
+
+
+# --- Lectura -------------------------------------------------------------------------------
+
+
+async def cargar(db: AsyncIOMotorDatabase, coleccion: str, expediente_id: str, no_encontrado: str) -> dict[str, Any]:
+    doc = await db[coleccion].find_one({"_id": ObjectId(expediente_id)}) if ObjectId.is_valid(expediente_id) else None
+    if doc is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=no_encontrado)
+    return doc
+
+
+def exigir_dueno_o_gestor(doc: dict[str, Any], actor: UsuarioPublic, prohibido: str) -> None:
+    if doc["docente_id"] != actor.id and not es_gestor(actor):
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=prohibido)
+
+
+async def promover(
+    db: AsyncIOMotorDatabase, coleccion: str, doc: dict[str, Any], momento: datetime, franjas: Sequence[Franja]
+) -> dict[str, Any]:
+    """
+    Promoción perezosa (D-1) antes de devolver o modificar: guarda el nuevo estado con una
+    actualización condicional para que dos peticiones simultáneas no lo apliquen dos veces.
+    """
+    nuevo = flujo_firma.avanzar(doc, momento, franjas)
+    if nuevo is None:
+        return doc
+    res = await db[coleccion].update_one(
+        {"_id": doc["_id"], "estado": doc["estado"]},
+        {"$set": {"estado": nuevo, "actualizado_en": momento}},
+    )
+    if res.modified_count:
+        doc = {**doc, "estado": nuevo, "actualizado_en": momento}
+        await _tras_cambio(db, doc, nuevo)
+        return doc
+    return await db[coleccion].find_one({"_id": doc["_id"]}) or doc
+
+
+async def promover_pendientes(
+    db: AsyncIOMotorDatabase, coleccion: str, filtro: dict[str, Any], momento: datetime, franjas: Sequence[Franja]
+) -> None:
+    """Aplica la promoción a las genéricas `registrada` que ya pueden haber terminado (para listar y filtrar)."""
+    hoy = momento.astimezone(flujo_firma.ZONA_CENTRO).date().isoformat()
+    candidatas = {
+        **filtro,
+        "tipo": flujo_firma.GENERICA,
+        "estado": flujo_firma.REGISTRADA,
+        "fecha_fin": {"$lte": hoy},
+    }
+    async for doc in db[coleccion].find(candidatas):
+        await promover(db, coleccion, doc, momento, franjas)
+
+
+async def _a_modelos(db: AsyncIOMotorDatabase, docs: Sequence[dict[str, Any]], franjas: Sequence[Franja]) -> list[Ausencia]:
+    ids = {d.get(c) for d in docs for c in ("docente_id", "registrada_por_id", "anulada_por_id")}
+    nombres = await nombres_de(db, ids)
+    modelos = []
+    for doc in docs:
+        inicio_en, fin_en = flujo_firma.inicio_y_fin(doc, franjas)
+        modelos.append(doc_to_ausencia(doc, inicio_en=inicio_en, fin_en=fin_en, nombres=nombres))
+    return modelos
+
+
+# --- Casos de uso --------------------------------------------------------------------------
+
+
+async def crear(db: AsyncIOMotorDatabase, payload: AusenciaCreate, actor: UsuarioPublic) -> Ausencia:
+    """RF-1 y RF-2: alta de una ausencia del actor o, si es gestor, de otro docente."""
+    momento = ahora()
+    franjas = await franja_service.listar(db)
+    titular = await docente_titular(db, actor, payload.docente_id)
+    validar_fechas_y_franjas(
+        payload.fecha_inicio,
+        payload.fecha_fin,
+        payload.franjas,
+        hoy=momento.astimezone(flujo_firma.ZONA_CENTRO).date(),
+        franjas_centro={f.id: f for f in franjas},
+    )
+    if payload.actividad is not None or payload.participantes is not None:
+        raise HTTPException(status_code=_422, detail="actividad y participantes solo se admiten en extraescolar")
+
+    afectados = await con_solape(db, [titular.id], payload.fecha_inicio, payload.fecha_fin, payload.franjas)
+    if afectados:
+        raise await error_solape(db, actor, afectados)
+
+    doc: dict[str, Any] = {
+        "docente_id": titular.id,
+        "tipo": payload.tipo.value,
+        "fecha_inicio": payload.fecha_inicio.isoformat(),
+        "fecha_fin": payload.fecha_fin.isoformat(),
+        "franjas": list(payload.franjas),
+        "motivo": payload.motivo,
+        "actividad": None,
+        "actividad_id": None,
+        "registrada_por_id": actor.id,
+        "justificante": None,
+        "firmada": False,
+        "firma_proveedor": None,
+        "firmada_en": None,
+        "documento_id": None,
+        "documento_sha256": None,
+        "creado_en": momento,
+        "actualizado_en": momento,
+    }
+    _, fin = flujo_firma.inicio_y_fin(doc, franjas)
+    doc["estado"] = flujo_firma.estado_inicial(doc["tipo"], fin, momento)
+
+    res = await db[COLLECTION].insert_one(doc)
+    doc["_id"] = res.inserted_id
+    await auditar_altas(db, COLLECTION, [doc], accion="ausencias.crear", recurso_tipo="ausencia", actor=actor)
+    await _tras_cambio(db, doc, "creada")
+    return (await _a_modelos(db, [doc], franjas))[0]
+
+
+async def listar(
+    db: AsyncIOMotorDatabase,
+    actor: UsuarioPublic,
+    *,
+    alcance: str = "propias",
+    docente_id: str | None = None,
+    tipo: str | None = None,
+    estado: str | None = None,
+    desde: date | None = None,
+    hasta: date | None = None,
+    actividad_id: str | None = None,
+    page: int = 1,
+    limit: int = 10,
+) -> AusenciaPaginated:
+    """RF-6: listado paginado por `fecha_inicio` descendente, con los estados ya promovidos."""
+    filtro = filtro_listado(
+        actor, alcance=alcance, docente_id=docente_id, estado=None, desde=desde, hasta=hasta
+    )
+    if tipo:
+        filtro["tipo"] = tipo
+    if actividad_id:
+        filtro["actividad_id"] = actividad_id
+
+    momento = ahora()
+    franjas = await franja_service.listar(db)
+    await promover_pendientes(db, COLLECTION, filtro, momento, franjas)
+    if estado:
+        filtro["estado"] = estado
+
+    total = await db[COLLECTION].count_documents(filtro)
+    cursor = (
+        db[COLLECTION]
+        .find(filtro)
+        .sort([("fecha_inicio", DESCENDING), ("_id", DESCENDING)])
+        .skip((page - 1) * limit)
+        .limit(limit)
+    )
+    docs = [doc async for doc in cursor]
+    return AusenciaPaginated(items=await _a_modelos(db, docs, franjas), page=page, limit=limit, total=total)
+
+
+def filtro_listado(
+    actor: UsuarioPublic,
+    *,
+    alcance: str,
+    docente_id: str | None,
+    estado: str | None,
+    desde: date | None,
+    hasta: date | None,
+) -> dict[str, Any]:
+    """Filtro común de `GET /ausencias` y `GET /comisiones` (alcance, docente y rango)."""
+    if desde and hasta and desde > hasta:
+        raise HTTPException(status_code=_422, detail="desde no puede ser posterior a hasta")
+    filtro: dict[str, Any] = {}
+    if alcance == "todas":
+        if not es_gestor(actor):
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Solo jefatura o administración pueden ver los expedientes de todo el profesorado",
+            )
+        if docente_id:
+            filtro["docente_id"] = docente_id
+    else:
+        if docente_id and docente_id != actor.id:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Para ver los expedientes de otro docente usa alcance=todas",
+            )
+        filtro["docente_id"] = actor.id
+    if desde:
+        filtro["fecha_fin"] = {"$gte": desde.isoformat()}
+    if hasta:
+        filtro["fecha_inicio"] = {"$lte": hasta.isoformat()}
+    if estado:
+        filtro["estado"] = estado
+    return filtro
+
+
+async def obtener(db: AsyncIOMotorDatabase, actor: UsuarioPublic, ausencia_id: str) -> Ausencia:
+    """RF-8: detalle para el dueño y los gestores."""
+    doc = await cargar(db, COLLECTION, ausencia_id, "Ausencia no encontrada")
+    exigir_dueno_o_gestor(doc, actor, "No puedes ver la ausencia de otro docente")
+    franjas = await franja_service.listar(db)
+    doc = await promover(db, COLLECTION, doc, ahora(), franjas)
+    return (await _a_modelos(db, [doc], franjas))[0]
