@@ -572,3 +572,22 @@ async def test_trabajador_procesa_y_se_cancela(db, google: GoogleFalso, monkeypa
     with pytest.raises(asyncio.CancelledError):
         await tarea
     assert _evento_de(google, gid, uid) is not None
+
+
+@pytest.mark.asyncio
+async def test_retirar_guardia_borra_su_evento_huerfano(db, google: GoogleFalso) -> None:
+    """F3-06 RF-3: una guardia retirada (G-2) no deja su evento en el Calendar de quien la cubría."""
+    a = await _docente_de_guardia("Docente A")
+    await _conectar(google, a)
+    gid = await _guardia(a)
+    await _encolar(gid)
+    await google_calendar_service.procesar_pendientes(db)
+    assert _evento_de(google, gid, a) is not None
+
+    assert await guardia_service.retirar_guardias_de(db, "ausente", LUNES, LUNES, []) == 1
+    assert await db["guardias"].count_documents({}) == 0
+    pendiente = await db["calendar_pendientes"].find_one({"guardia_id": gid})
+    assert pendiente["huerfanos"] == {a: google_calendar_service.id_evento(gid, a)}
+    assert await google_calendar_service.procesar_pendientes(db) == 1
+    assert _evento_de(google, gid, a) is None
+    assert await db["calendar_pendientes"].count_documents({}) == 0

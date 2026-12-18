@@ -125,6 +125,45 @@ class ConvivenciaPorMes(BaseModel):
     franjas_previstas: int
 
 
+class TotalPorClave(BaseModel):
+    clave: str
+    total: int
+
+
+class TotalPorMes(BaseModel):
+    mes: str
+    total: int
+
+
+class GuardiasCurso(BaseModel):
+    generadas: int = 0
+    cubiertas: int = 0
+    porcentaje_cubiertas: float = 0.0
+
+
+class DashboardAusencias(BaseModel):
+    """KPI 4: ausencias del profesorado del curso (solo agregados, F3-06 RF-6)."""
+
+    curso_escolar: str
+    total: int
+    anuladas: int
+    docentes_distintos: int
+    por_tipo: list[TotalPorClave]
+    por_mes: list[TotalPorMes]
+    guardias: GuardiasCurso
+
+
+class DashboardComisiones(BaseModel):
+    """KPI 9: comisiones de servicio gestionadas en el curso (solo agregados, F3-06 RF-7)."""
+
+    curso_escolar: str
+    total: int
+    anuladas: int
+    docentes_distintos: int
+    por_estado: list[TotalPorClave]
+    por_mes: list[TotalPorMes]
+
+
 class DashboardConvivencia(BaseModel):
     """KPI 8: uso del aula de convivencia sin nombres ni ids de alumnos (F3-04 RF-11)."""
 
