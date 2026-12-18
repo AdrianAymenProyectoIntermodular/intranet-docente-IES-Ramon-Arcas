@@ -73,6 +73,7 @@ Estados (`AusenciaEstado`, se reutiliza para comisiones): `registrada`, `pendien
   - **Solape → 409:** el docente ya tiene una ausencia o comisión **no anulada** que coincide en algún día y franja (día completo coincide con todo).
 - **RF-2 Registro en nombre de otro.** `docente_id` en el cuerpo solo lo pueden usar los gestores (para un docente `activo`; si no existe o no está activo → 422). Un docente que manda un `docente_id` distinto del suyo → **403**. Se guarda `registrada_por_id`.
 - **RF-3 Extraescolar.** Con `tipo = extraescolar` son obligatorios `actividad` y `participantes` (ids de usuarios `activos`, sin repetir, máx. 40). El creador se añade siempre como participante. El servidor crea **una ausencia por participante** con el mismo `actividad_id` (generado) y los mismos datos, y devuelve 201 con la del creador (o la del `docente_id` indicado por un gestor). Es **todo o nada**: si algún participante no existe, no está activo o tiene un solape, no se crea ninguna y se responde 422 o 409 con los nombres afectados en `detail`. Cada participante firma su propia ausencia (memoria §5.4.3: «queda marcado automáticamente como ausente»).
+- **RF-3b Directorio del personal (añadido el 18-12-2026, D-12).** Para que la PWA pueda ofrecer los participantes de RF-3 a cualquier docente (`GET /usuarios` es solo de `admin` / `jefatura`), `GET /usuarios/directorio` devuelve a cualquier cuenta activa el personal en estado `activo`, ordenado por nombre, solo con `{id, name, departamento}`: sin email, DNI, teléfono, roles ni horario (minimización). Sin paginar. No se audita (no expone más de lo que ya muestran los `*_nombre` de otras respuestas).
 - **RF-4 Justificante (I3-04).** `POST /ausencias/{id}/justificante` (multipart `archivo` + `motivo`):
   - Solo el dueño (403 al resto, también a gestores: el documento es del docente).
   - Solo `tipo = generica` y estado `pendiente_justificante`; antes del fin o en otro estado → 409 («Podrás subir el justificante a partir del …» cuando aún no ha pasado el fin).
@@ -190,6 +191,7 @@ Fuente canónica: `openapi/openapi.yaml` (etiquetas `Ausencias` y `Comisiones`).
 | GET | `/api/v1/ausencias/{id}/justificante` | dueño, gestor | — | 200 binario · 401 · 403 · 404 |
 | GET | `/api/v1/ausencias/{id}/pdf` | dueño, gestor | — | 200 PDF · 401 · 403 · 404 · 409 |
 | POST | `/api/v1/ausencias/{id}/firma` | dueño | `FirmaRequest` | 200 `Ausencia` · 401 · 403 · 404 · 409 · 422 · 501 |
+| GET | `/api/v1/usuarios/directorio` | activo | — | 200 `UsuarioDirectorio[]` · 401 · 403 (RF-3b) |
 | POST | `/api/v1/comisiones` | activo (gestor para `docente_id` ajeno) | `ComisionCreate` | 201 `Comision` + `Location` · 401 · 403 · 409 · 422 |
 | GET | `/api/v1/comisiones` | activo (`alcance=todas`: gestor) | query | 200 `ComisionPaginated` · 401 · 403 · 422 |
 | GET | `/api/v1/comisiones/{id}` | dueño, gestor | — | 200 `Comision` · 401 · 403 · 404 |
@@ -293,6 +295,7 @@ Pytest contra Mongo de test, con reloj inyectado. Cada criterio, al menos un tes
 | D-9 | AutoFirma | 501 documentado en esta fase | Memoria: mejor esfuerzo | Integrar ya AutoFirma (depende del equipo del usuario) |
 | D-10 | Aprobación de comisiones por dirección | **Fuera de alcance**: la memoria solo pide formulario, PDF y firma | No inventar requisitos | Estado `aprobada` (PENDIENTE DE DECISIÓN si el profesorado lo pide) |
 | D-11 | `directiva` y justificantes | No ve expedientes individuales, solo KPIs | Datos de salud (RGPD art. 9), igual que en convivencia | Que directiva lo vea todo |
+| D-12 | Elegir participantes de una extraescolar sin ser gestor | `GET /usuarios/directorio` con solo `id`, `name` y `departamento` del personal activo, para cualquier cuenta activa (RF-3b) | RF-3 deja que cualquier docente cree la extraescolar, pero no había forma de conocer los ids de los compañeros | Que solo los gestores elijan participantes (el docente tendría que pedírselo a jefatura) |
 
 ## 12. Registro
 
@@ -301,3 +304,4 @@ Pytest contra Mongo de test, con reloj inyectado. Cada criterio, al menos un tes
 | 17-12-2026 | Borrador redactado por Adrián (I3-01, parte de ausencias y comisiones) y publicado en `openapi.yaml` y `api-contract.md`. Pendiente de revisión de Aymen. |
 | 18-12-2026 | G-1, G-2, G-6, G-7 y G-8 implementados por Adrián en [F3-06](F3-06-enganches-ausencias-kpis.md). `retirar_guardias_de` admite además `excluir_expediente_id` (llamarla antes de marcar `anulada`, con el id del expediente). |
 | 18-12-2026 | Revisión de Aymen: spec **aprobada** sin cambios de contrato; D-1…D-11 aceptadas (PD-5 cerrada). Empieza I3-03. |
+| 18-12-2026 | Al programar la PWA (I3-07), Aymen añade RF-3b y D-12: `GET /usuarios/directorio` para elegir participantes (cambio de contrato propuesto a Adrián con su PR a la spec, antes del código). |
