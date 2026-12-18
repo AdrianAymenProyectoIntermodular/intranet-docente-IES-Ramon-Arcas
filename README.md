@@ -97,6 +97,30 @@ Compose espera a que Mongo y Redis estén healthy antes de arrancar el backend. 
 4. Login Google en el front → `POST /api/v1/auth/google` ok.
 5. Tras login (o F5 con cookie): `GET /api/v1/auth/me` devuelve identidad, roles y estado.
 
+## Capturas
+
+Generadas con los datos ficticios del seed sobre el stack local (`node docs/capturas/capturar.mjs`; cómo regenerarlas en [docs/capturas](docs/capturas/README.md)).
+
+| Inicio («Tu día») | Inicio (móvil) | Solicitudes (móvil) |
+|---|---|---|
+| ![Inicio](docs/capturas/inicio.png) | ![Inicio en móvil](docs/capturas/inicio-movil.png) | ![Solicitudes en móvil](docs/capturas/solicitudes-movil.png) |
+
+| Tablón de anuncios | Solicitudes RMI, compras y RRSS | Horario semanal |
+|---|---|---|
+| ![Tablón de anuncios](docs/capturas/anuncios.png) | ![Solicitudes](docs/capturas/solicitudes.png) | ![Horario semanal](docs/capturas/horario.png) |
+
+| FEM: mapa de empresas | Indicadores de dirección | Retrasos |
+|---|---|---|
+| ![Mapa de empresas FEM](docs/capturas/fem-mapa.png) | ![Indicadores de dirección](docs/capturas/direccion.png) | ![Registro de retrasos](docs/capturas/retrasos.png) |
+
+| Usuarios y roles | Franjas del centro | Mi perfil |
+|---|---|---|
+| ![Usuarios y roles](docs/capturas/usuarios.png) | ![Franjas del centro](docs/capturas/franjas.png) | ![Mi perfil](docs/capturas/perfil.png) |
+
+| Horario (móvil) |
+|---|
+| ![Horario en móvil](docs/capturas/horario-movil.png) |
+
 ## Ver el contrato en Swagger Editor
 
 1. Abre [https://editor.swagger.io](https://editor.swagger.io)
@@ -118,6 +142,7 @@ Compose espera a que Mongo y Redis estén healthy antes de arrancar el backend. 
 | [openapi/openapi.yaml](openapi/openapi.yaml) | Contrato OpenAPI |
 | [backend/README.md](backend/README.md) | Arranque API, auth, tests |
 | [frontend/README.md](frontend/README.md) | Arranque PWA y sesión |
+| [docs/capturas/README.md](docs/capturas/README.md) | Capturas de la PWA y cómo regenerarlas |
 
 ## Estructura
 
@@ -136,3 +161,7 @@ Compose espera a que Mongo y Redis estén healthy antes de arrancar el backend. 
 3. Fase 3: guardias, ausencias, justificante, PDF y firma manuscrita (AutoFirma = mejor esfuerzo), convivencia y comisiones. Estado tarea a tarea y responsables en [docs/seguimiento.md](docs/seguimiento.md).
 4. Runtime de notificaciones sobre la norma `{detail}`.
 5. Definir en contrato (fase correspondiente) los módulos aún fuera de OpenAPI.
+
+## Licencia
+
+[MIT](LICENSE) © 2026 Adrián Rosel Martínez y Aymen Hadane El Mouadan.
