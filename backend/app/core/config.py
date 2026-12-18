@@ -70,6 +70,9 @@ class Settings(BaseSettings):
     ia_api_key: str = ""
     ia_modelo: str = ""
 
+    # Nombre del centro en la cabecera de los PDF de ausencias y comisiones (F3-05 §5.3).
+    centro_nombre: str = "IES Ramón Arcas Meca (Lorca)"
+
     # Geocodificación de empresas FEM (Nominatim / OpenStreetMap).
     geocodificacion_activa: bool = True
     nominatim_url: str = "https://nominatim.openstreetmap.org/search"

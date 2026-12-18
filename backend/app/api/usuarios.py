@@ -13,6 +13,7 @@ from app.models.usuario import (
     Role,
     UsuarioCreate,
     UsuarioDatosPersonales,
+    UsuarioDirectorio,
     UsuarioEstado,
     UsuarioMePatch,
     UsuarioPatch,
@@ -99,6 +100,13 @@ async def get_me_datos(current: CurrentActiveUser) -> UsuarioDatosPersonales:
 async def get_me_horario(current: CurrentActiveUser) -> Horario:
     """Horario semanal propio (arranque PWA); requiere cuenta activa."""
     return await usuario_service.get_horario(get_db(), current.id)
+
+
+# Fase 3 (Aymen, F3-05 RF-3b): antes de "/{id}" para que "directorio" no se lea como un id.
+@router.get("/directorio", response_model=list[UsuarioDirectorio])
+async def get_directorio(_current: CurrentActiveUser) -> list[UsuarioDirectorio]:
+    """Personal activo con solo id, nombre y departamento (p. ej. participantes de una extraescolar)."""
+    return await usuario_service.directorio(get_db())
 
 
 @router.get("/{id}", response_model=UsuarioPublic)

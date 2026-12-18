@@ -115,6 +115,15 @@ export const ACCION_AUDITORIA: Record<string, string> = {
   'convivencia.aula_consultar': 'Consultó el aula de convivencia',
   'convivencia.aula_denegado': 'Acceso denegado al aula de convivencia',
   'convivencia.asistencia': 'Marcó asistencia en convivencia',
+  // Fase 3 (Aymen): ausencias y comisiones de servicio
+  'ausencias.crear': 'Registró una ausencia',
+  'ausencias.anular': 'Anuló una ausencia',
+  'ausencias.justificante': 'Subió el justificante de una ausencia',
+  'ausencias.justificante.leer': 'Consultó el justificante de una ausencia',
+  'ausencias.firmar': 'Firmó una ausencia',
+  'comisiones.crear': 'Registró una comisión de servicio',
+  'comisiones.anular': 'Anuló una comisión de servicio',
+  'comisiones.firmar': 'Firmó una comisión de servicio',
 }
 
 const euros = new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR' })

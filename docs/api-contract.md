@@ -69,6 +69,7 @@ Usuarios, retrasos, notificaciones y auditoría sí usan `{ items, page, limit, 
 | PATCH | `/api/v1/usuarios/me` | Auth | — | Rectificar datos propios (RGPD): `name`, `dni`, `telefono` |
 | GET | `/api/v1/usuarios/me/datos` | Auth | — | Exportar datos personales propios (RGPD) |
 | GET | `/api/v1/usuarios/me/horario` | Auth | — | Horario semanal propio |
+| GET | `/api/v1/usuarios/directorio` | Auth | — (cuenta activa) | Personal activo ordenado por nombre, solo `{id, name, departamento}` (sin email, DNI ni teléfono): para elegir participantes de una extraescolar ([F3-05](specs/F3-05-ausencias-comisiones.md) RF-3b) |
 | GET | `/api/v1/usuarios/{id}` | Auth | `admin` o propio | Detalle |
 | GET | `/api/v1/usuarios/{id}/horario` | Auth | `admin`, `jefatura` o propio | Horario de un docente con su `version` (sin horario asignado: `dias` vacío, nunca un horario inventado) |
 | PUT | `/api/v1/usuarios/{id}/horario` | Auth | `admin`, `jefatura` | Sustituir el horario semanal con `{version, dias}`; cada bloque referencia una `franja` del centro y el servidor rellena `inicio`/`fin`. `404`, `409` (sin franjas, `version` obsoleta o guardia de convivencia ocupada), `422` |

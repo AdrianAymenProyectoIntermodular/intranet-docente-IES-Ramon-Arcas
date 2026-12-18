@@ -1048,3 +1048,54 @@ html.modal-open {
   color: var(--aviso);
   font-size: var(--fs-sm);
 }
+
+/* Fase 3 (Aymen): firma manuscrita en pantalla (components/SignaturePad.tsx, F3-05 RF-15) */
+.signature-pad {
+  display: grid;
+  gap: var(--s-2);
+}
+.signature-pad-area {
+  position: relative;
+  border: 1.5px dashed var(--borde-fuerte);
+  border-radius: var(--r-md);
+  background: var(--superficie);
+  overflow: hidden;
+  transition: border-color var(--t-fast) var(--ease);
+}
+.signature-pad-area:not(.is-empty) {
+  border-style: solid;
+  border-color: var(--sol);
+}
+.signature-pad-canvas {
+  display: block;
+  /* Sin esto, el dedo desplazaría la página en vez de firmar. */
+  touch-action: none;
+  cursor: crosshair;
+}
+.signature-pad-area:focus-within {
+  box-shadow: 0 0 0 3px var(--sol-ring);
+}
+.signature-pad-placeholder {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s-2);
+  color: var(--tinta-3);
+  font-size: var(--fs-sm);
+  pointer-events: none;
+}
+.signature-pad-line {
+  position: absolute;
+  left: var(--s-6);
+  right: var(--s-6);
+  bottom: 38px;
+  border-bottom: 1px solid var(--borde);
+  pointer-events: none;
+}
+.signature-pad-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--s-2);
+}
