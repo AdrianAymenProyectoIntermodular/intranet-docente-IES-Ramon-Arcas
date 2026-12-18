@@ -3,11 +3,12 @@
 from datetime import date
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, Query, Response, status
+from fastapi import APIRouter, Body, Query, Response, status
 
+from app.api.ausencias import respuesta_pdf
 from app.core.database import get_db
 from app.core.deps import CurrentActiveUser
-from app.models.ausencia import AusenciaEstado
+from app.models.ausencia import AnulacionRequest, AusenciaEstado, FirmaRequest
 from app.models.comision import Comision, ComisionCreate, ComisionPaginated
 from app.services import comision_service
 
@@ -49,3 +50,25 @@ async def list_comisiones(
 @router.get("/{id}", response_model=Comision)
 async def get_comision(id: str, current: CurrentActiveUser) -> Comision:
     return await comision_service.obtener(get_db(), current, id)
+
+
+@router.post("/{id}/anulacion", response_model=Comision)
+async def anular_comision(
+    id: str,
+    current: CurrentActiveUser,
+    payload: Annotated[AnulacionRequest | None, Body()] = None,
+) -> Comision:
+    """Anula la comisión y retira las guardias pendientes que generó."""
+    return await comision_service.anular(get_db(), current, id, motivo=payload.motivo if payload else None)
+
+
+@router.get("/{id}/pdf", response_class=Response)
+async def descargar_pdf(id: str, current: CurrentActiveUser) -> Response:
+    """PDF de la comisión: al vuelo si no está firmada; el firmado guardado si lo está."""
+    return respuesta_pdf(await comision_service.pdf(get_db(), current, id), f"comision-{id}.pdf")
+
+
+@router.post("/{id}/firma", response_model=Comision)
+async def firmar_comision(id: str, payload: FirmaRequest, current: CurrentActiveUser) -> Comision:
+    """Firma manuscrita: genera y guarda el PDF definitivo; la comisión pasa a `firmada`."""
+    return await comision_service.firmar(get_db(), current, id, payload)

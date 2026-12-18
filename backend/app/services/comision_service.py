@@ -1,4 +1,4 @@
-"""Comisiones de servicio (F3-05 §5.2): alta, listado y detalle.
+"""Comisiones de servicio (F3-05 §5.2): alta, listado, detalle, anulación, PDF y firma.
 
 Casi todo es reutilización de `ausencia_service` (validaciones de fechas y franjas, docente titular,
 solape cruzado con ausencias, auditoría con compensación) y de `flujo_firma`. Mismo reloj
@@ -14,6 +14,7 @@ from typing import Any
 from motor.motor_asyncio import AsyncIOMotorDatabase
 from pymongo import ASCENDING, DESCENDING
 
+from app.models.ausencia import FirmaRequest
 from app.models.comision import Comision, ComisionCreate, ComisionPaginated, doc_to_comision
 from app.models.franja import Franja
 from app.models.usuario import UsuarioPublic
@@ -117,3 +118,54 @@ async def obtener(db: AsyncIOMotorDatabase, actor: UsuarioPublic, comision_id: s
     doc = await ausencia_service.cargar(db, COLLECTION, comision_id, "Comisión no encontrada")
     ausencia_service.exigir_dueno_o_gestor(doc, actor, "No puedes ver la comisión de otro docente")
     return (await _a_modelos(db, [doc], await franja_service.listar(db)))[0]
+
+
+async def anular(
+    db: AsyncIOMotorDatabase, actor: UsuarioPublic, comision_id: str, *, motivo: str | None = None
+) -> Comision:
+    """RF-7 aplicado a comisiones: mismas reglas y retirada de guardias que las ausencias."""
+    momento = ausencia_service.ahora()
+    franjas = await franja_service.listar(db)
+    doc = await ausencia_service.cargar(db, COLLECTION, comision_id, "Comisión no encontrada")
+    ausencia_service.exigir_dueno_o_gestor(doc, actor, "No puedes anular la comisión de otro docente")
+    anulada = await ausencia_service.anular_expedientes(
+        db,
+        COLLECTION,
+        [doc],
+        actor,
+        momento=momento,
+        franjas=franjas,
+        motivo=motivo,
+        accion="comisiones.anular",
+        recurso_tipo="comision",
+        sujeto=SUJETO,
+    )
+    return (await _a_modelos(db, anulada, franjas))[0]
+
+
+async def pdf(db: AsyncIOMotorDatabase, actor: UsuarioPublic, comision_id: str) -> bytes:
+    """RF-12: «Solicitud de comisión de servicio» al vuelo, o la firmada guardada."""
+    doc = await ausencia_service.cargar(db, COLLECTION, comision_id, "Comisión no encontrada")
+    ausencia_service.exigir_dueno_o_gestor(doc, actor, "No puedes ver el PDF de la comisión de otro docente")
+    franjas = await franja_service.listar(db)
+    return await ausencia_service.documento_pdf(db, doc, franjas, ausencia_service.ahora(), sujeto=SUJETO)
+
+
+async def firmar(db: AsyncIOMotorDatabase, actor: UsuarioPublic, comision_id: str, payload: FirmaRequest) -> Comision:
+    """RF-13 aplicado a comisiones."""
+    momento = ausencia_service.ahora()
+    franjas = await franja_service.listar(db)
+    doc = await ausencia_service.cargar(db, COLLECTION, comision_id, "Comisión no encontrada")
+    firmada = await ausencia_service.firmar_expediente(
+        db,
+        COLLECTION,
+        doc,
+        actor,
+        payload,
+        momento=momento,
+        franjas=franjas,
+        accion="comisiones.firmar",
+        recurso_tipo="comision",
+        sujeto=SUJETO,
+    )
+    return (await _a_modelos(db, [firmada], franjas))[0]

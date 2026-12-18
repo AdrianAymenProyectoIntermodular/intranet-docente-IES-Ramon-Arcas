@@ -137,3 +137,110 @@ async def test_listado_y_detalle(client: AsyncClient, monkeypatch: pytest.Monkey
     assert (await client.get(f"{URL}/{ObjectId()}", headers=h)).status_code == 404
     assert (await client.get(f"{URL}/no-es-un-id", headers=h)).status_code == 404
     assert (await client.get(URL)).status_code == 401
+
+
+# --- Anulación, guardias, PDF y firma (RF-11, CA-6…CA-9) --------------------------------------
+
+
+async def test_comision_genera_guardia_y_anularla_la_retira(
+    client: AsyncClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from tests.test_ausencias import con_clases, generar_guardias
+
+    h, ana = await activar(client, monkeypatch, "ana")
+    await con_clases(ana, ["1", "3"])
+    creada = (await client.post(URL, json=comision(franjas=["3"]), headers=h)).json()
+    guardias = await generar_guardias()
+    assert [(g["ausente_id"], g["franja"]) for g in guardias] == [(ana, "3")]  # CA-9: genera guardia
+
+    res = await client.post(f"{URL}/{creada['id']}/anulacion", json={"motivo": "Se aplaza la jornada"}, headers=h)
+    assert res.status_code == 200, res.text
+    body = res.json()
+    assert body["estado"] == "anulada" and body["motivo_anulacion"] == "Se aplaza la jornada"
+    assert await get_db()["guardias"].count_documents({}) == 0
+    assert await generar_guardias() == []
+    assert await get_db()["auditoria"].count_documents({"accion": "comisiones.anular"}) == 1
+    otra = await client.post(f"{URL}/{creada['id']}/anulacion", headers=h)
+    assert otra.status_code == 409 and otra.json()["detail"].startswith("La comisión está en anulada")
+
+
+async def test_anulacion_reglas_de_dueno_y_gestor(client: AsyncClient, monkeypatch: pytest.MonkeyPatch, reloj: Reloj) -> None:
+    h, _ = await activar(client, monkeypatch, "ana")
+    he, _ = await activar(client, monkeypatch, "eva")
+    hj, _ = await activar(client, monkeypatch, "jefe", [Role.jefatura])
+    creada = (await client.post(URL, json=comision(), headers=h)).json()
+    assert (await client.post(f"{URL}/{creada['id']}/anulacion", headers=he)).status_code == 403
+    reloj.momento = madrid(LUNES, "08:15")
+    assert (await client.post(f"{URL}/{creada['id']}/anulacion", headers=h)).status_code == 403
+    assert (await client.post(f"{URL}/{creada['id']}/anulacion", headers=hj)).status_code == 200
+
+
+async def test_anulacion_con_guardia_cubierta_409(client: AsyncClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    from tests.test_ausencias import con_clases, generar_guardias
+
+    h, ana = await activar(client, monkeypatch, "ana")
+    await con_clases(ana, ["1"])
+    creada = (await client.post(URL, json=comision(), headers=h)).json()
+    guardia = (await generar_guardias())[0]
+    await get_db()["guardias"].update_one({"_id": guardia["_id"]}, {"$set": {"estado": "cubierta"}})
+    assert (await client.post(f"{URL}/{creada['id']}/anulacion", headers=h)).status_code == 409
+    assert (await client.get(f"{URL}/{creada['id']}", headers=h)).json()["estado"] == "pendiente_firma"
+
+
+async def test_pdf_y_firma_de_una_comision(client: AsyncClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    import hashlib
+
+    from tests.test_ausencias import con_dni, firma_valida, texto_pdf
+
+    for col in ("documentos.files", "documentos.chunks"):
+        await get_db()[col].delete_many({})
+    h, ana = await activar(client, monkeypatch, "ana")
+    he, _ = await activar(client, monkeypatch, "eva")
+    hj, _ = await activar(client, monkeypatch, "jefe", [Role.jefatura])
+    await con_dni(client, h)
+    await con_dni(client, hj)
+    creada = (await client.post(URL, json=comision(observaciones="Salida en coche oficial"), headers=h)).json()
+
+    pdf = await client.get(f"{URL}/{creada['id']}/pdf", headers=h)
+    assert pdf.status_code == 200
+    assert pdf.headers["content-disposition"] == f'inline; filename="comision-{creada["id"]}.pdf"'
+    contenido = texto_pdf(pdf.content)
+    for esperado in ("Solicitud de comisión de servicio", ORGANISMO, "CPR Región de Murcia, Murcia", "Salida en coche oficial"):
+        assert esperado in contenido
+    assert (await client.get(f"{URL}/{creada['id']}/pdf", headers=hj)).status_code == 200
+    assert (await client.get(f"{URL}/{creada['id']}/pdf", headers=he)).status_code == 403
+
+    assert (await client.post(f"{URL}/{creada['id']}/firma", json=firma_valida(), headers=hj)).status_code == 403
+    assert (await client.post(f"{URL}/{creada['id']}/firma", json=firma_valida("autofirma"), headers=h)).status_code == 501
+    firmada = await client.post(f"{URL}/{creada['id']}/firma", json=firma_valida(), headers=h)
+    assert firmada.status_code == 200 and firmada.json()["estado"] == "firmada"
+    guardado = (await client.get(f"{URL}/{creada['id']}/pdf", headers=h)).content
+    assert hashlib.sha256(guardado).hexdigest() == firmada.json()["documento_sha256"]
+    assert "Firmado en pantalla" in texto_pdf(guardado)
+    documento = await get_db()["documentos.files"].find_one({})
+    assert documento["metadata"]["tipo_expediente"] == "comision" and documento["metadata"]["docente_id"] == ana
+    assert await get_db()["auditoria"].count_documents({"accion": "comisiones.firmar"}) == 1
+    assert (await client.post(f"{URL}/{creada['id']}/firma", json=firma_valida(), headers=h)).status_code == 409
+
+
+async def test_pdf_de_una_comision_anulada_409(client: AsyncClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    h, _ = await activar(client, monkeypatch, "ana")
+    creada = (await client.post(URL, json=comision(), headers=h)).json()
+    await client.post(f"{URL}/{creada['id']}/anulacion", headers=h)
+    res = await client.get(f"{URL}/{creada['id']}/pdf", headers=h)
+    assert res.status_code == 409 and "anulada" in res.json()["detail"]
+
+
+async def test_tras_cambio_tambien_para_comisiones(client: AsyncClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    from app.services import ausencia_service
+
+    eventos: list[str] = []
+
+    async def registrar(_db: object, _doc: dict, evento: str) -> None:
+        eventos.append(evento)
+
+    monkeypatch.setattr(ausencia_service, "_tras_cambio", registrar)
+    h, _ = await activar(client, monkeypatch, "ana")
+    creada = (await client.post(URL, json=comision(), headers=h)).json()
+    await client.post(f"{URL}/{creada['id']}/anulacion", headers=h)
+    assert eventos == ["creada", "anulada"]
