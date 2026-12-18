@@ -1,4 +1,4 @@
-"""Borrador de publicaciones RRSS con proveedor intercambiable (plantilla temporal)."""
+"""Borrador de publicaciones RRSS con proveedor intercambiable (`prompt` por defecto, IA-1; `plantilla`)."""
 
 import os
 import re
@@ -26,6 +26,7 @@ from app.models.usuario import Role, UsuarioEstado, UsuarioPatch
 from app.services import auth_service, ia, usuario_service
 from app.services.ia import Borrador, EntradaBorrador, ErrorGeneracion
 from app.services.ia.plantilla import GeneradorPlantilla, hashtag
+from app.services.ia.prompt import GeneradorPrompt
 
 
 @pytest_asyncio.fixture
@@ -73,8 +74,9 @@ async def test_plantilla_no_inventa() -> None:
 
 
 @pytest.mark.asyncio
-async def test_borrador_al_crear(ctx: tuple[AsyncClient, dict[str, str]]) -> None:
+async def test_borrador_al_crear(ctx: tuple[AsyncClient, dict[str, str]], monkeypatch: pytest.MonkeyPatch) -> None:
     client, h = ctx
+    monkeypatch.setattr(get_settings(), "ia_proveedor", "plantilla")
     creado = await client.post("/api/v1/tickets", headers=h, json=RRSS)
     assert creado.status_code == 201
     assert creado.json()["borrador"]["estado"] == "pendiente"
@@ -116,3 +118,36 @@ async def test_regenerar_y_errores(ctx: tuple[AsyncClient, dict[str, str]], monk
     assert otro.json()["borrador"] is None
     no_rrss = await client.post(f"/api/v1/tickets/{otro.json()['id']}/borrador", headers=h)
     assert no_rrss.status_code == 422
+
+
+@pytest.mark.asyncio
+async def test_prompt_lleva_los_datos_y_las_reglas() -> None:
+    """IA-1: el prompt incluye todo lo que escribió el docente y prohíbe inventar o nombrar alumnos."""
+    entrada = EntradaBorrador(
+        titulo="Feria de empleo",
+        departamento="Informática",
+        descripcion="Visita de empresas locales.",
+        imagenes=["feria1.jpg", "feria2.jpg"],
+    )
+    borrador = await GeneradorPrompt().generar(entrada)
+    assert borrador.proveedor == "prompt"
+    for dato in ("Feria de empleo", "Informática", "Visita de empresas locales.", "feria1.jpg, feria2.jpg"):
+        assert dato in borrador.texto
+    assert "no inventes" in borrador.texto
+    assert "No incluyas nombres ni datos de alumnos" in borrador.texto
+    assert "#IESRamonArcas #Lorca #Informatica" in borrador.texto
+
+
+@pytest.mark.asyncio
+async def test_prompt_es_el_proveedor_por_defecto(
+    ctx: tuple[AsyncClient, dict[str, str]], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    client, h = ctx
+    monkeypatch.setattr(get_settings(), "ia_proveedor", "")
+    assert ia.obtener_generador().nombre == "prompt"
+    await client.post("/api/v1/tickets", headers=h, json=RRSS)
+    borrador = (await client.get("/api/v1/tickets?tipo=rrss", headers=h)).json()[0]["borrador"]
+    assert borrador["estado"] == "listo"
+    assert borrador["proveedor"] == "prompt"
+    assert "Semana de la Ciencia" in borrador["texto"]
+    assert borrador["texto"].startswith("Actúa como responsable de redes sociales")

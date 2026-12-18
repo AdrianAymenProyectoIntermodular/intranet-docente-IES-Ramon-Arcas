@@ -204,7 +204,7 @@ La intranet se implementará dividiendo claramente el frontend del backend:
 Decisiones acordadas que concretan o matizan la memoria para este repositorio:
 
 - **Frontend:** se eligió React + Vite + TypeScript (5.13 permite React o Vue).
-- **RRSS con IA (5.2.3):** por indicación del profesorado, de momento el borrador lo genera un **mock** (generador `plantilla`, sin IA real) detrás de la interfaz `GeneradorBorrador` de `backend/app/services/ia/`. El proveedor real se elige con `IA_PROVEEDOR` y sigue **PENDIENTE DE DECISIÓN**. El resto del flujo (ticket, cola, copiar texto, descargar imágenes) usa el backend real.
+- **RRSS con IA (5.2.3):** el centro no conecta ningún proveedor de IA. El ticket lleva un **prompt** (generador `prompt`, [IA-1](specs/IA-1-prompt-rrss.md)) que el administrador de RRSS copia en la IA que use para obtener el texto; nada se publica automáticamente.
 - **Sin datos simulados en la PWA:** todas las vistas consumen la API real; los módulos sin API aparecen como "En desarrollo".
 - **Estados del ticket (5.7):** el repositorio usa `abierto → en_proceso → resuelto → cerrado`. Equivalencia con la memoria: *pendiente* = `abierto`, *en curso* = `en_proceso`, *finalizado* = `resuelto` / `cerrado` (`cerrado` es el archivo definitivo tras la resolución).
 - **Responsables por competencias (5.9.1):** los perfiles de secretaría, responsable de RMI o administrador de RRSS son el rol `responsable_ticket` más `competencias` (`compras`, `rmi`, `rrss`), no roles nuevos. Ver [roles-and-permissions.md](roles-and-permissions.md).
