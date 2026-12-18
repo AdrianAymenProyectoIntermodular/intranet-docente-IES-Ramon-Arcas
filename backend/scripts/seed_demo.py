@@ -17,6 +17,7 @@ import asyncio
 import random
 from datetime import UTC, date, datetime, timedelta
 from typing import Any
+from zoneinfo import ZoneInfo
 
 from bson import ObjectId
 from motor.motor_asyncio import AsyncIOMotorClient, AsyncIOMotorDatabase
@@ -210,6 +211,9 @@ async def limpiar(db: AsyncIOMotorDatabase) -> None:
         "retrasos",
         "emplazamientos",
         "fem_empresas",
+        # Fase 3 (Aymen): ausencias y comisiones de servicio.
+        "ausencias",
+        "comisiones",
     ):
         await db[col].delete_many(SEED)
 
@@ -594,6 +598,84 @@ async def sembrar_emplazamientos(
     return len(docs)
 
 
+# --- Fase 3 (Aymen): ausencias y comisiones de servicio (F3-05 §6) ---------------------------
+
+
+def _laborable(desde: date, pasos: int) -> date:
+    """Día de lunes a viernes a `pasos` días lectivos de `desde` (negativo = hacia atrás)."""
+    dia, paso = desde, 1 if pasos >= 0 else -1
+    restantes = abs(pasos)
+    while restantes or dia.weekday() > 4:
+        dia += timedelta(days=paso)
+        if dia.weekday() <= 4:
+            restantes -= 1
+    return dia
+
+
+def _expediente(docente: dict[str, Any], dia: date, estado: str, **extra: Any) -> dict[str, Any]:
+    """Documento con el esquema que leen las guardias (docente_id, fechas ISO, franjas; vacía = día completo)."""
+    return {
+        **SEED,
+        "docente_id": str(docente["_id"]),
+        "estado": estado,
+        "fecha_inicio": dia.isoformat(),
+        "fecha_fin": dia.isoformat(),
+        "franjas": [],
+        "motivo": None,
+        "registrada_por_id": str(docente["_id"]),
+        "firmada": False,
+        "firma_proveedor": None,
+        "firmada_en": None,
+        "documento_id": None,
+        "documento_sha256": None,
+        "creado_en": now(),
+        "actualizado_en": now(),
+        **extra,
+    }
+
+
+async def sembrar_ausencias_y_comisiones(db: AsyncIOMotorDatabase, docentes: list[dict[str, Any]]) -> tuple[int, int]:
+    """
+    Un expediente de cada estado relevante, sin solapes, alrededor de hoy (Europe/Madrid). Sin firmadas:
+    un PDF firmado necesita la firma real del docente. Datos ficticios.
+    """
+    if len(docentes) < 4:
+        return 0, 0
+    hoy = datetime.now(ZoneInfo("Europe/Madrid")).date()
+    a, b, c, d = docentes[:4]
+    actividad_id = str(ObjectId())
+    ausencias = [
+        _expediente(a, _laborable(hoy, -2), "pendiente_justificante", tipo="generica", franjas=["2", "3"],
+                    motivo="Revisión médica programada"),
+        _expediente(a, _laborable(hoy, 3), "pendiente_firma", tipo="administrativa",
+                    motivo="Gestiones administrativas personales"),
+        _expediente(b, _laborable(hoy, 2), "registrada", tipo="generica", franjas=["1"], motivo="Cita médica"),
+        _expediente(c, _laborable(hoy, -1), "anulada", tipo="administrativa", motivo="Asuntos propios",
+                    anulada_en=now(), anulada_por_id=str(c["_id"]), motivo_anulacion="Al final no fue necesario"),
+        *[
+            _expediente(p, _laborable(hoy, 5), "pendiente_firma", tipo="extraescolar",
+                        actividad="Visita al Castillo de Lorca", actividad_id=actividad_id,
+                        registrada_por_id=str(b["_id"]))
+            for p in (b, c)
+        ],
+    ]
+    for doc in ausencias:
+        doc.setdefault("actividad", None)
+        doc.setdefault("actividad_id", None)
+        doc.setdefault("justificante", None)
+    comisiones = [
+        _expediente(d, _laborable(hoy, 4), "pendiente_firma", motivo="Jornada de coordinación de la FP Dual",
+                    organismo="Consejería de Educación y Formación Profesional",
+                    lugar="CPR Región de Murcia, Murcia", observaciones=None),
+        _expediente(a, _laborable(hoy, 8), "pendiente_firma", franjas=["4", "5"],
+                    motivo="Reunión de tutores de FEM", organismo="Consejería de Educación y Formación Profesional",
+                    lugar="IES Ibáñez Martín, Lorca", observaciones="Salida tras el recreo"),
+    ]
+    await db["ausencias"].insert_many(ausencias)
+    await db["comisiones"].insert_many(comisiones)
+    return len(ausencias), len(comisiones)
+
+
 async def main(admin_email: str | None) -> None:
     settings = get_settings()
     if settings.environment != "development":
@@ -621,11 +703,14 @@ async def main(admin_email: str | None) -> None:
         alumnos, n_retrasos = await sembrar_alumnos_y_retrasos(db, docentes)
         n_alumnos = len(alumnos)
         n_emplazamientos = await sembrar_emplazamientos(db, alumnos, docentes)
+        # Fase 3 (Aymen): la cuenta del admin, si se indica, también tiene ausencias y comisiones.
+        con_admin = [admin, *docentes] if admin_email else docentes
+        n_ausencias, n_comisiones = await sembrar_ausencias_y_comisiones(db, con_admin)
         print(
             "Seed completado en "
             f"'{settings.mongodb_db}': {len(usuarios)} usuarios, {n_anuncios} anuncios, "
             f"{n_tickets} tickets, {n_fem} alumnos FEM, {n_alumnos} alumnos, {n_retrasos} retrasos, "
-            f"{n_emplazamientos} emplazamientos."
+            f"{n_emplazamientos} emplazamientos, {n_ausencias} ausencias, {n_comisiones} comisiones."
         )
     finally:
         client.close()
