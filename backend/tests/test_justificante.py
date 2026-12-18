@@ -173,3 +173,60 @@ async def test_comparte_el_limite_de_subidas(client: AsyncClient, monkeypatch: p
     assert (await client.post(f"{URL}/{ausencia['id']}/justificante", files=archivo(), headers=h)).status_code == 200
     res = await client.post(f"{URL}/{ausencia['id']}/justificante", files=archivo(), headers=h)
     assert res.status_code == 429 and "Retry-After" in res.headers
+
+
+# --- Descarga (RF-5) -----------------------------------------------------------------------
+
+
+async def test_descarga_dueno_y_gestor_y_auditoria_de_terceros(
+    client: AsyncClient, monkeypatch: pytest.MonkeyPatch, reloj: Reloj
+) -> None:
+    h, ana = await activar(client, monkeypatch, "ana")
+    hj, jefe = await activar(client, monkeypatch, "jefe", [Role.jefatura])
+    ha, _ = await activar(client, monkeypatch, "admin", [Role.admin])
+    ausencia = await generica_terminada(client, h, reloj, motivo="Médico")
+    await client.post(f"{URL}/{ausencia['id']}/justificante", files=archivo("parte médico.pdf"), headers=h)
+
+    propia = await client.get(f"{URL}/{ausencia['id']}/justificante", headers=h)
+    assert propia.status_code == 200 and propia.content == PDF
+    assert propia.headers["content-type"] == "application/pdf"
+    assert propia.headers["content-disposition"] == "attachment; filename*=UTF-8''parte%20m%C3%A9dico.pdf"
+    assert propia.headers["x-content-type-options"] == "nosniff"
+    assert propia.headers["cache-control"] == "no-store"
+    assert await get_db()["auditoria"].count_documents({"accion": "ausencias.justificante.leer"}) == 0
+
+    for gestor in (hj, ha):
+        assert (await client.get(f"{URL}/{ausencia['id']}/justificante", headers=gestor)).content == PDF
+    lecturas = await get_db()["auditoria"].find({"accion": "ausencias.justificante.leer"}).to_list(None)
+    assert len(lecturas) == 2
+    assert lecturas[0]["usuario_id"] == jefe and lecturas[0]["detalle"]["docente_id"] == ana
+
+
+async def test_descarga_permisos_y_404(client: AsyncClient, monkeypatch: pytest.MonkeyPatch, reloj: Reloj) -> None:
+    h, _ = await activar(client, monkeypatch, "ana")
+    he, _ = await activar(client, monkeypatch, "eva")
+    hd, _ = await activar(client, monkeypatch, "dire", [Role.directiva, Role.docente])
+    ausencia = await generica_terminada(client, h, reloj, motivo="Médico")
+    assert (await client.get(f"{URL}/{ausencia['id']}/justificante", headers=h)).status_code == 404  # aún no hay
+    await client.post(f"{URL}/{ausencia['id']}/justificante", files=archivo(), headers=h)
+    assert (await client.get(f"{URL}/{ausencia['id']}/justificante", headers=he)).status_code == 403
+    assert (await client.get(f"{URL}/{ausencia['id']}/justificante", headers=hd)).status_code == 403  # D-11
+    assert (await client.get(f"{URL}/{ObjectId()}/justificante", headers=h)).status_code == 404
+    assert (await client.get(f"{URL}/{ausencia['id']}/justificante")).status_code == 401
+
+
+async def test_si_no_se_puede_auditar_la_lectura_no_se_entrega(
+    client: AsyncClient, monkeypatch: pytest.MonkeyPatch, reloj: Reloj
+) -> None:
+    h, _ = await activar(client, monkeypatch, "ana")
+    hj, _ = await activar(client, monkeypatch, "jefe", [Role.jefatura])
+    ausencia = await generica_terminada(client, h, reloj, motivo="Médico")
+    await client.post(f"{URL}/{ausencia['id']}/justificante", files=archivo(), headers=h)
+
+    async def falla(*_a: object, **_k: object) -> None:
+        raise RuntimeError("Mongo caído")
+
+    monkeypatch.setattr(auditoria_service, "_insert", falla)
+    res = await client.get(f"{URL}/{ausencia['id']}/justificante", headers=hj)
+    assert res.status_code == 503 and res.content != PDF
+    assert (await client.get(f"{URL}/{ausencia['id']}/justificante", headers=h)).content == PDF  # el dueño no se audita

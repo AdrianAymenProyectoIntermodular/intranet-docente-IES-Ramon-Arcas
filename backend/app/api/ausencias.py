@@ -2,6 +2,7 @@
 
 from datetime import date
 from typing import Annotated, Literal
+from urllib.parse import quote
 
 from fastapi import APIRouter, Body, Depends, File, Form, Query, Response, UploadFile, status
 
@@ -98,3 +99,18 @@ async def subir_justificante(
 ) -> Ausencia:
     """Sube el justificante (PDF, JPG o PNG, máx. 5 MB); la ausencia pasa a `pendiente_firma`."""
     return await ausencia_service.subir_justificante(get_db(), current, id, archivo, motivo)
+
+
+@router.get("/{id}/justificante", response_class=Response)
+async def descargar_justificante(id: str, current: CurrentActiveUser) -> Response:
+    """Descarga el justificante (dueño, jefatura o admin); la de terceros queda auditada."""
+    contenido, nombre, mime = await ausencia_service.leer_justificante(get_db(), current, id)
+    return Response(
+        content=contenido,
+        media_type=mime,
+        headers={
+            "Content-Disposition": f"attachment; filename*=UTF-8''{quote(nombre)}",
+            "X-Content-Type-Options": "nosniff",
+            "Cache-Control": "no-store",
+        },
+    )

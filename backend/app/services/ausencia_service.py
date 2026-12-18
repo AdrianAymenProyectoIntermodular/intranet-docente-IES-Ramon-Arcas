@@ -690,3 +690,29 @@ async def subir_justificante(
         await _bucket_justificantes(db).delete(archivo_id)
         raise
     return (await _a_modelos(db, [{**doc, **cambios}], franjas))[0]
+
+
+async def leer_justificante(
+    db: AsyncIOMotorDatabase, actor: UsuarioPublic, ausencia_id: str
+) -> tuple[bytes, str, str]:
+    """
+    RF-5: (contenido, nombre, mime) para el dueño y los gestores. Puede contener datos de salud
+    (RGPD art. 9): cada descarga por alguien que no es el dueño se audita antes de entregarla.
+    """
+    doc = await cargar(db, COLLECTION, ausencia_id, "Ausencia no encontrada")
+    exigir_dueno_o_gestor(doc, actor, "No puedes ver el justificante de otro docente")
+    justificante = doc.get("justificante")
+    if not justificante:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="La ausencia no tiene justificante")
+    if doc["docente_id"] != actor.id:
+        await auditoria_service.record_required(
+            db,
+            accion="ausencias.justificante.leer",
+            usuario_id=actor.id,
+            usuario_nombre=actor.name,
+            recurso_tipo="ausencia",
+            recurso_id=str(doc["_id"]),
+            detalle={"docente_id": doc["docente_id"], "nombre": justificante["nombre"]},
+        )
+    stream = await _bucket_justificantes(db).open_download_stream(ObjectId(justificante["archivo_id"]))
+    return await stream.read(), justificante["nombre"], justificante["mime"]
