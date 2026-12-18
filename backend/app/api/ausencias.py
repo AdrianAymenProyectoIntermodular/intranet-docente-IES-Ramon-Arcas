@@ -3,10 +3,11 @@
 from datetime import date
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, Body, Query, Response, status
+from fastapi import APIRouter, Body, Depends, File, Form, Query, Response, UploadFile, status
 
 from app.core.database import get_db
 from app.core.deps import CurrentActiveUser
+from app.core.rate_limit import limitar_por_usuario
 from app.models.ausencia import (
     AnulacionRequest,
     Ausencia,
@@ -72,3 +73,28 @@ async def anular_ausencia(
     return await ausencia_service.anular(
         get_db(), current, id, motivo=payload.motivo if payload else None, actividad=actividad
     )
+
+
+# M-3: mismo contador que las subidas de adjuntos de tickets.
+_LimiteSubidas = Annotated[
+    None,
+    Depends(
+        limitar_por_usuario(
+            "adjuntos",
+            lambda s: s.rate_limit_adjuntos,
+            lambda s: s.rate_limit_adjuntos_ventana_s,
+        )
+    ),
+]
+
+
+@router.post("/{id}/justificante", response_model=Ausencia)
+async def subir_justificante(
+    id: str,
+    current: CurrentActiveUser,
+    _limite: _LimiteSubidas,
+    archivo: UploadFile = File(...),
+    motivo: Annotated[str | None, Form()] = None,
+) -> Ausencia:
+    """Sube el justificante (PDF, JPG o PNG, máx. 5 MB); la ausencia pasa a `pendiente_firma`."""
+    return await ausencia_service.subir_justificante(get_db(), current, id, archivo, motivo)

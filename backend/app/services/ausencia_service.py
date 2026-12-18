@@ -1,4 +1,4 @@
-"""Ausencias del profesorado (F3-05 §5.1): alta (incluida extraescolar), listado, detalle y anulación.
+"""Ausencias del profesorado (F3-05 §5.1): alta (incluida extraescolar), listado, detalle, anulación y justificante.
 
 La máquina de estados vive en `flujo_firma`. Las validaciones de fechas, el docente titular y el
 solape se escriben parametrizados para que `comision_service` los reutilice (F3-05 RF-10).
@@ -10,14 +10,21 @@ from datetime import UTC, date, datetime, timedelta
 from typing import Any
 
 from bson import ObjectId
-from fastapi import HTTPException, status
-from motor.motor_asyncio import AsyncIOMotorDatabase
+from fastapi import HTTPException, UploadFile, status
+from motor.motor_asyncio import AsyncIOMotorDatabase, AsyncIOMotorGridFSBucket
 from pymongo import ASCENDING, DESCENDING
 
 from app.models.ausencia import Ausencia, AusenciaCreate, AusenciaPaginated, AusenciaTipo, doc_to_ausencia
 from app.models.franja import Franja
 from app.models.usuario import UsuarioEstado, UsuarioPublic
-from app.services import auditoria_service, flujo_firma, franja_service, guardia_service, usuario_service
+from app.services import (
+    adjunto_service,
+    auditoria_service,
+    flujo_firma,
+    franja_service,
+    guardia_service,
+    usuario_service,
+)
 from app.services.ausencias_consulta import COLECCIONES as COLECCIONES_EXPEDIENTE
 from app.services.ausencias_consulta import filtro_vigentes
 from app.services.nombres import nombres_de
@@ -578,3 +585,108 @@ async def ausencias_en_franja(db: AsyncIOMotorDatabase, fecha: date, franja: str
         async for doc in db[coleccion].find(filtro).sort([("fecha_inicio", ASCENDING), ("_id", ASCENDING)]):
             encontrados.append({**doc, "coleccion": coleccion})
     return encontrados
+
+
+# --- Justificante (RF-4) -------------------------------------------------------------------
+
+BUCKET_JUSTIFICANTES = "justificantes"
+FORMATOS_JUSTIFICANTE = ("pdf", "jpg", "png")
+MAX_MOTIVO = 500
+
+
+def _bucket_justificantes(db: AsyncIOMotorDatabase) -> AsyncIOMotorGridFSBucket:
+    return AsyncIOMotorGridFSBucket(db, bucket_name=BUCKET_JUSTIFICANTES)
+
+
+def _fecha_hora(momento: datetime) -> str:
+    local = momento.astimezone(flujo_firma.ZONA_CENTRO)
+    return f"{local:%d/%m/%Y} a las {local:%H:%M}"
+
+
+async def subir_justificante(
+    db: AsyncIOMotorDatabase,
+    actor: UsuarioPublic,
+    ausencia_id: str,
+    archivo: UploadFile,
+    motivo: str | None,
+) -> Ausencia:
+    """
+    RF-4: solo el dueño (también 403 a gestores), solo genérica en `pendiente_justificante`. Valida el
+    archivo como los adjuntos de tickets, lo guarda en GridFS y la ausencia pasa a `pendiente_firma`.
+    Un solo justificante: después la acción deja de ser válida (409).
+    """
+    momento = ahora()
+    franjas = await franja_service.listar(db)
+    doc = await cargar(db, COLLECTION, ausencia_id, "Ausencia no encontrada")
+    if doc["docente_id"] != actor.id:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN, detail="Solo la persona titular puede subir el justificante"
+        )
+    doc = await promover(db, COLLECTION, doc, momento, franjas)
+    if doc["tipo"] != flujo_firma.GENERICA:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Solo las ausencias genéricas llevan justificante")
+    if doc["estado"] == flujo_firma.REGISTRADA:
+        _, fin = flujo_firma.inicio_y_fin(doc, franjas)
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=f"Podrás subir el justificante a partir del {_fecha_hora(fin)}",
+        )
+    flujo_firma.exigir_transicion(doc, flujo_firma.JUSTIFICANTE)
+
+    motivo = (motivo or "").strip() or None
+    if motivo and len(motivo) > MAX_MOTIVO:
+        raise HTTPException(status_code=_422, detail=f"El motivo no puede superar {MAX_MOTIVO} caracteres")
+    if motivo is None and not doc.get("motivo"):
+        raise HTTPException(status_code=_422, detail="Indica el motivo de la ausencia junto con el justificante")
+
+    datos, nombre, formato = await adjunto_service.leer_validado(
+        archivo,
+        FORMATOS_JUSTIFICANTE,
+        no_permitido="Formato no permitido: el justificante tiene que ser PDF, JPG o PNG",
+    )
+    mime = adjunto_service.FORMATOS[formato].mime
+    archivo_id = await _bucket_justificantes(db).upload_from_stream(
+        nombre,
+        datos,
+        metadata={"ausencia_id": str(doc["_id"]), "docente_id": doc["docente_id"], "nombre": nombre, "mime": mime},
+    )
+    justificante = {"archivo_id": str(archivo_id), "nombre": nombre, "mime": mime, "tamano": len(datos), "subido_en": momento}
+    cambios = {
+        "justificante": justificante,
+        "estado": flujo_firma.PENDIENTE_FIRMA,
+        "motivo": motivo or doc.get("motivo"),
+        "actualizado_en": momento,
+    }
+    res = await db[COLLECTION].update_one(
+        {"_id": doc["_id"], "estado": flujo_firma.PENDIENTE_JUSTIFICANTE, "justificante": None}, {"$set": cambios}
+    )
+    if not res.modified_count:
+        await _bucket_justificantes(db).delete(archivo_id)
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT, detail="La ausencia ha cambiado mientras se subía el justificante"
+        )
+    try:
+        await auditoria_service.record_required(
+            db,
+            accion="ausencias.justificante",
+            usuario_id=actor.id,
+            usuario_nombre=actor.name,
+            recurso_tipo="ausencia",
+            recurso_id=str(doc["_id"]),
+            detalle={"nombre": nombre, "mime": mime, "tamano": len(datos)},
+        )
+    except HTTPException:
+        await db[COLLECTION].update_one(
+            {"_id": doc["_id"]},
+            {
+                "$set": {
+                    "justificante": None,
+                    "estado": doc["estado"],
+                    "motivo": doc.get("motivo"),
+                    "actualizado_en": doc.get("actualizado_en"),
+                }
+            },
+        )
+        await _bucket_justificantes(db).delete(archivo_id)
+        raise
+    return (await _a_modelos(db, [{**doc, **cambios}], franjas))[0]
