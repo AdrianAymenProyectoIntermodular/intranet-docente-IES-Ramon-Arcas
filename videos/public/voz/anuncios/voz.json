@@ -1,0 +1,460 @@
+{
+ "voz": {
+  "nombre": "Liam",
+  "id": "TX3LPaxmHKxFdv7VOQHJ",
+  "modelo": "eleven_v4",
+  "idioma": "es"
+ },
+ "escenas": [
+  {
+   "texto": "Todo lo que el centro tiene que contarte está en el tablón de anuncios.",
+   "archivo": "e1.mp3",
+   "huella": "2516739c224bf74d",
+   "duracion": 4.12,
+   "palabras": [
+    {
+     "w": "Todo",
+     "ini": 0,
+     "fin": 0.24
+    },
+    {
+     "w": "lo",
+     "ini": 0.28,
+     "fin": 0.32
+    },
+    {
+     "w": "que",
+     "ini": 0.4,
+     "fin": 0.48
+    },
+    {
+     "w": "el",
+     "ini": 0.52,
+     "fin": 0.56
+    },
+    {
+     "w": "centro",
+     "ini": 0.64,
+     "fin": 1.04
+    },
+    {
+     "w": "tiene",
+     "ini": 1.08,
+     "fin": 1.28
+    },
+    {
+     "w": "que",
+     "ini": 1.32,
+     "fin": 1.36
+    },
+    {
+     "w": "contarte",
+     "ini": 1.44,
+     "fin": 2.16
+    },
+    {
+     "w": "está",
+     "ini": 2.28,
+     "fin": 2.48
+    },
+    {
+     "w": "en",
+     "ini": 2.52,
+     "fin": 2.56
+    },
+    {
+     "w": "el",
+     "ini": 2.64,
+     "fin": 2.72
+    },
+    {
+     "w": "tablón",
+     "ini": 2.84,
+     "fin": 3.04
+    },
+    {
+     "w": "de",
+     "ini": 3.12,
+     "fin": 3.16
+    },
+    {
+     "w": "anuncios.",
+     "ini": 3.2,
+     "fin": 3.92
+    }
+   ]
+  },
+  {
+   "texto": "Los destacados se quedan arriba, y con estas pestañas separas los avisos generales de los de tu departamento.",
+   "archivo": "e2.mp3",
+   "huella": "2b4e3e7e53ee1fdc",
+   "duracion": 6.92,
+   "palabras": [
+    {
+     "w": "Los",
+     "ini": 0,
+     "fin": 0.24
+    },
+    {
+     "w": "destacados",
+     "ini": 0.36,
+     "fin": 0.88
+    },
+    {
+     "w": "se",
+     "ini": 0.96,
+     "fin": 1.04
+    },
+    {
+     "w": "quedan",
+     "ini": 1.08,
+     "fin": 1.28
+    },
+    {
+     "w": "arriba,",
+     "ini": 1.36,
+     "fin": 2.04
+    },
+    {
+     "w": "y",
+     "ini": 2.08,
+     "fin": 2.24
+    },
+    {
+     "w": "con",
+     "ini": 2.32,
+     "fin": 2.4
+    },
+    {
+     "w": "estas",
+     "ini": 2.48,
+     "fin": 2.72
+    },
+    {
+     "w": "pestañas",
+     "ini": 2.76,
+     "fin": 3.28
+    },
+    {
+     "w": "separas",
+     "ini": 3.36,
+     "fin": 3.76
+    },
+    {
+     "w": "los",
+     "ini": 3.84,
+     "fin": 3.92
+    },
+    {
+     "w": "avisos",
+     "ini": 4,
+     "fin": 4.32
+    },
+    {
+     "w": "generales",
+     "ini": 4.48,
+     "fin": 4.96
+    },
+    {
+     "w": "de",
+     "ini": 5,
+     "fin": 5.04
+    },
+    {
+     "w": "los",
+     "ini": 5.12,
+     "fin": 5.2
+    },
+    {
+     "w": "de",
+     "ini": 5.28,
+     "fin": 5.36
+    },
+    {
+     "w": "tu",
+     "ini": 5.4,
+     "fin": 5.44
+    },
+    {
+     "w": "departamento.",
+     "ini": 5.6,
+     "fin": 6.72
+    }
+   ]
+  },
+  {
+   "texto": "¿Buscas algo concreto? Filtra por curso o escribe una palabra, por ejemplo, claustro.",
+   "archivo": "e3.mp3",
+   "huella": "e4371e06e15efee0",
+   "duracion": 6.2,
+   "palabras": [
+    {
+     "w": "¿Buscas",
+     "ini": 0,
+     "fin": 0.4
+    },
+    {
+     "w": "algo",
+     "ini": 0.52,
+     "fin": 0.64
+    },
+    {
+     "w": "concreto?",
+     "ini": 0.72,
+     "fin": 1.6
+    },
+    {
+     "w": "Filtra",
+     "ini": 1.72,
+     "fin": 2
+    },
+    {
+     "w": "por",
+     "ini": 2.08,
+     "fin": 2.16
+    },
+    {
+     "w": "curso",
+     "ini": 2.4,
+     "fin": 2.64
+    },
+    {
+     "w": "o",
+     "ini": 2.72,
+     "fin": 2.8
+    },
+    {
+     "w": "escribe",
+     "ini": 2.88,
+     "fin": 3.28
+    },
+    {
+     "w": "una",
+     "ini": 3.36,
+     "fin": 3.44
+    },
+    {
+     "w": "palabra,",
+     "ini": 3.52,
+     "fin": 4.08
+    },
+    {
+     "w": "por",
+     "ini": 4.12,
+     "fin": 4.16
+    },
+    {
+     "w": "ejemplo,",
+     "ini": 4.24,
+     "fin": 4.96
+    },
+    {
+     "w": "claustro.",
+     "ini": 5.04,
+     "fin": 6
+    }
+   ]
+  },
+  {
+   "texto": "Si eres del equipo directivo, pulsa Publicar anuncio: título, texto, a quién va dirigido y, si quieres, hasta qué día se verá.",
+   "archivo": "e4.mp3",
+   "huella": "183c3122e347ec12",
+   "duracion": 9.48,
+   "palabras": [
+    {
+     "w": "Si",
+     "ini": 0,
+     "fin": 0.24
+    },
+    {
+     "w": "eres",
+     "ini": 0.36,
+     "fin": 0.48
+    },
+    {
+     "w": "del",
+     "ini": 0.52,
+     "fin": 0.56
+    },
+    {
+     "w": "equipo",
+     "ini": 0.64,
+     "fin": 0.96
+    },
+    {
+     "w": "directivo,",
+     "ini": 1.16,
+     "fin": 1.84
+    },
+    {
+     "w": "pulsa",
+     "ini": 1.88,
+     "fin": 2.24
+    },
+    {
+     "w": "Publicar",
+     "ini": 2.4,
+     "fin": 2.88
+    },
+    {
+     "w": "anuncio:",
+     "ini": 2.96,
+     "fin": 4
+    },
+    {
+     "w": "título,",
+     "ini": 4.16,
+     "fin": 4.8
+    },
+    {
+     "w": "texto,",
+     "ini": 5.04,
+     "fin": 5.52
+    },
+    {
+     "w": "a",
+     "ini": 5.56,
+     "fin": 5.6
+    },
+    {
+     "w": "quién",
+     "ini": 5.68,
+     "fin": 5.92
+    },
+    {
+     "w": "va",
+     "ini": 5.96,
+     "fin": 6
+    },
+    {
+     "w": "dirigido",
+     "ini": 6.08,
+     "fin": 6.56
+    },
+    {
+     "w": "y,",
+     "ini": 6.88,
+     "fin": 7.12
+    },
+    {
+     "w": "si",
+     "ini": 7.2,
+     "fin": 7.28
+    },
+    {
+     "w": "quieres,",
+     "ini": 7.36,
+     "fin": 7.84
+    },
+    {
+     "w": "hasta",
+     "ini": 7.88,
+     "fin": 8.16
+    },
+    {
+     "w": "qué",
+     "ini": 8.24,
+     "fin": 8.4
+    },
+    {
+     "w": "día",
+     "ini": 8.52,
+     "fin": 8.64
+    },
+    {
+     "w": "se",
+     "ini": 8.72,
+     "fin": 8.8
+    },
+    {
+     "w": "verá.",
+     "ini": 8.92,
+     "fin": 9.28
+    }
+   ]
+  },
+  {
+   "texto": "Al caducar, el anuncio desaparece solo. Así el tablón nunca se llena de avisos viejos.",
+   "archivo": "e5.mp3",
+   "huella": "f7ed259fe52bbdc1",
+   "duracion": 6.2,
+   "palabras": [
+    {
+     "w": "Al",
+     "ini": 0,
+     "fin": 0.08
+    },
+    {
+     "w": "caducar,",
+     "ini": 0.16,
+     "fin": 0.88
+    },
+    {
+     "w": "el",
+     "ini": 0.96,
+     "fin": 1.04
+    },
+    {
+     "w": "anuncio",
+     "ini": 1.12,
+     "fin": 1.44
+    },
+    {
+     "w": "desaparece",
+     "ini": 1.52,
+     "fin": 2.08
+    },
+    {
+     "w": "solo.",
+     "ini": 2.16,
+     "fin": 2.88
+    },
+    {
+     "w": "Así",
+     "ini": 3,
+     "fin": 3.28
+    },
+    {
+     "w": "el",
+     "ini": 3.36,
+     "fin": 3.52
+    },
+    {
+     "w": "tablón",
+     "ini": 3.64,
+     "fin": 4
+    },
+    {
+     "w": "nunca",
+     "ini": 4.04,
+     "fin": 4.32
+    },
+    {
+     "w": "se",
+     "ini": 4.4,
+     "fin": 4.48
+    },
+    {
+     "w": "llena",
+     "ini": 4.56,
+     "fin": 4.8
+    },
+    {
+     "w": "de",
+     "ini": 4.84,
+     "fin": 4.88
+    },
+    {
+     "w": "avisos",
+     "ini": 5,
+     "fin": 5.28
+    },
+    {
+     "w": "viejos.",
+     "ini": 5.4,
+     "fin": 6
+    }
+   ]
+  }
+ ]
+}

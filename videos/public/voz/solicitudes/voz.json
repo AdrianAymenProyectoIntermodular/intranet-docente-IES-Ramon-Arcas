@@ -1,0 +1,455 @@
+{
+ "voz": {
+  "nombre": "Liam",
+  "id": "TX3LPaxmHKxFdv7VOQHJ",
+  "modelo": "eleven_v4",
+  "idioma": "es"
+ },
+ "escenas": [
+  {
+   "texto": "Una avería en el aula, material para tu departamento o cualquier otra petición: todo va por Solicitudes.",
+   "archivo": "e1.mp3",
+   "huella": "2855b37fcda581ed",
+   "duracion": 6.92,
+   "palabras": [
+    {
+     "w": "Una",
+     "ini": 0,
+     "fin": 0.24
+    },
+    {
+     "w": "avería",
+     "ini": 0.36,
+     "fin": 0.64
+    },
+    {
+     "w": "en",
+     "ini": 0.68,
+     "fin": 0.72
+    },
+    {
+     "w": "el",
+     "ini": 0.76,
+     "fin": 0.8
+    },
+    {
+     "w": "aula,",
+     "ini": 0.88,
+     "fin": 1.44
+    },
+    {
+     "w": "material",
+     "ini": 1.52,
+     "fin": 1.92
+    },
+    {
+     "w": "para",
+     "ini": 2,
+     "fin": 2.08
+    },
+    {
+     "w": "tu",
+     "ini": 2.16,
+     "fin": 2.24
+    },
+    {
+     "w": "departamento",
+     "ini": 2.4,
+     "fin": 2.96
+    },
+    {
+     "w": "o",
+     "ini": 3.12,
+     "fin": 3.2
+    },
+    {
+     "w": "cualquier",
+     "ini": 3.28,
+     "fin": 3.76
+    },
+    {
+     "w": "otra",
+     "ini": 3.84,
+     "fin": 4
+    },
+    {
+     "w": "petición:",
+     "ini": 4.08,
+     "fin": 4.96
+    },
+    {
+     "w": "todo",
+     "ini": 5.08,
+     "fin": 5.2
+    },
+    {
+     "w": "va",
+     "ini": 5.28,
+     "fin": 5.36
+    },
+    {
+     "w": "por",
+     "ini": 5.52,
+     "fin": 5.68
+    },
+    {
+     "w": "Solicitudes.",
+     "ini": 5.76,
+     "fin": 6.72
+    }
+   ]
+  },
+  {
+   "texto": "Pulsa Nueva solicitud y elige el tipo. Por ejemplo, una incidencia: indica el aula, el equipo y qué le pasa. Puedes adjuntar una foto.",
+   "archivo": "e2.mp3",
+   "huella": "6ae40906e3dc67ff",
+   "duracion": 10.28,
+   "palabras": [
+    {
+     "w": "Pulsa",
+     "ini": 0,
+     "fin": 0.48
+    },
+    {
+     "w": "Nueva",
+     "ini": 0.64,
+     "fin": 0.88
+    },
+    {
+     "w": "solicitud",
+     "ini": 0.96,
+     "fin": 1.6
+    },
+    {
+     "w": "y",
+     "ini": 1.76,
+     "fin": 1.8
+    },
+    {
+     "w": "elige",
+     "ini": 1.84,
+     "fin": 2.16
+    },
+    {
+     "w": "el",
+     "ini": 2.24,
+     "fin": 2.32
+    },
+    {
+     "w": "tipo.",
+     "ini": 2.4,
+     "fin": 3.067
+    },
+    {
+     "w": "Por",
+     "ini": 3.093,
+     "fin": 3.12
+    },
+    {
+     "w": "ejemplo,",
+     "ini": 3.2,
+     "fin": 3.88
+    },
+    {
+     "w": "una",
+     "ini": 3.92,
+     "fin": 4.08
+    },
+    {
+     "w": "incidencia:",
+     "ini": 4.16,
+     "fin": 5.24
+    },
+    {
+     "w": "indica",
+     "ini": 5.28,
+     "fin": 5.68
+    },
+    {
+     "w": "el",
+     "ini": 5.72,
+     "fin": 5.76
+    },
+    {
+     "w": "aula,",
+     "ini": 5.84,
+     "fin": 6.36
+    },
+    {
+     "w": "el",
+     "ini": 6.4,
+     "fin": 6.48
+    },
+    {
+     "w": "equipo",
+     "ini": 6.6,
+     "fin": 7.12
+    },
+    {
+     "w": "y",
+     "ini": 7.2,
+     "fin": 7.28
+    },
+    {
+     "w": "qué",
+     "ini": 7.36,
+     "fin": 7.44
+    },
+    {
+     "w": "le",
+     "ini": 7.52,
+     "fin": 7.6
+    },
+    {
+     "w": "pasa.",
+     "ini": 7.64,
+     "fin": 8.36
+    },
+    {
+     "w": "Puedes",
+     "ini": 8.4,
+     "fin": 8.56
+    },
+    {
+     "w": "adjuntar",
+     "ini": 8.64,
+     "fin": 9.08
+    },
+    {
+     "w": "una",
+     "ini": 9.12,
+     "fin": 9.28
+    },
+    {
+     "w": "foto.",
+     "ini": 9.64,
+     "fin": 10.08
+    }
+   ]
+  },
+  {
+   "texto": "La solicitud llega a su responsable, y tú sigues su estado: pendiente, en curso, resuelta y finalizada.",
+   "archivo": "e3.mp3",
+   "huella": "692e779b948a7463",
+   "duracion": 8.44,
+   "palabras": [
+    {
+     "w": "La",
+     "ini": 0,
+     "fin": 0.08
+    },
+    {
+     "w": "solicitud",
+     "ini": 0.16,
+     "fin": 0.8
+    },
+    {
+     "w": "llega",
+     "ini": 0.88,
+     "fin": 1.067
+    },
+    {
+     "w": "a",
+     "ini": 1.093,
+     "fin": 1.12
+    },
+    {
+     "w": "su",
+     "ini": 1.2,
+     "fin": 1.28
+    },
+    {
+     "w": "responsable,",
+     "ini": 1.36,
+     "fin": 2.32
+    },
+    {
+     "w": "y",
+     "ini": 2.4,
+     "fin": 2.48
+    },
+    {
+     "w": "tú",
+     "ini": 2.56,
+     "fin": 2.72
+    },
+    {
+     "w": "sigues",
+     "ini": 2.8,
+     "fin": 3.04
+    },
+    {
+     "w": "su",
+     "ini": 3.12,
+     "fin": 3.2
+    },
+    {
+     "w": "estado:",
+     "ini": 3.64,
+     "fin": 4.16
+    },
+    {
+     "w": "pendiente,",
+     "ini": 4.24,
+     "fin": 5
+    },
+    {
+     "w": "en",
+     "ini": 5.04,
+     "fin": 5.2
+    },
+    {
+     "w": "curso,",
+     "ini": 5.52,
+     "fin": 5.92
+    },
+    {
+     "w": "resuelta",
+     "ini": 6,
+     "fin": 6.72
+    },
+    {
+     "w": "y",
+     "ini": 6.8,
+     "fin": 6.88
+    },
+    {
+     "w": "finalizada.",
+     "ini": 7.04,
+     "fin": 8.24
+    }
+   ]
+  },
+  {
+   "texto": "Abre cualquiera para ver su historial y escribir comentarios.",
+   "archivo": "e4.mp3",
+   "huella": "640577fca27c1f56",
+   "duracion": 4.12,
+   "palabras": [
+    {
+     "w": "Abre",
+     "ini": 0,
+     "fin": 0.32
+    },
+    {
+     "w": "cualquiera",
+     "ini": 0.4,
+     "fin": 0.88
+    },
+    {
+     "w": "para",
+     "ini": 1,
+     "fin": 1.12
+    },
+    {
+     "w": "ver",
+     "ini": 1.2,
+     "fin": 1.28
+    },
+    {
+     "w": "su",
+     "ini": 1.36,
+     "fin": 1.44
+    },
+    {
+     "w": "historial",
+     "ini": 1.6,
+     "fin": 2.08
+    },
+    {
+     "w": "y",
+     "ini": 2.12,
+     "fin": 2.16
+    },
+    {
+     "w": "escribir",
+     "ini": 2.24,
+     "fin": 2.64
+    },
+    {
+     "w": "comentarios.",
+     "ini": 2.72,
+     "fin": 3.92
+    }
+   ]
+  },
+  {
+   "texto": "Usa los filtros para ver solo un tipo, un estado o solo las tuyas.",
+   "archivo": "e5.mp3",
+   "huella": "02b5a65c93b39a09",
+   "duracion": 5.4,
+   "palabras": [
+    {
+     "w": "Usa",
+     "ini": 0,
+     "fin": 0.32
+    },
+    {
+     "w": "los",
+     "ini": 0.4,
+     "fin": 0.48
+    },
+    {
+     "w": "filtros",
+     "ini": 0.64,
+     "fin": 1.04
+    },
+    {
+     "w": "para",
+     "ini": 1.12,
+     "fin": 1.2
+    },
+    {
+     "w": "ver",
+     "ini": 1.28,
+     "fin": 1.44
+    },
+    {
+     "w": "solo",
+     "ini": 1.52,
+     "fin": 1.84
+    },
+    {
+     "w": "un",
+     "ini": 1.92,
+     "fin": 2.08
+    },
+    {
+     "w": "tipo,",
+     "ini": 2.4,
+     "fin": 2.76
+    },
+    {
+     "w": "un",
+     "ini": 2.8,
+     "fin": 2.88
+    },
+    {
+     "w": "estado",
+     "ini": 3.28,
+     "fin": 3.68
+    },
+    {
+     "w": "o",
+     "ini": 3.76,
+     "fin": 4
+    },
+    {
+     "w": "solo",
+     "ini": 4.04,
+     "fin": 4.24
+    },
+    {
+     "w": "las",
+     "ini": 4.32,
+     "fin": 4.4
+    },
+    {
+     "w": "tuyas.",
+     "ini": 4.48,
+     "fin": 5.2
+    }
+   ]
+  }
+ ]
+}

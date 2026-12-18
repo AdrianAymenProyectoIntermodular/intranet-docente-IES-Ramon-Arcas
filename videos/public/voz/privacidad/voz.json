@@ -1,0 +1,264 @@
+{
+ "voz": {
+  "nombre": "Liam",
+  "id": "TX3LPaxmHKxFdv7VOQHJ",
+  "modelo": "eleven_v4",
+  "idioma": "es"
+ },
+ "escenas": [
+  {
+   "texto": "Tus datos personales están en Mi perfil.",
+   "archivo": "e1.mp3",
+   "huella": "35e3b803dcb13871",
+   "duracion": 2.84,
+   "palabras": [
+    {
+     "w": "Tus",
+     "ini": 0,
+     "fin": 0.16
+    },
+    {
+     "w": "datos",
+     "ini": 0.24,
+     "fin": 0.48
+    },
+    {
+     "w": "personales",
+     "ini": 0.56,
+     "fin": 1.2
+    },
+    {
+     "w": "están",
+     "ini": 1.28,
+     "fin": 1.68
+    },
+    {
+     "w": "en",
+     "ini": 1.76,
+     "fin": 1.84
+    },
+    {
+     "w": "Mi",
+     "ini": 1.92,
+     "fin": 2
+    },
+    {
+     "w": "perfil.",
+     "ini": 2.24,
+     "fin": 2.64
+    }
+   ]
+  },
+  {
+   "texto": "Revisa tu nombre, tu DNI y tu teléfono: se usan para rellenar los documentos que generes. Si algo no está bien, corrígelo y guarda.",
+   "archivo": "e2.mp3",
+   "huella": "c18b93061a0b0167",
+   "duracion": 10.28,
+   "palabras": [
+    {
+     "w": "Revisa",
+     "ini": 0,
+     "fin": 0.4
+    },
+    {
+     "w": "tu",
+     "ini": 0.48,
+     "fin": 0.64
+    },
+    {
+     "w": "nombre,",
+     "ini": 0.88,
+     "fin": 1.28
+    },
+    {
+     "w": "tu",
+     "ini": 1.36,
+     "fin": 1.44
+    },
+    {
+     "w": "DNI",
+     "ini": 1.52,
+     "fin": 2.16
+    },
+    {
+     "w": "y",
+     "ini": 2.24,
+     "fin": 2.28
+    },
+    {
+     "w": "tu",
+     "ini": 2.32,
+     "fin": 2.4
+    },
+    {
+     "w": "teléfono:",
+     "ini": 2.48,
+     "fin": 3.44
+    },
+    {
+     "w": "se",
+     "ini": 3.52,
+     "fin": 3.6
+    },
+    {
+     "w": "usan",
+     "ini": 3.68,
+     "fin": 3.92
+    },
+    {
+     "w": "para",
+     "ini": 4,
+     "fin": 4.16
+    },
+    {
+     "w": "rellenar",
+     "ini": 4.28,
+     "fin": 4.64
+    },
+    {
+     "w": "los",
+     "ini": 4.72,
+     "fin": 4.8
+    },
+    {
+     "w": "documentos",
+     "ini": 5.08,
+     "fin": 5.44
+    },
+    {
+     "w": "que",
+     "ini": 5.48,
+     "fin": 5.52
+    },
+    {
+     "w": "generes.",
+     "ini": 5.6,
+     "fin": 6.64
+    },
+    {
+     "w": "Si",
+     "ini": 6.72,
+     "fin": 6.8
+    },
+    {
+     "w": "algo",
+     "ini": 6.96,
+     "fin": 7.12
+    },
+    {
+     "w": "no",
+     "ini": 7.2,
+     "fin": 7.28
+    },
+    {
+     "w": "está",
+     "ini": 7.36,
+     "fin": 7.6
+    },
+    {
+     "w": "bien,",
+     "ini": 7.64,
+     "fin": 8.16
+    },
+    {
+     "w": "corrígelo",
+     "ini": 8.28,
+     "fin": 8.88
+    },
+    {
+     "w": "y",
+     "ini": 8.92,
+     "fin": 8.96
+    },
+    {
+     "w": "guarda.",
+     "ini": 9.04,
+     "fin": 10.08
+    }
+   ]
+  },
+  {
+   "texto": "En Privacidad y datos puedes descargar una copia de toda tu información en cualquier momento.",
+   "archivo": "e3.mp3",
+   "huella": "5e1116a417ae8197",
+   "duracion": 5.88,
+   "palabras": [
+    {
+     "w": "En",
+     "ini": 0,
+     "fin": 0.08
+    },
+    {
+     "w": "Privacidad",
+     "ini": 0.16,
+     "fin": 0.72
+    },
+    {
+     "w": "y",
+     "ini": 0.747,
+     "fin": 0.773
+    },
+    {
+     "w": "datos",
+     "ini": 0.8,
+     "fin": 1.28
+    },
+    {
+     "w": "puedes",
+     "ini": 1.44,
+     "fin": 1.68
+    },
+    {
+     "w": "descargar",
+     "ini": 1.8,
+     "fin": 2.16
+    },
+    {
+     "w": "una",
+     "ini": 2.24,
+     "fin": 2.4
+    },
+    {
+     "w": "copia",
+     "ini": 2.44,
+     "fin": 2.72
+    },
+    {
+     "w": "de",
+     "ini": 2.84,
+     "fin": 2.96
+    },
+    {
+     "w": "toda",
+     "ini": 3.04,
+     "fin": 3.28
+    },
+    {
+     "w": "tu",
+     "ini": 3.36,
+     "fin": 3.44
+    },
+    {
+     "w": "información",
+     "ini": 3.6,
+     "fin": 4.16
+    },
+    {
+     "w": "en",
+     "ini": 4.24,
+     "fin": 4.4
+    },
+    {
+     "w": "cualquier",
+     "ini": 4.44,
+     "fin": 4.96
+    },
+    {
+     "w": "momento.",
+     "ini": 5.16,
+     "fin": 5.68
+    }
+   ]
+  }
+ ]
+}

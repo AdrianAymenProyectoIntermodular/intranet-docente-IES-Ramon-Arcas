@@ -1,0 +1,29 @@
+{
+  "name": "videos-onboarding",
+  "private": true,
+  "type": "module",
+  "description": "Vídeos de la guía de primeros pasos (M-16): grabación con Playwright, voz con ElevenLabs y montaje con Remotion.",
+  "scripts": {
+    "studio": "remotion studio src/index.ts",
+    "voz": "node scripts/voz.mjs",
+    "grabar": "node scripts/grabar.mjs",
+    "render": "node scripts/render.mjs",
+    "publicar": "node scripts/publicar.mjs"
+  },
+  "dependencies": {
+    "@elevenlabs/elevenlabs-js": "2.85.0",
+    "@fontsource-variable/figtree": "5.3.1",
+    "@fontsource-variable/roboto-slab": "5.3.1",
+    "@remotion/cli": "4.0.550",
+    "@remotion/media-utils": "4.0.550",
+    "@types/react": "19.3.4",
+    "playwright": "1.66.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "remotion": "4.0.550",
+    "typescript": "7.1.2"
+  },
+  "allowScripts": {
+    "esbuild@0.28.1": true
+  }
+}

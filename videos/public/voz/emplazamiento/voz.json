@@ -1,0 +1,460 @@
+{
+ "voz": {
+  "nombre": "Liam",
+  "id": "TX3LPaxmHKxFdv7VOQHJ",
+  "modelo": "eleven_v4",
+  "idioma": "es"
+ },
+ "escenas": [
+  {
+   "texto": "¿Cómo se sienta tu alumnado? Diséñalo en Emplazamiento en el aula.",
+   "archivo": "e1.mp3",
+   "huella": "7aec8967e4827eef",
+   "duracion": 4.12,
+   "palabras": [
+    {
+     "w": "¿Cómo",
+     "ini": 0,
+     "fin": 0.24
+    },
+    {
+     "w": "se",
+     "ini": 0.32,
+     "fin": 0.4
+    },
+    {
+     "w": "sienta",
+     "ini": 0.44,
+     "fin": 0.72
+    },
+    {
+     "w": "tu",
+     "ini": 0.8,
+     "fin": 0.88
+    },
+    {
+     "w": "alumnado?",
+     "ini": 0.92,
+     "fin": 1.44
+    },
+    {
+     "w": "Diséñalo",
+     "ini": 1.84,
+     "fin": 2.32
+    },
+    {
+     "w": "en",
+     "ini": 2.36,
+     "fin": 2.4
+    },
+    {
+     "w": "Emplazamiento",
+     "ini": 2.48,
+     "fin": 3.2
+    },
+    {
+     "w": "en",
+     "ini": 3.24,
+     "fin": 3.28
+    },
+    {
+     "w": "el",
+     "ini": 3.32,
+     "fin": 3.36
+    },
+    {
+     "w": "aula.",
+     "ini": 3.44,
+     "fin": 3.92
+    }
+   ]
+  },
+  {
+   "texto": "Elige el grupo y el módulo. Si das clase a ese grupo, tu horario te lo sugiere.",
+   "archivo": "e2.mp3",
+   "huella": "09a0e42a0b24a818",
+   "duracion": 5.64,
+   "palabras": [
+    {
+     "w": "Elige",
+     "ini": 0,
+     "fin": 0.4
+    },
+    {
+     "w": "el",
+     "ini": 0.48,
+     "fin": 0.56
+    },
+    {
+     "w": "grupo",
+     "ini": 0.76,
+     "fin": 0.96
+    },
+    {
+     "w": "y",
+     "ini": 1.04,
+     "fin": 1.08
+    },
+    {
+     "w": "el",
+     "ini": 1.12,
+     "fin": 1.2
+    },
+    {
+     "w": "módulo.",
+     "ini": 1.28,
+     "fin": 2.12
+    },
+    {
+     "w": "Si",
+     "ini": 2.16,
+     "fin": 2.24
+    },
+    {
+     "w": "das",
+     "ini": 2.36,
+     "fin": 2.48
+    },
+    {
+     "w": "clase",
+     "ini": 2.52,
+     "fin": 2.8
+    },
+    {
+     "w": "a",
+     "ini": 2.84,
+     "fin": 2.88
+    },
+    {
+     "w": "ese",
+     "ini": 3,
+     "fin": 3.12
+    },
+    {
+     "w": "grupo,",
+     "ini": 3.4,
+     "fin": 3.707
+    },
+    {
+     "w": "tu",
+     "ini": 3.733,
+     "fin": 3.76
+    },
+    {
+     "w": "horario",
+     "ini": 3.84,
+     "fin": 4.24
+    },
+    {
+     "w": "te",
+     "ini": 4.28,
+     "fin": 4.32
+    },
+    {
+     "w": "lo",
+     "ini": 4.36,
+     "fin": 4.4
+    },
+    {
+     "w": "sugiere.",
+     "ini": 4.48,
+     "fin": 5.44
+    }
+   ]
+  },
+  {
+   "texto": "Crea un diseño nuevo y escoge la forma del aula: filas, parejas, grupos de trabajo o en U.",
+   "archivo": "e3.mp3",
+   "huella": "5dd7c57902b15c9d",
+   "duracion": 7,
+   "palabras": [
+    {
+     "w": "Crea",
+     "ini": 0,
+     "fin": 0.24
+    },
+    {
+     "w": "un",
+     "ini": 0.32,
+     "fin": 0.4
+    },
+    {
+     "w": "diseño",
+     "ini": 0.48,
+     "fin": 0.8
+    },
+    {
+     "w": "nuevo",
+     "ini": 0.88,
+     "fin": 1.28
+    },
+    {
+     "w": "y",
+     "ini": 1.36,
+     "fin": 1.44
+    },
+    {
+     "w": "escoge",
+     "ini": 1.56,
+     "fin": 1.84
+    },
+    {
+     "w": "la",
+     "ini": 1.92,
+     "fin": 2
+    },
+    {
+     "w": "forma",
+     "ini": 2.16,
+     "fin": 2.32
+    },
+    {
+     "w": "del",
+     "ini": 2.4,
+     "fin": 2.48
+    },
+    {
+     "w": "aula:",
+     "ini": 2.6,
+     "fin": 3.2
+    },
+    {
+     "w": "filas,",
+     "ini": 3.32,
+     "fin": 3.92
+    },
+    {
+     "w": "parejas,",
+     "ini": 4.04,
+     "fin": 4.72
+    },
+    {
+     "w": "grupos",
+     "ini": 4.76,
+     "fin": 5.04
+    },
+    {
+     "w": "de",
+     "ini": 5.08,
+     "fin": 5.12
+    },
+    {
+     "w": "trabajo",
+     "ini": 5.2,
+     "fin": 5.76
+    },
+    {
+     "w": "o",
+     "ini": 5.84,
+     "fin": 5.92
+    },
+    {
+     "w": "en",
+     "ini": 6,
+     "fin": 6.08
+    },
+    {
+     "w": "U.",
+     "ini": 6.16,
+     "fin": 6.8
+    }
+   ]
+  },
+  {
+   "texto": "Después pulsa un pupitre para sentar a un alumno, o repártelos al azar, y guarda el diseño.",
+   "archivo": "e4.mp3",
+   "huella": "1bb40e94df030aef",
+   "duracion": 6.44,
+   "palabras": [
+    {
+     "w": "Después",
+     "ini": 0,
+     "fin": 0.56
+    },
+    {
+     "w": "pulsa",
+     "ini": 0.72,
+     "fin": 1.04
+    },
+    {
+     "w": "un",
+     "ini": 1.12,
+     "fin": 1.2
+    },
+    {
+     "w": "pupitre",
+     "ini": 1.253,
+     "fin": 1.68
+    },
+    {
+     "w": "para",
+     "ini": 1.8,
+     "fin": 1.92
+    },
+    {
+     "w": "sentar",
+     "ini": 2.04,
+     "fin": 2.24
+    },
+    {
+     "w": "a",
+     "ini": 2.32,
+     "fin": 2.36
+    },
+    {
+     "w": "un",
+     "ini": 2.4,
+     "fin": 2.48
+    },
+    {
+     "w": "alumno,",
+     "ini": 2.56,
+     "fin": 3.2
+    },
+    {
+     "w": "o",
+     "ini": 3.28,
+     "fin": 3.36
+    },
+    {
+     "w": "repártelos",
+     "ini": 3.44,
+     "fin": 4
+    },
+    {
+     "w": "al",
+     "ini": 4.04,
+     "fin": 4.08
+    },
+    {
+     "w": "azar,",
+     "ini": 4.24,
+     "fin": 4.72
+    },
+    {
+     "w": "y",
+     "ini": 4.76,
+     "fin": 4.8
+    },
+    {
+     "w": "guarda",
+     "ini": 4.88,
+     "fin": 5.16
+    },
+    {
+     "w": "el",
+     "ini": 5.2,
+     "fin": 5.24
+    },
+    {
+     "w": "diseño.",
+     "ini": 5.28,
+     "fin": 6.24
+    }
+   ]
+  },
+  {
+   "texto": "Puedes guardar varias distribuciones de la misma clase, por ejemplo, una para exámenes y otra para trabajar en grupo.",
+   "archivo": "e5.mp3",
+   "huella": "c084b3ac52ea1adc",
+   "duracion": 7.08,
+   "palabras": [
+    {
+     "w": "Puedes",
+     "ini": 0,
+     "fin": 0.32
+    },
+    {
+     "w": "guardar",
+     "ini": 0.44,
+     "fin": 0.72
+    },
+    {
+     "w": "varias",
+     "ini": 0.8,
+     "fin": 1.04
+    },
+    {
+     "w": "distribuciones",
+     "ini": 1.08,
+     "fin": 1.84
+    },
+    {
+     "w": "de",
+     "ini": 1.88,
+     "fin": 1.92
+    },
+    {
+     "w": "la",
+     "ini": 2,
+     "fin": 2.08
+    },
+    {
+     "w": "misma",
+     "ini": 2.2,
+     "fin": 2.4
+    },
+    {
+     "w": "clase,",
+     "ini": 2.48,
+     "fin": 3.04
+    },
+    {
+     "w": "por",
+     "ini": 3.08,
+     "fin": 3.12
+    },
+    {
+     "w": "ejemplo,",
+     "ini": 3.2,
+     "fin": 3.92
+    },
+    {
+     "w": "una",
+     "ini": 4,
+     "fin": 4.16
+    },
+    {
+     "w": "para",
+     "ini": 4.24,
+     "fin": 4.32
+    },
+    {
+     "w": "exámenes",
+     "ini": 4.44,
+     "fin": 5.04
+    },
+    {
+     "w": "y",
+     "ini": 5.12,
+     "fin": 5.2
+    },
+    {
+     "w": "otra",
+     "ini": 5.28,
+     "fin": 5.52
+    },
+    {
+     "w": "para",
+     "ini": 5.6,
+     "fin": 5.76
+    },
+    {
+     "w": "trabajar",
+     "ini": 5.8,
+     "fin": 6.16
+    },
+    {
+     "w": "en",
+     "ini": 6.2,
+     "fin": 6.24
+    },
+    {
+     "w": "grupo.",
+     "ini": 6.32,
+     "fin": 6.88
+    }
+   ]
+  }
+ ]
+}

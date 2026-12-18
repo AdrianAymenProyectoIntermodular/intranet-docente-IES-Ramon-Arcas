@@ -1,0 +1,347 @@
+{
+ "voz": {
+  "nombre": "Liam",
+  "id": "TX3LPaxmHKxFdv7VOQHJ",
+  "modelo": "eleven_v4",
+  "idioma": "es"
+ },
+ "escenas": [
+  {
+   "texto": "La administración crea el horario de cada docente desde Horarios.",
+   "archivo": "e1.mp3",
+   "huella": "9cb5adf7af8dd753",
+   "duracion": 4.2,
+   "palabras": [
+    {
+     "w": "La",
+     "ini": 0,
+     "fin": 0.16
+    },
+    {
+     "w": "administración",
+     "ini": 0.36,
+     "fin": 0.96
+    },
+    {
+     "w": "crea",
+     "ini": 1.04,
+     "fin": 1.28
+    },
+    {
+     "w": "el",
+     "ini": 1.32,
+     "fin": 1.36
+    },
+    {
+     "w": "horario",
+     "ini": 1.44,
+     "fin": 1.76
+    },
+    {
+     "w": "de",
+     "ini": 1.84,
+     "fin": 1.92
+    },
+    {
+     "w": "cada",
+     "ini": 2,
+     "fin": 2.24
+    },
+    {
+     "w": "docente",
+     "ini": 2.36,
+     "fin": 2.8
+    },
+    {
+     "w": "desde",
+     "ini": 2.88,
+     "fin": 3.2
+    },
+    {
+     "w": "Horarios.",
+     "ini": 3.28,
+     "fin": 4
+    }
+   ]
+  },
+  {
+   "texto": "Elige un docente y verás su semana. Pulsa una hora para poner una clase, una guardia o una reducción, con su grupo y su aula.",
+   "archivo": "e2.mp3",
+   "huella": "a480b6eab3619d8f",
+   "duracion": 9.56,
+   "palabras": [
+    {
+     "w": "Elige",
+     "ini": 0,
+     "fin": 0.4
+    },
+    {
+     "w": "un",
+     "ini": 0.48,
+     "fin": 0.56
+    },
+    {
+     "w": "docente",
+     "ini": 0.68,
+     "fin": 1.28
+    },
+    {
+     "w": "y",
+     "ini": 1.32,
+     "fin": 1.36
+    },
+    {
+     "w": "verás",
+     "ini": 1.44,
+     "fin": 1.68
+    },
+    {
+     "w": "su",
+     "ini": 1.76,
+     "fin": 1.84
+    },
+    {
+     "w": "semana.",
+     "ini": 1.92,
+     "fin": 2.94
+    },
+    {
+     "w": "Pulsa",
+     "ini": 3,
+     "fin": 3.28
+    },
+    {
+     "w": "una",
+     "ini": 3.36,
+     "fin": 3.52
+    },
+    {
+     "w": "hora",
+     "ini": 3.68,
+     "fin": 3.84
+    },
+    {
+     "w": "para",
+     "ini": 3.92,
+     "fin": 4.08
+    },
+    {
+     "w": "poner",
+     "ini": 4.16,
+     "fin": 4.32
+    },
+    {
+     "w": "una",
+     "ini": 4.4,
+     "fin": 4.56
+    },
+    {
+     "w": "clase,",
+     "ini": 4.64,
+     "fin": 5.36
+    },
+    {
+     "w": "una",
+     "ini": 5.44,
+     "fin": 5.52
+    },
+    {
+     "w": "guardia",
+     "ini": 5.68,
+     "fin": 6.08
+    },
+    {
+     "w": "o",
+     "ini": 6.16,
+     "fin": 6.24
+    },
+    {
+     "w": "una",
+     "ini": 6.32,
+     "fin": 6.48
+    },
+    {
+     "w": "reducción,",
+     "ini": 6.56,
+     "fin": 7.413
+    },
+    {
+     "w": "con",
+     "ini": 7.467,
+     "fin": 7.52
+    },
+    {
+     "w": "su",
+     "ini": 7.6,
+     "fin": 7.68
+    },
+    {
+     "w": "grupo",
+     "ini": 7.92,
+     "fin": 8.16
+    },
+    {
+     "w": "y",
+     "ini": 8.2,
+     "fin": 8.24
+    },
+    {
+     "w": "su",
+     "ini": 8.32,
+     "fin": 8.4
+    },
+    {
+     "w": "aula.",
+     "ini": 8.48,
+     "fin": 9.36
+    }
+   ]
+  },
+  {
+   "texto": "Los cambios no se aplican hasta que pulsas Guardar.",
+   "archivo": "e3.mp3",
+   "huella": "f4799104cbebd7e3",
+   "duracion": 3.56,
+   "palabras": [
+    {
+     "w": "Los",
+     "ini": 0,
+     "fin": 0.16
+    },
+    {
+     "w": "cambios",
+     "ini": 0.24,
+     "fin": 0.72
+    },
+    {
+     "w": "no",
+     "ini": 0.88,
+     "fin": 1.04
+    },
+    {
+     "w": "se",
+     "ini": 1.12,
+     "fin": 1.2
+    },
+    {
+     "w": "aplican",
+     "ini": 1.28,
+     "fin": 1.68
+    },
+    {
+     "w": "hasta",
+     "ini": 1.76,
+     "fin": 2
+    },
+    {
+     "w": "que",
+     "ini": 2.08,
+     "fin": 2.16
+    },
+    {
+     "w": "pulsas",
+     "ini": 2.24,
+     "fin": 2.56
+    },
+    {
+     "w": "Guardar.",
+     "ini": 2.64,
+     "fin": 3.36
+    }
+   ]
+  },
+  {
+   "texto": "En Franjas del centro defines las horas de clase y los recreos, comunes para todo el claustro.",
+   "archivo": "e4.mp3",
+   "huella": "c4d8c7a4d4bc2be8",
+   "duracion": 5.96,
+   "palabras": [
+    {
+     "w": "En",
+     "ini": 0,
+     "fin": 0.16
+    },
+    {
+     "w": "Franjas",
+     "ini": 0.28,
+     "fin": 0.56
+    },
+    {
+     "w": "del",
+     "ini": 0.64,
+     "fin": 0.72
+    },
+    {
+     "w": "centro",
+     "ini": 0.8,
+     "fin": 1.28
+    },
+    {
+     "w": "defines",
+     "ini": 1.52,
+     "fin": 1.76
+    },
+    {
+     "w": "las",
+     "ini": 1.84,
+     "fin": 1.92
+    },
+    {
+     "w": "horas",
+     "ini": 2,
+     "fin": 2.16
+    },
+    {
+     "w": "de",
+     "ini": 2.24,
+     "fin": 2.32
+    },
+    {
+     "w": "clase",
+     "ini": 2.4,
+     "fin": 2.8
+    },
+    {
+     "w": "y",
+     "ini": 2.84,
+     "fin": 2.88
+    },
+    {
+     "w": "los",
+     "ini": 2.96,
+     "fin": 3.04
+    },
+    {
+     "w": "recreos,",
+     "ini": 3.12,
+     "fin": 3.88
+    },
+    {
+     "w": "comunes",
+     "ini": 3.92,
+     "fin": 4.4
+    },
+    {
+     "w": "para",
+     "ini": 4.52,
+     "fin": 4.64
+    },
+    {
+     "w": "todo",
+     "ini": 4.72,
+     "fin": 4.88
+    },
+    {
+     "w": "el",
+     "ini": 4.96,
+     "fin": 5.04
+    },
+    {
+     "w": "claustro.",
+     "ini": 5.12,
+     "fin": 5.76
+    }
+   ]
+  }
+ ]
+}
