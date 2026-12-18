@@ -114,3 +114,22 @@ async def descargar_justificante(id: str, current: CurrentActiveUser) -> Respons
             "Cache-Control": "no-store",
         },
     )
+
+
+def respuesta_pdf(contenido: bytes, nombre: str) -> Response:
+    """Cabeceras comunes del PDF de ausencias y comisiones (F3-05 RF-12)."""
+    return Response(
+        content=contenido,
+        media_type="application/pdf",
+        headers={
+            "Content-Disposition": f'inline; filename="{nombre}"',
+            "X-Content-Type-Options": "nosniff",
+            "Cache-Control": "no-store",
+        },
+    )
+
+
+@router.get("/{id}/pdf", response_class=Response)
+async def descargar_pdf(id: str, current: CurrentActiveUser) -> Response:
+    """PDF de la ausencia: al vuelo si no está firmada; el firmado guardado si lo está."""
+    return respuesta_pdf(await ausencia_service.pdf(get_db(), current, id), f"ausencia-{id}.pdf")

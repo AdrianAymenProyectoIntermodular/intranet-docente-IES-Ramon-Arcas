@@ -631,3 +631,55 @@ async def test_tras_cambio_recibe_cada_evento(client: AsyncClient, monkeypatch: 
         ("pendiente_justificante", "pendiente_justificante"),
         ("anulada", "anulada"),
     ]
+
+
+# --- PDF (RF-12, CA-6) -----------------------------------------------------------------------
+
+
+def texto_pdf(contenido: bytes) -> str:
+    from io import BytesIO
+
+    from pypdf import PdfReader
+
+    return "\n".join(p.extract_text() for p in PdfReader(BytesIO(contenido)).pages)
+
+
+async def test_pdf_al_vuelo_con_datos_del_perfil(client: AsyncClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    h, _ = await activar(client, monkeypatch, "ana")
+    await client.patch("/api/v1/usuarios/me", json={"dni": "12345678Z", "telefono": "600111222"}, headers=h)
+    ausencia = (await client.post(URL, json=alta(franjas=["1"], motivo="Cita médica"), headers=h)).json()
+    res = await client.get(f"{URL}/{ausencia['id']}/pdf", headers=h)
+    assert res.status_code == 200
+    assert res.headers["content-type"] == "application/pdf"
+    assert res.headers["content-disposition"] == f'inline; filename="ausencia-{ausencia["id"]}.pdf"'
+    assert res.headers["cache-control"] == "no-store"
+    assert res.content.startswith(b"%PDF-")
+    contenido = texto_pdf(res.content)
+    for esperado in ("Ana", "ana@example.com", "12345678Z", "600111222", "Genérica", "08:15–09:10", "Cita médica"):
+        assert esperado in contenido, esperado
+    # Mismo expediente y mismo reloj → mismos bytes (no se guarda: se genera cada vez).
+    assert (await client.get(f"{URL}/{ausencia['id']}/pdf", headers=h)).content == res.content
+
+
+async def test_pdf_extraescolar_cuenta_participantes(client: AsyncClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    _, eva = await activar(client, monkeypatch, "eva")
+    h, _ = await activar(client, monkeypatch, "ana")
+    ausencia = (await client.post(URL, json=extraescolar([eva]), headers=h)).json()
+    contenido = texto_pdf((await client.get(f"{URL}/{ausencia['id']}/pdf", headers=h)).content)
+    assert "Visita al Museo Arqueológico de Lorca" in contenido and "Participantes" in contenido
+
+
+async def test_pdf_permisos_y_anulada(client: AsyncClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    h, _ = await activar(client, monkeypatch, "ana")
+    he, _ = await activar(client, monkeypatch, "eva")
+    hd, _ = await activar(client, monkeypatch, "dire", [Role.directiva, Role.docente])
+    hj, _ = await activar(client, monkeypatch, "jefe", [Role.jefatura])
+    ausencia = (await client.post(URL, json=alta(), headers=h)).json()
+    assert (await client.get(f"{URL}/{ausencia['id']}/pdf", headers=hj)).status_code == 200
+    assert (await client.get(f"{URL}/{ausencia['id']}/pdf", headers=he)).status_code == 403
+    assert (await client.get(f"{URL}/{ausencia['id']}/pdf", headers=hd)).status_code == 403
+    assert (await client.get(f"{URL}/{ObjectId()}/pdf", headers=h)).status_code == 404
+    assert (await client.get(f"{URL}/{ausencia['id']}/pdf")).status_code == 401
+    await client.post(f"{URL}/{ausencia['id']}/anulacion", headers=h)
+    res = await client.get(f"{URL}/{ausencia['id']}/pdf", headers=h)
+    assert res.status_code == 409 and "anulada" in res.json()["detail"]

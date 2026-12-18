@@ -1,4 +1,4 @@
-"""Ausencias del profesorado (F3-05 §5.1): alta (incluida extraescolar), listado, detalle, anulación y justificante.
+"""Ausencias del profesorado (F3-05 §5.1): alta (incluida extraescolar), listado, detalle, anulación, justificante y PDF.
 
 La máquina de estados vive en `flujo_firma`. Las validaciones de fechas, el docente titular y el
 solape se escriben parametrizados para que `comision_service` los reutilice (F3-05 RF-10).
@@ -23,6 +23,7 @@ from app.services import (
     flujo_firma,
     franja_service,
     guardia_service,
+    pdf_service,
     usuario_service,
 )
 from app.services.ausencias_consulta import COLECCIONES as COLECCIONES_EXPEDIENTE
@@ -716,3 +717,43 @@ async def leer_justificante(
         )
     stream = await _bucket_justificantes(db).open_download_stream(ObjectId(justificante["archivo_id"]))
     return await stream.read(), justificante["nombre"], justificante["mime"]
+
+
+# --- PDF (RF-12) ---------------------------------------------------------------------------
+
+
+async def documento_pdf(
+    db: AsyncIOMotorDatabase,
+    doc: dict[str, Any],
+    franjas: Sequence[Franja],
+    momento: datetime,
+    *,
+    sujeto: str,
+) -> bytes:
+    """
+    PDF del expediente (ausencia o comisión). Sin firmar se genera al vuelo, sin guardarlo, con los
+    datos actuales del perfil del docente; anulado → 409 (no hay documento válido).
+    """
+    if doc["estado"] == flujo_firma.ANULADA:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT, detail=f"{sujeto} está anulada: no tiene un documento válido"
+        )
+    docente = await usuario_service.get_by_id(db, doc["docente_id"])
+    if docente is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="No se encuentra el docente del expediente")
+    participantes = (
+        await db[COLLECTION].count_documents({"actividad_id": doc["actividad_id"], "estado": {"$ne": flujo_firma.ANULADA}})
+        if doc.get("actividad_id")
+        else None
+    )
+    return pdf_service.generar_pdf(doc, docente, franjas, ahora=momento, participantes=participantes)
+
+
+async def pdf(db: AsyncIOMotorDatabase, actor: UsuarioPublic, ausencia_id: str) -> bytes:
+    """RF-12: PDF de la ausencia para el dueño y los gestores."""
+    momento = ahora()
+    franjas = await franja_service.listar(db)
+    doc = await cargar(db, COLLECTION, ausencia_id, "Ausencia no encontrada")
+    exigir_dueno_o_gestor(doc, actor, "No puedes ver el PDF de la ausencia de otro docente")
+    doc = await promover(db, COLLECTION, doc, momento, franjas)
+    return await documento_pdf(db, doc, franjas, momento, sujeto="La ausencia")
