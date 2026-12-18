@@ -1,4 +1,4 @@
-"""Ausencias del profesorado (F3-05 §5.1): alta, listado y detalle.
+"""Ausencias del profesorado (F3-05 §5.1): alta (incluida extraescolar), listado y detalle.
 
 La máquina de estados vive en `flujo_firma`. Las validaciones de fechas, el docente titular y el
 solape se escriben parametrizados para que `comision_service` los reutilice (F3-05 RF-10).
@@ -14,7 +14,7 @@ from fastapi import HTTPException, status
 from motor.motor_asyncio import AsyncIOMotorDatabase
 from pymongo import ASCENDING, DESCENDING
 
-from app.models.ausencia import Ausencia, AusenciaCreate, AusenciaPaginated, doc_to_ausencia
+from app.models.ausencia import Ausencia, AusenciaCreate, AusenciaPaginated, AusenciaTipo, doc_to_ausencia
 from app.models.franja import Franja
 from app.models.usuario import UsuarioEstado, UsuarioPublic
 from app.services import auditoria_service, flujo_firma, franja_service, usuario_service
@@ -240,8 +240,24 @@ async def _a_modelos(db: AsyncIOMotorDatabase, docs: Sequence[dict[str, Any]], f
 # --- Casos de uso --------------------------------------------------------------------------
 
 
+async def _participantes(db: AsyncIOMotorDatabase, titular: UsuarioPublic, ids: Sequence[str]) -> list[str]:
+    """RF-3: el titular siempre primero; el resto, usuarios activos (si alguno no lo es → 422 con nombres)."""
+    otros = [i for i in ids if i != titular.id]
+    validos = {i: await usuario_service.get_by_id(db, i) if ObjectId.is_valid(i) else None for i in otros}
+    malos = [i for i, u in validos.items() if u is None or u.estado != UsuarioEstado.activo]
+    if malos:
+        nombres = await nombres_de(db, malos)
+        quienes = ", ".join(nombres.get(i, i) for i in malos)
+        raise HTTPException(status_code=_422, detail=f"Participantes que no existen o no están activos: {quienes}")
+    return [titular.id, *otros]
+
+
 async def crear(db: AsyncIOMotorDatabase, payload: AusenciaCreate, actor: UsuarioPublic) -> Ausencia:
-    """RF-1 y RF-2: alta de una ausencia del actor o, si es gestor, de otro docente."""
+    """
+    RF-1…RF-3: alta de una ausencia del actor o, si es gestor, de otro docente. En una extraescolar se
+    crea una ausencia por participante con el mismo `actividad_id`, todo o nada (D-5); se devuelve la
+    del titular.
+    """
     momento = ahora()
     franjas = await franja_service.listar(db)
     titular = await docente_titular(db, actor, payload.docente_id)
@@ -252,22 +268,30 @@ async def crear(db: AsyncIOMotorDatabase, payload: AusenciaCreate, actor: Usuari
         hoy=momento.astimezone(flujo_firma.ZONA_CENTRO).date(),
         franjas_centro={f.id: f for f in franjas},
     )
-    if payload.actividad is not None or payload.participantes is not None:
+    extraescolar = payload.tipo == AusenciaTipo.extraescolar
+    if extraescolar:
+        if payload.actividad is None or payload.participantes is None:
+            raise HTTPException(
+                status_code=_422, detail="En una extraescolar son obligatorios la actividad y los participantes"
+            )
+        docentes = await _participantes(db, titular, payload.participantes)
+    elif payload.actividad is not None or payload.participantes is not None:
         raise HTTPException(status_code=_422, detail="actividad y participantes solo se admiten en extraescolar")
+    else:
+        docentes = [titular.id]
 
-    afectados = await con_solape(db, [titular.id], payload.fecha_inicio, payload.fecha_fin, payload.franjas)
+    afectados = await con_solape(db, docentes, payload.fecha_inicio, payload.fecha_fin, payload.franjas)
     if afectados:
         raise await error_solape(db, actor, afectados)
 
-    doc: dict[str, Any] = {
-        "docente_id": titular.id,
+    comun: dict[str, Any] = {
         "tipo": payload.tipo.value,
         "fecha_inicio": payload.fecha_inicio.isoformat(),
         "fecha_fin": payload.fecha_fin.isoformat(),
         "franjas": list(payload.franjas),
         "motivo": payload.motivo,
-        "actividad": None,
-        "actividad_id": None,
+        "actividad": payload.actividad if extraescolar else None,
+        "actividad_id": str(ObjectId()) if extraescolar else None,
         "registrada_por_id": actor.id,
         "justificante": None,
         "firmada": False,
@@ -278,14 +302,17 @@ async def crear(db: AsyncIOMotorDatabase, payload: AusenciaCreate, actor: Usuari
         "creado_en": momento,
         "actualizado_en": momento,
     }
-    _, fin = flujo_firma.inicio_y_fin(doc, franjas)
-    doc["estado"] = flujo_firma.estado_inicial(doc["tipo"], fin, momento)
+    _, fin = flujo_firma.inicio_y_fin(comun, franjas)
+    comun["estado"] = flujo_firma.estado_inicial(comun["tipo"], fin, momento)
+    docs = [{**comun, "docente_id": docente_id} for docente_id in docentes]
 
-    res = await db[COLLECTION].insert_one(doc)
-    doc["_id"] = res.inserted_id
-    await auditar_altas(db, COLLECTION, [doc], accion="ausencias.crear", recurso_tipo="ausencia", actor=actor)
-    await _tras_cambio(db, doc, "creada")
-    return (await _a_modelos(db, [doc], franjas))[0]
+    res = await db[COLLECTION].insert_many(docs)
+    for doc, _id in zip(docs, res.inserted_ids):
+        doc["_id"] = _id
+    await auditar_altas(db, COLLECTION, docs, accion="ausencias.crear", recurso_tipo="ausencia", actor=actor)
+    for doc in docs:
+        await _tras_cambio(db, doc, "creada")
+    return (await _a_modelos(db, docs[:1], franjas))[0]
 
 
 async def listar(

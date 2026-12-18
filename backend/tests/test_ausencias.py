@@ -321,3 +321,99 @@ async def test_si_la_auditoria_falla_no_se_crea(client: AsyncClient, monkeypatch
     res = await client.post(URL, json=alta(), headers=h)
     assert res.status_code == 503
     assert await get_db()["ausencias"].count_documents({}) == 0
+
+
+# --- Extraescolar (RF-3, CA-3) ---------------------------------------------------------------
+
+
+def extraescolar(participantes: list[str], **extra: object) -> dict:
+    return alta("extraescolar", actividad="Visita al Museo Arqueológico de Lorca", participantes=participantes, **extra)
+
+
+async def test_extraescolar_crea_una_por_participante(client: AsyncClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    _, eva = await activar(client, monkeypatch, "eva")
+    _, luis = await activar(client, monkeypatch, "luis")
+    h, ana = await activar(client, monkeypatch, "ana")
+    res = await client.post(URL, json=extraescolar([eva, luis, ana]), headers=h)
+    assert res.status_code == 201, res.text
+    body = res.json()
+    assert body["docente_id"] == ana and body["estado"] == "pendiente_firma"
+    assert body["actividad"] == "Visita al Museo Arqueológico de Lorca" and body["actividad_id"]
+
+    docs = await get_db()["ausencias"].find({"actividad_id": body["actividad_id"]}).to_list(None)
+    assert sorted(d["docente_id"] for d in docs) == sorted([ana, eva, luis])  # el creador una sola vez
+    assert {d["registrada_por_id"] for d in docs} == {ana}
+    assert {d["estado"] for d in docs} == {"pendiente_firma"}
+    assert await get_db()["auditoria"].count_documents({"accion": "ausencias.crear"}) == 3
+
+    de_actividad = (await client.get(URL, params={"actividad_id": body["actividad_id"]}, headers=h)).json()
+    assert de_actividad["total"] == 1  # alcance=propias: solo la suya
+
+
+async def test_extraescolar_el_creador_siempre_participa(client: AsyncClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    h, ana = await activar(client, monkeypatch, "ana")
+    res = await client.post(URL, json=extraescolar([]), headers=h)
+    assert res.status_code == 201 and res.json()["docente_id"] == ana
+
+
+async def test_extraescolar_gestor_devuelve_la_del_titular(client: AsyncClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    _, eva = await activar(client, monkeypatch, "eva")
+    _, ana = await activar(client, monkeypatch, "ana")
+    hj, jefe = await activar(client, monkeypatch, "jefe", [Role.jefatura])
+    res = await client.post(URL, json=extraescolar([eva], docente_id=ana), headers=hj)
+    assert res.status_code == 201 and res.json()["docente_id"] == ana
+    docentes = {d["docente_id"] async for d in get_db()["ausencias"].find({})}
+    assert docentes == {ana, eva}  # el gestor no se añade: el titular es Ana
+
+
+async def test_extraescolar_con_un_solape_no_crea_ninguna(client: AsyncClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    he, eva = await activar(client, monkeypatch, "eva")
+    _, luis = await activar(client, monkeypatch, "luis")
+    h, _ = await activar(client, monkeypatch, "ana")
+    assert (await client.post(URL, json=alta("administrativa"), headers=he)).status_code == 201
+    res = await client.post(URL, json=extraescolar([luis, eva]), headers=h)
+    assert res.status_code == 409 and "Eva" in res.json()["detail"]
+    assert await get_db()["ausencias"].count_documents({"tipo": "extraescolar"}) == 0
+
+
+async def test_extraescolar_participante_no_activo_422(client: AsyncClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    _, eva = await activar(client, monkeypatch, "eva")
+    await usuario_service.patch_usuario(get_db(), eva, UsuarioPatch(estado=UsuarioEstado.inactivo))
+    h, _ = await activar(client, monkeypatch, "ana")
+    res = await client.post(URL, json=extraescolar([eva, str(ObjectId())]), headers=h)
+    assert res.status_code == 422 and "Eva" in res.json()["detail"]
+    assert await get_db()["ausencias"].count_documents({}) == 0
+
+
+@pytest.mark.parametrize(
+    "cuerpo",
+    [
+        alta("extraescolar", participantes=[]),  # sin actividad
+        alta("extraescolar", actividad="Excursión"),  # sin participantes
+        alta("extraescolar", actividad="x" * 121, participantes=[]),
+        alta("extraescolar", actividad="Excursión", participantes=[str(ObjectId()) for _ in range(41)]),
+    ],
+)
+async def test_extraescolar_validaciones_422(client: AsyncClient, monkeypatch: pytest.MonkeyPatch, cuerpo: dict) -> None:
+    h, _ = await activar(client, monkeypatch, "ana")
+    assert (await client.post(URL, json=cuerpo, headers=h)).status_code == 422
+
+
+async def test_extraescolar_si_falla_la_auditoria_no_queda_ninguna(
+    client: AsyncClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _, eva = await activar(client, monkeypatch, "eva")
+    h, _ = await activar(client, monkeypatch, "ana")
+    original = auditoria_service._insert
+    llamadas = {"n": 0}
+
+    async def falla_la_segunda(*args: object, **kwargs: object) -> None:
+        llamadas["n"] += 1
+        if llamadas["n"] == 2:
+            raise RuntimeError("Mongo caído")
+        await original(*args, **kwargs)
+
+    monkeypatch.setattr(auditoria_service, "_insert", falla_la_segunda)
+    res = await client.post(URL, json=extraescolar([eva]), headers=h)
+    assert res.status_code == 503
+    assert await get_db()["ausencias"].count_documents({}) == 0
