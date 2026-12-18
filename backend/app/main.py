@@ -10,6 +10,7 @@ from app.api import (
     alumnos,
     anuncios,
     auditoria,
+    ausencias,
     auth,
     convivencia,
     dashboard,
@@ -61,6 +62,10 @@ async def lifespan(_app: FastAPI):
     await guardia_service.ensure_indexes(db)
     await convivencia_service.ensure_indexes(db)
     await google_calendar_service.ensure_indexes(db)
+    # Fase 3 (Aymen): ausencias.
+    from app.services import ausencia_service
+
+    await ausencia_service.ensure_indexes(db)
     tarea = None
     ajustes = get_settings()
     if ajustes.calendar_sync_activo and ajustes.calendar_configurado:
@@ -107,3 +112,5 @@ app.include_router(franjas.router, prefix="/api/v1")
 app.include_router(guardias.router, prefix="/api/v1")
 app.include_router(convivencia.router, prefix="/api/v1")
 app.include_router(integraciones.router, prefix="/api/v1")
+# Fase 3 (Aymen): ausencias.
+app.include_router(ausencias.router, prefix="/api/v1")

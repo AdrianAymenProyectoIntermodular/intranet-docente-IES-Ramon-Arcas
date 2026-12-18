@@ -5,7 +5,7 @@
 | Tareas | I3-01 (parte de ausencias, comisiones, PDF y firma), y como contrato de I3-03, I3-04, I3-05, I3-06, I3-07, I3-12 e I3-13 |
 | Redacta | Adrián (17-12-2026), tal como se acordó en el mensaje de reparto |
 | Implementa | **Aymen** (I3-03…I3-07, I3-12, I3-13). Adrián solo implementa los enganches de su dominio (§9.3) |
-| Estado de la spec | **Borrador, pendiente de revisión de Aymen.** Las decisiones de §11 son propuestas: Aymen puede cambiarlas antes de programar; cualquier cambio se hace primero aquí y en `openapi.yaml` |
+| Estado de la spec | **Aprobada** (18-12-2026, revisión de Aymen): las decisiones D-1…D-11 de §11 se aceptan sin cambios (PD-5 cerrada). Cualquier cambio posterior se hace primero aquí y en `openapi.yaml` |
 | Depende de | [F3-01](F3-01-horario-franjas.md) (franjas) · [F3-02 §4.3](F3-02-guardias.md) (esquema mínimo que leen las guardias) · [F4-02](F4-02-oauth-completo-calendar.md) RF-16 (fase B de Calendar) · M-3 (rate limit de subidas) |
 | Requisitos de origen | Memoria §5.4.3 (tipos de ausencia), §5.5 (flujo único de ausencias y firma), §5.6.3 (comisiones de servicio), §5.9.1 (auditoría), §5.9.3 (RGPD), §5.11 KPIs 4 y 9 |
 
@@ -278,7 +278,7 @@ Pytest contra Mongo de test, con reloj inyectado. Cada criterio, al menos un tes
 - **CA-11 PWA (manual, escritorio y móvil):** flujo completo de una genérica (alta → justificante → PDF → firma con el dedo en móvil y con el ratón en escritorio) y de una comisión; `SignaturePad` no hace scroll al firmar en móvil; lint y build en verde.
 - **CA-12 Contrato:** `openapi.yaml` válido y `api-contract.md` coherentes con esta spec.
 
-## 11. Decisiones propuestas (pendientes de revisión de Aymen)
+## 11. Decisiones (aprobadas por Aymen el 18-12-2026)
 
 | Id | Tema | Propuesta | Por qué | Alternativa descartada |
 |---|---|---|---|---|
@@ -300,3 +300,4 @@ Pytest contra Mongo de test, con reloj inyectado. Cada criterio, al menos un tes
 |---|---|
 | 17-12-2026 | Borrador redactado por Adrián (I3-01, parte de ausencias y comisiones) y publicado en `openapi.yaml` y `api-contract.md`. Pendiente de revisión de Aymen. |
 | 18-12-2026 | G-1, G-2, G-6, G-7 y G-8 implementados por Adrián en [F3-06](F3-06-enganches-ausencias-kpis.md). `retirar_guardias_de` admite además `excluir_expediente_id` (llamarla antes de marcar `anulada`, con el id del expediente). |
+| 18-12-2026 | Revisión de Aymen: spec **aprobada** sin cambios de contrato; D-1…D-11 aceptadas (PD-5 cerrada). Empieza I3-03. |
