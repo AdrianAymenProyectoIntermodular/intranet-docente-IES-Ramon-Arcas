@@ -16,6 +16,7 @@ import { esGestor, ESTADO_EXPEDIENTE, ESTADOS_FILTRO, fechasTexto, horarioTexto,
 import { getAusencia, listAusencias, listFranjas } from '../../services/modulos'
 import type { Ausencia, AusenciaTipo, ExpedienteEstado } from '../../services/types'
 import { listDirectorio } from '../../services/usuarios'
+import { AccionesAusencia } from './AccionesAusencia'
 import { AusenciaDetalle } from './AusenciaDetalle'
 import { NuevaAusenciaModal } from './NuevaAusenciaModal'
 
@@ -72,6 +73,10 @@ export function AusenciasPage() {
   const items = lista.data?.items ?? []
   const seleccionada =
     (detalle.data?.id === ausenciaId ? detalle.data : null) ?? items.find((a) => a.id === ausenciaId) ?? null
+  const actualizar = (a: Ausencia) => {
+    detalle.setData(a)
+    if (lista.data) lista.setData({ ...lista.data, items: lista.data.items.map((x) => (x.id === a.id ? a : x)) })
+  }
 
   const columns: Column<Ausencia>[] = [
     {
@@ -217,6 +222,7 @@ export function AusenciasPage() {
         ausencia={seleccionada}
         franjas={franjas.data}
         onClose={() => setParam({ ausencia: null })}
+        acciones={(a) => <AccionesAusencia ausencia={a} onUpdated={actualizar} />}
       />
 
       {nueva && (

@@ -132,7 +132,7 @@ export const NAVEGACION: GrupoNav[] = [
         label: 'Ausencias',
         path: '/ausencias',
         icon: PlaneTakeoff,
-        disponible: false,
+        disponible: true,
         descripcion:
           'Comunicar una ausencia (día completo u horas), adjuntar el justificante, generar el PDF con tus datos y firmarlo a mano en pantalla o con AutoFirma.',
         fase: 'Fase 3 — Guardias y firma',

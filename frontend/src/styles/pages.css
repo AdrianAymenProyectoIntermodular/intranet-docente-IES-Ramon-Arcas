@@ -1939,6 +1939,17 @@
 }
 
 /* ───────────── Ausencias y comisiones (Fase 3, Aymen) ───────────── */
+/* Grupos de opciones con la misma apariencia que un campo normal. */
+fieldset.field {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
+fieldset.field > legend {
+  padding: 0;
+  margin-bottom: var(--s-1);
+}
 .segmented {
   display: inline-flex;
   flex-wrap: wrap;
