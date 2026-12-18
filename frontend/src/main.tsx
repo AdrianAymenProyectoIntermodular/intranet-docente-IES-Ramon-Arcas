@@ -4,7 +4,7 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { BrowserRouter } from 'react-router'
 import App from './App'
-import { registrarServiceWorker } from './lib/pwa'
+import { desactivarServiceWorkerDesarrollo, registrarServiceWorker, swHabilitado } from './lib/pwa'
 import { AuthProvider } from './auth/AuthProvider'
 import { ToastProvider } from './components/ui/ToastProvider'
 import './styles/tokens.css'
@@ -26,6 +26,7 @@ createRoot(document.getElementById('root')!).render(
   </StrictMode>,
 )
 
+// El service worker solo funciona en el build de producción (F4-01 RF-1 y RF-1b).
 window.addEventListener('load', () => {
-  void registrarServiceWorker()
+  void (swHabilitado() ? registrarServiceWorker() : desactivarServiceWorkerDesarrollo())
 })

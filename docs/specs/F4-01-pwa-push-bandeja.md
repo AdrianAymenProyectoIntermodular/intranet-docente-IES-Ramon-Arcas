@@ -20,7 +20,8 @@ La PWA es instalable (manifest e iconos) pero no tiene service worker: no funcio
 
 ## 3. Requisitos funcionales
 
-- **RF-1** `frontend/public/sw.js` (JavaScript plano, sin dependencias ni build propio) se registra en el arranque (`src/main.tsx`) si `'serviceWorker' in navigator`, con `scope: '/'`.
+- **RF-1** `frontend/public/sw.js` (JavaScript plano, sin dependencias ni build propio) se registra en el arranque (`src/main.tsx`) si `'serviceWorker' in navigator`, con `scope: '/'`, **solo en el build de producción** (`import.meta.env.PROD`; se prueba con `npm run build && npm run preview`). Cambio del 18-12-2026: registrado también en desarrollo, el SW guardaba el `index.html` de Vite (que carga `/@vite/client` y `/src/main.tsx`) y, con el servidor de desarrollo parado, al recargar devolvía ese `index.html` y la página quedaba en blanco en vez de mostrar el error de conexión.
+- **RF-1b** En desarrollo, al arrancar, la PWA da de baja cualquier service worker registrado en su origen y borra las cachés `intranet-shell-*`, para que un SW de una sesión anterior no siga sirviendo páginas. En desarrollo los avisos push no están disponibles: el panel de Perfil lo indica («Los avisos push solo funcionan con la versión compilada…») y no registra el SW.
 - **RF-2** Caché (`CACHE = 'intranet-shell-v3'`; al activar se borran las cachés con otro nombre):
   - navegaciones (`request.mode === 'navigate'`): red primero; si falla, `index.html` en caché;
   - mismo origen y ruta `/assets/*`, `/icons/*`, `/manifest.webmanifest`: caché primero (los assets de Vite llevan hash);
@@ -134,6 +135,7 @@ Build de producción (`vite preview` en `localhost:5173`) contra el backend real
 |---|---|
 | `frontend/public/sw.js` | Nuevo: RF-2…RF-4 |
 | `frontend/src/lib/pwa.ts` | Nuevo: `registrarServiceWorker(): Promise<ServiceWorkerRegistration \| null>` |
+| `frontend/src/lib/pwa.ts` (18-12-2026) | `swHabilitado()` (solo producción), `registrarServiceWorker()` devuelve `null` en desarrollo, `desactivarServiceWorkerDesarrollo()` (RF-1b) |
 | `frontend/src/main.tsx` | Llama a `registrarServiceWorker()` |
 | `frontend/src/lib/push.ts` | Nuevo: helpers puros + `estadoPush()`, `activarPush()`, `desactivarPush()` |
 | `frontend/src/services/notificaciones.ts` | Nuevo: `fetchNotificaciones`, `patchNotificacion`, `crearSuscripcion`, `borrarSuscripcion` |
