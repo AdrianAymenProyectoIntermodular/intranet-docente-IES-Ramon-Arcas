@@ -1,0 +1,563 @@
+{
+ "voz": {
+  "nombre": "Liam",
+  "id": "TX3LPaxmHKxFdv7VOQHJ",
+  "modelo": "eleven_v4",
+  "idioma": "es"
+ },
+ "escenas": [
+  {
+   "texto": "El aula de convivencia se organiza entera desde aquí.",
+   "archivo": "e1.mp3",
+   "huella": "57859015a8c601fc",
+   "duracion": 3.32,
+   "palabras": [
+    {
+     "w": "El",
+     "ini": 0,
+     "fin": 0.16
+    },
+    {
+     "w": "aula",
+     "ini": 0.24,
+     "fin": 0.36
+    },
+    {
+     "w": "de",
+     "ini": 0.4,
+     "fin": 0.44
+    },
+    {
+     "w": "convivencia",
+     "ini": 0.48,
+     "fin": 1.2
+    },
+    {
+     "w": "se",
+     "ini": 1.28,
+     "fin": 1.36
+    },
+    {
+     "w": "organiza",
+     "ini": 1.48,
+     "fin": 1.84
+    },
+    {
+     "w": "entera",
+     "ini": 2.04,
+     "fin": 2.32
+    },
+    {
+     "w": "desde",
+     "ini": 2.4,
+     "fin": 2.64
+    },
+    {
+     "w": "aquí.",
+     "ini": 2.76,
+     "fin": 3.12
+    }
+   ]
+  },
+  {
+   "texto": "Jefatura deriva a un alumno con Nueva derivación: elige al alumno, los días y las franjas, el motivo y el trabajo que tiene que hacer.",
+   "archivo": "e2.mp3",
+   "huella": "e66f0a964ad7d90d",
+   "duracion": 9.8,
+   "palabras": [
+    {
+     "w": "Jefatura",
+     "ini": 0,
+     "fin": 0.56
+    },
+    {
+     "w": "deriva",
+     "ini": 0.68,
+     "fin": 1.04
+    },
+    {
+     "w": "a",
+     "ini": 1.08,
+     "fin": 1.12
+    },
+    {
+     "w": "un",
+     "ini": 1.2,
+     "fin": 1.28
+    },
+    {
+     "w": "alumno",
+     "ini": 1.36,
+     "fin": 1.76
+    },
+    {
+     "w": "con",
+     "ini": 1.84,
+     "fin": 1.92
+    },
+    {
+     "w": "Nueva",
+     "ini": 2,
+     "fin": 2.24
+    },
+    {
+     "w": "derivación:",
+     "ini": 2.32,
+     "fin": 3.56
+    },
+    {
+     "w": "elige",
+     "ini": 3.6,
+     "fin": 3.92
+    },
+    {
+     "w": "al",
+     "ini": 3.96,
+     "fin": 4
+    },
+    {
+     "w": "alumno,",
+     "ini": 4.08,
+     "fin": 4.76
+    },
+    {
+     "w": "los",
+     "ini": 4.8,
+     "fin": 4.96
+    },
+    {
+     "w": "días",
+     "ini": 5.04,
+     "fin": 5.44
+    },
+    {
+     "w": "y",
+     "ini": 5.48,
+     "fin": 5.52
+    },
+    {
+     "w": "las",
+     "ini": 5.6,
+     "fin": 5.76
+    },
+    {
+     "w": "franjas,",
+     "ini": 5.8,
+     "fin": 6.6
+    },
+    {
+     "w": "el",
+     "ini": 6.64,
+     "fin": 6.8
+    },
+    {
+     "w": "motivo",
+     "ini": 6.92,
+     "fin": 7.36
+    },
+    {
+     "w": "y",
+     "ini": 7.4,
+     "fin": 7.44
+    },
+    {
+     "w": "el",
+     "ini": 7.52,
+     "fin": 7.6
+    },
+    {
+     "w": "trabajo",
+     "ini": 7.68,
+     "fin": 8.08
+    },
+    {
+     "w": "que",
+     "ini": 8.16,
+     "fin": 8.24
+    },
+    {
+     "w": "tiene",
+     "ini": 8.28,
+     "fin": 8.48
+    },
+    {
+     "w": "que",
+     "ini": 8.52,
+     "fin": 8.56
+    },
+    {
+     "w": "hacer.",
+     "ini": 8.88,
+     "fin": 9.6
+    }
+   ]
+  },
+  {
+   "texto": "El motivo solo lo ve jefatura. El profesor del aula ve únicamente el nombre, el grupo y la tarea.",
+   "archivo": "e3.mp3",
+   "huella": "b843191fcdb461c3",
+   "duracion": 7.56,
+   "palabras": [
+    {
+     "w": "El",
+     "ini": 0,
+     "fin": 0.16
+    },
+    {
+     "w": "motivo",
+     "ini": 0.28,
+     "fin": 0.72
+    },
+    {
+     "w": "solo",
+     "ini": 0.8,
+     "fin": 1.04
+    },
+    {
+     "w": "lo",
+     "ini": 1.12,
+     "fin": 1.2
+    },
+    {
+     "w": "ve",
+     "ini": 1.28,
+     "fin": 1.36
+    },
+    {
+     "w": "jefatura.",
+     "ini": 1.4,
+     "fin": 2.613
+    },
+    {
+     "w": "El",
+     "ini": 2.667,
+     "fin": 2.72
+    },
+    {
+     "w": "profesor",
+     "ini": 2.8,
+     "fin": 3.12
+    },
+    {
+     "w": "del",
+     "ini": 3.2,
+     "fin": 3.28
+    },
+    {
+     "w": "aula",
+     "ini": 3.36,
+     "fin": 3.6
+    },
+    {
+     "w": "ve",
+     "ini": 3.68,
+     "fin": 3.92
+    },
+    {
+     "w": "únicamente",
+     "ini": 4,
+     "fin": 4.64
+    },
+    {
+     "w": "el",
+     "ini": 4.72,
+     "fin": 4.8
+    },
+    {
+     "w": "nombre,",
+     "ini": 5.08,
+     "fin": 5.4
+    },
+    {
+     "w": "el",
+     "ini": 5.44,
+     "fin": 5.6
+    },
+    {
+     "w": "grupo",
+     "ini": 5.84,
+     "fin": 6.08
+    },
+    {
+     "w": "y",
+     "ini": 6.12,
+     "fin": 6.16
+    },
+    {
+     "w": "la",
+     "ini": 6.24,
+     "fin": 6.32
+    },
+    {
+     "w": "tarea.",
+     "ini": 6.36,
+     "fin": 7.36
+    }
+   ]
+  },
+  {
+   "texto": "En Hoy en el aula tienes el cuadrante del día: quién está de guardia en cada franja y qué alumnos van.",
+   "archivo": "e4.mp3",
+   "huella": "1d8f78b452522856",
+   "duracion": 6.76,
+   "palabras": [
+    {
+     "w": "En",
+     "ini": 0,
+     "fin": 0.16
+    },
+    {
+     "w": "Hoy",
+     "ini": 0.24,
+     "fin": 0.4
+    },
+    {
+     "w": "en",
+     "ini": 0.44,
+     "fin": 0.48
+    },
+    {
+     "w": "el",
+     "ini": 0.56,
+     "fin": 0.64
+    },
+    {
+     "w": "aula",
+     "ini": 0.76,
+     "fin": 0.96
+    },
+    {
+     "w": "tienes",
+     "ini": 1.04,
+     "fin": 1.36
+    },
+    {
+     "w": "el",
+     "ini": 1.44,
+     "fin": 1.52
+    },
+    {
+     "w": "cuadrante",
+     "ini": 1.56,
+     "fin": 2
+    },
+    {
+     "w": "del",
+     "ini": 2.08,
+     "fin": 2.16
+    },
+    {
+     "w": "día:",
+     "ini": 2.32,
+     "fin": 2.96
+    },
+    {
+     "w": "quién",
+     "ini": 3,
+     "fin": 3.12
+    },
+    {
+     "w": "está",
+     "ini": 3.2,
+     "fin": 3.4
+    },
+    {
+     "w": "de",
+     "ini": 3.44,
+     "fin": 3.52
+    },
+    {
+     "w": "guardia",
+     "ini": 3.6,
+     "fin": 3.92
+    },
+    {
+     "w": "en",
+     "ini": 4,
+     "fin": 4.08
+    },
+    {
+     "w": "cada",
+     "ini": 4.12,
+     "fin": 4.32
+    },
+    {
+     "w": "franja",
+     "ini": 4.4,
+     "fin": 4.88
+    },
+    {
+     "w": "y",
+     "ini": 4.96,
+     "fin": 5.12
+    },
+    {
+     "w": "qué",
+     "ini": 5.2,
+     "fin": 5.28
+    },
+    {
+     "w": "alumnos",
+     "ini": 5.36,
+     "fin": 5.76
+    },
+    {
+     "w": "van.",
+     "ini": 6.12,
+     "fin": 6.56
+    }
+   ]
+  },
+  {
+   "texto": "Y si falta el profesor de guardia, en Sustituciones nombras a otro para esa franja.",
+   "archivo": "e5.mp3",
+   "huella": "563aafec20749021",
+   "duracion": 5.56,
+   "palabras": [
+    {
+     "w": "Y",
+     "ini": 0,
+     "fin": 0.08
+    },
+    {
+     "w": "si",
+     "ini": 0.16,
+     "fin": 0.24
+    },
+    {
+     "w": "falta",
+     "ini": 0.32,
+     "fin": 0.56
+    },
+    {
+     "w": "el",
+     "ini": 0.6,
+     "fin": 0.64
+    },
+    {
+     "w": "profesor",
+     "ini": 0.76,
+     "fin": 1.12
+    },
+    {
+     "w": "de",
+     "ini": 1.16,
+     "fin": 1.2
+    },
+    {
+     "w": "guardia,",
+     "ini": 1.28,
+     "fin": 1.96
+    },
+    {
+     "w": "en",
+     "ini": 2,
+     "fin": 2.08
+    },
+    {
+     "w": "Sustituciones",
+     "ini": 2.16,
+     "fin": 2.96
+    },
+    {
+     "w": "nombras",
+     "ini": 3.12,
+     "fin": 3.52
+    },
+    {
+     "w": "a",
+     "ini": 3.56,
+     "fin": 3.6
+    },
+    {
+     "w": "otro",
+     "ini": 3.68,
+     "fin": 3.92
+    },
+    {
+     "w": "para",
+     "ini": 4,
+     "fin": 4.16
+    },
+    {
+     "w": "esa",
+     "ini": 4.28,
+     "fin": 4.4
+    },
+    {
+     "w": "franja.",
+     "ini": 4.48,
+     "fin": 5.36
+    }
+   ]
+  },
+  {
+   "texto": "Durante su hora, el responsable abre la pestaña Aula y pasa lista.",
+   "archivo": "e6.mp3",
+   "huella": "a57deef73018182d",
+   "duracion": 5,
+   "palabras": [
+    {
+     "w": "Durante",
+     "ini": 0,
+     "fin": 0.4
+    },
+    {
+     "w": "su",
+     "ini": 0.48,
+     "fin": 0.64
+    },
+    {
+     "w": "hora,",
+     "ini": 0.76,
+     "fin": 1.12
+    },
+    {
+     "w": "el",
+     "ini": 1.2,
+     "fin": 1.28
+    },
+    {
+     "w": "responsable",
+     "ini": 1.52,
+     "fin": 2
+    },
+    {
+     "w": "abre",
+     "ini": 2.08,
+     "fin": 2.32
+    },
+    {
+     "w": "la",
+     "ini": 2.4,
+     "fin": 2.44
+    },
+    {
+     "w": "pestaña",
+     "ini": 2.48,
+     "fin": 2.96
+    },
+    {
+     "w": "Aula",
+     "ini": 3.12,
+     "fin": 3.52
+    },
+    {
+     "w": "y",
+     "ini": 3.68,
+     "fin": 3.76
+    },
+    {
+     "w": "pasa",
+     "ini": 3.84,
+     "fin": 4.08
+    },
+    {
+     "w": "lista.",
+     "ini": 4.16,
+     "fin": 4.8
+    }
+   ]
+  }
+ ]
+}

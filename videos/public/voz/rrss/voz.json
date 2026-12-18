@@ -1,0 +1,422 @@
+{
+ "voz": {
+  "nombre": "Liam",
+  "id": "TX3LPaxmHKxFdv7VOQHJ",
+  "modelo": "eleven_v4",
+  "idioma": "es"
+ },
+ "escenas": [
+  {
+   "texto": "¿Habéis hecho una actividad que merece salir en las redes del centro? Pídelo desde Publicaciones.",
+   "archivo": "e1.mp3",
+   "huella": "903199f5f6dd4580",
+   "duracion": 5.64,
+   "palabras": [
+    {
+     "w": "¿Habéis",
+     "ini": 0,
+     "fin": 0.4
+    },
+    {
+     "w": "hecho",
+     "ini": 0.44,
+     "fin": 0.64
+    },
+    {
+     "w": "una",
+     "ini": 0.72,
+     "fin": 0.8
+    },
+    {
+     "w": "actividad",
+     "ini": 0.96,
+     "fin": 1.36
+    },
+    {
+     "w": "que",
+     "ini": 1.44,
+     "fin": 1.52
+    },
+    {
+     "w": "merece",
+     "ini": 1.6,
+     "fin": 1.92
+    },
+    {
+     "w": "salir",
+     "ini": 2,
+     "fin": 2.24
+    },
+    {
+     "w": "en",
+     "ini": 2.28,
+     "fin": 2.32
+    },
+    {
+     "w": "las",
+     "ini": 2.4,
+     "fin": 2.48
+    },
+    {
+     "w": "redes",
+     "ini": 2.56,
+     "fin": 2.72
+    },
+    {
+     "w": "del",
+     "ini": 2.8,
+     "fin": 2.88
+    },
+    {
+     "w": "centro?",
+     "ini": 2.96,
+     "fin": 3.56
+    },
+    {
+     "w": "Pídelo",
+     "ini": 3.84,
+     "fin": 4.16
+    },
+    {
+     "w": "desde",
+     "ini": 4.24,
+     "fin": 4.4
+    },
+    {
+     "w": "Publicaciones.",
+     "ini": 4.56,
+     "fin": 5.44
+    }
+   ]
+  },
+  {
+   "texto": "Pulsa Nueva publicación y cuenta qué se hizo, con quién y cuándo. Elige tu departamento y adjunta las fotos.",
+   "archivo": "e2.mp3",
+   "huella": "25cf172d69c29d6a",
+   "duracion": 8.04,
+   "palabras": [
+    {
+     "w": "Pulsa",
+     "ini": 0,
+     "fin": 0.48
+    },
+    {
+     "w": "Nueva",
+     "ini": 0.56,
+     "fin": 0.8
+    },
+    {
+     "w": "publicación",
+     "ini": 0.88,
+     "fin": 1.68
+    },
+    {
+     "w": "y",
+     "ini": 1.76,
+     "fin": 1.84
+    },
+    {
+     "w": "cuenta",
+     "ini": 1.92,
+     "fin": 2.24
+    },
+    {
+     "w": "qué",
+     "ini": 2.32,
+     "fin": 2.4
+    },
+    {
+     "w": "se",
+     "ini": 2.48,
+     "fin": 2.56
+    },
+    {
+     "w": "hizo,",
+     "ini": 2.64,
+     "fin": 3.28
+    },
+    {
+     "w": "con",
+     "ini": 3.36,
+     "fin": 3.44
+    },
+    {
+     "w": "quién",
+     "ini": 3.48,
+     "fin": 3.92
+    },
+    {
+     "w": "y",
+     "ini": 3.96,
+     "fin": 4
+    },
+    {
+     "w": "cuándo.",
+     "ini": 4.08,
+     "fin": 4.933
+    },
+    {
+     "w": "Elige",
+     "ini": 4.987,
+     "fin": 5.2
+    },
+    {
+     "w": "tu",
+     "ini": 5.24,
+     "fin": 5.28
+    },
+    {
+     "w": "departamento",
+     "ini": 5.36,
+     "fin": 6.16
+    },
+    {
+     "w": "y",
+     "ini": 6.2,
+     "fin": 6.24
+    },
+    {
+     "w": "adjunta",
+     "ini": 6.36,
+     "fin": 6.64
+    },
+    {
+     "w": "las",
+     "ini": 6.72,
+     "fin": 6.88
+    },
+    {
+     "w": "fotos.",
+     "ini": 6.92,
+     "fin": 7.84
+    }
+   ]
+  },
+  {
+   "texto": "Debajo ves cómo le llegará al equipo de redes. Con tu texto se genera un borrador que ellos revisan antes de publicar: nada sale de forma automática.",
+   "archivo": "e3.mp3",
+   "huella": "f902afa8e0b84b3a",
+   "duracion": 10.52,
+   "palabras": [
+    {
+     "w": "Debajo",
+     "ini": 0,
+     "fin": 0.48
+    },
+    {
+     "w": "ves",
+     "ini": 0.72,
+     "fin": 0.96
+    },
+    {
+     "w": "cómo",
+     "ini": 1.04,
+     "fin": 1.28
+    },
+    {
+     "w": "le",
+     "ini": 1.32,
+     "fin": 1.36
+    },
+    {
+     "w": "llegará",
+     "ini": 1.44,
+     "fin": 1.76
+    },
+    {
+     "w": "al",
+     "ini": 1.84,
+     "fin": 1.92
+    },
+    {
+     "w": "equipo",
+     "ini": 2,
+     "fin": 2.24
+    },
+    {
+     "w": "de",
+     "ini": 2.32,
+     "fin": 2.4
+    },
+    {
+     "w": "redes.",
+     "ini": 2.52,
+     "fin": 3.36
+    },
+    {
+     "w": "Con",
+     "ini": 3.44,
+     "fin": 3.52
+    },
+    {
+     "w": "tu",
+     "ini": 3.6,
+     "fin": 3.68
+    },
+    {
+     "w": "texto",
+     "ini": 3.88,
+     "fin": 4.08
+    },
+    {
+     "w": "se",
+     "ini": 4.16,
+     "fin": 4.32
+    },
+    {
+     "w": "genera",
+     "ini": 4.44,
+     "fin": 4.64
+    },
+    {
+     "w": "un",
+     "ini": 4.72,
+     "fin": 4.8
+    },
+    {
+     "w": "borrador",
+     "ini": 4.88,
+     "fin": 5.36
+    },
+    {
+     "w": "que",
+     "ini": 5.44,
+     "fin": 5.52
+    },
+    {
+     "w": "ellos",
+     "ini": 5.6,
+     "fin": 5.92
+    },
+    {
+     "w": "revisan",
+     "ini": 6,
+     "fin": 6.48
+    },
+    {
+     "w": "antes",
+     "ini": 6.64,
+     "fin": 6.8
+    },
+    {
+     "w": "de",
+     "ini": 6.88,
+     "fin": 6.96
+    },
+    {
+     "w": "publicar:",
+     "ini": 7.12,
+     "fin": 8
+    },
+    {
+     "w": "nada",
+     "ini": 8.08,
+     "fin": 8.4
+    },
+    {
+     "w": "sale",
+     "ini": 8.48,
+     "fin": 8.72
+    },
+    {
+     "w": "de",
+     "ini": 8.8,
+     "fin": 8.88
+    },
+    {
+     "w": "forma",
+     "ini": 9,
+     "fin": 9.12
+    },
+    {
+     "w": "automática.",
+     "ini": 9.24,
+     "fin": 10.32
+    }
+   ]
+  },
+  {
+   "texto": "Después, sigue el estado de tu petición en la lista: pendiente, en curso o finalizada.",
+   "archivo": "e4.mp3",
+   "huella": "edc9099cd405ae9f",
+   "duracion": 6.76,
+   "palabras": [
+    {
+     "w": "Después,",
+     "ini": 0,
+     "fin": 0.88
+    },
+    {
+     "w": "sigue",
+     "ini": 1,
+     "fin": 1.2
+    },
+    {
+     "w": "el",
+     "ini": 1.24,
+     "fin": 1.28
+    },
+    {
+     "w": "estado",
+     "ini": 1.36,
+     "fin": 1.76
+    },
+    {
+     "w": "de",
+     "ini": 1.8,
+     "fin": 1.84
+    },
+    {
+     "w": "tu",
+     "ini": 1.92,
+     "fin": 2
+    },
+    {
+     "w": "petición",
+     "ini": 2.08,
+     "fin": 2.56
+    },
+    {
+     "w": "en",
+     "ini": 2.6,
+     "fin": 2.64
+    },
+    {
+     "w": "la",
+     "ini": 2.72,
+     "fin": 2.76
+    },
+    {
+     "w": "lista:",
+     "ini": 2.8,
+     "fin": 3.68
+    },
+    {
+     "w": "pendiente,",
+     "ini": 3.8,
+     "fin": 4.56
+    },
+    {
+     "w": "en",
+     "ini": 4.64,
+     "fin": 4.72
+    },
+    {
+     "w": "curso",
+     "ini": 4.8,
+     "fin": 5.28
+    },
+    {
+     "w": "o",
+     "ini": 5.44,
+     "fin": 5.52
+    },
+    {
+     "w": "finalizada.",
+     "ini": 5.6,
+     "fin": 6.56
+    }
+   ]
+  }
+ ]
+}

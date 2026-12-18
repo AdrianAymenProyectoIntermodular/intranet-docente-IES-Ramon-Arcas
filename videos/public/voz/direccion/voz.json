@@ -1,0 +1,445 @@
+{
+ "voz": {
+  "nombre": "Liam",
+  "id": "TX3LPaxmHKxFdv7VOQHJ",
+  "modelo": "eleven_v4",
+  "idioma": "es"
+ },
+ "escenas": [
+  {
+   "texto": "Indicadores del centro reúne los datos clave para el equipo directivo.",
+   "archivo": "e1.mp3",
+   "huella": "61102b6b73d3cc88",
+   "duracion": 4.28,
+   "palabras": [
+    {
+     "w": "Indicadores",
+     "ini": 0,
+     "fin": 0.64
+    },
+    {
+     "w": "del",
+     "ini": 0.72,
+     "fin": 0.8
+    },
+    {
+     "w": "centro",
+     "ini": 0.88,
+     "fin": 1.28
+    },
+    {
+     "w": "reúne",
+     "ini": 1.44,
+     "fin": 1.76
+    },
+    {
+     "w": "los",
+     "ini": 1.84,
+     "fin": 1.92
+    },
+    {
+     "w": "datos",
+     "ini": 2.08,
+     "fin": 2.24
+    },
+    {
+     "w": "clave",
+     "ini": 2.32,
+     "fin": 2.64
+    },
+    {
+     "w": "para",
+     "ini": 2.72,
+     "fin": 2.88
+    },
+    {
+     "w": "el",
+     "ini": 2.92,
+     "fin": 2.96
+    },
+    {
+     "w": "equipo",
+     "ini": 3.04,
+     "fin": 3.28
+    },
+    {
+     "w": "directivo.",
+     "ini": 3.36,
+     "fin": 4.08
+    }
+   ]
+  },
+  {
+   "texto": "Solicitudes abiertas, docentes activos y alumnado en prácticas, siempre con datos reales.",
+   "archivo": "e2.mp3",
+   "huella": "25f8d2be9db3d3bb",
+   "duracion": 6.6,
+   "palabras": [
+    {
+     "w": "Solicitudes",
+     "ini": 0,
+     "fin": 0.64
+    },
+    {
+     "w": "abiertas,",
+     "ini": 0.72,
+     "fin": 1.6
+    },
+    {
+     "w": "docentes",
+     "ini": 1.72,
+     "fin": 2.08
+    },
+    {
+     "w": "activos",
+     "ini": 2.28,
+     "fin": 2.72
+    },
+    {
+     "w": "y",
+     "ini": 2.76,
+     "fin": 2.8
+    },
+    {
+     "w": "alumnado",
+     "ini": 2.88,
+     "fin": 3.28
+    },
+    {
+     "w": "en",
+     "ini": 3.36,
+     "fin": 3.44
+    },
+    {
+     "w": "prácticas,",
+     "ini": 3.48,
+     "fin": 4.32
+    },
+    {
+     "w": "siempre",
+     "ini": 4.4,
+     "fin": 4.88
+    },
+    {
+     "w": "con",
+     "ini": 4.96,
+     "fin": 5.04
+    },
+    {
+     "w": "datos",
+     "ini": 5.2,
+     "fin": 5.36
+    },
+    {
+     "w": "reales.",
+     "ini": 5.44,
+     "fin": 6.4
+    }
+   ]
+  },
+  {
+   "texto": "Debajo ves cómo van las solicitudes por tipo, las publicaciones en redes y las horas de Formación en Empresas.",
+   "archivo": "e3.mp3",
+   "huella": "8eaa9b798b73721c",
+   "duracion": 7.32,
+   "palabras": [
+    {
+     "w": "Debajo",
+     "ini": 0,
+     "fin": 0.48
+    },
+    {
+     "w": "ves",
+     "ini": 0.64,
+     "fin": 0.88
+    },
+    {
+     "w": "cómo",
+     "ini": 0.96,
+     "fin": 1.2
+    },
+    {
+     "w": "van",
+     "ini": 1.28,
+     "fin": 1.36
+    },
+    {
+     "w": "las",
+     "ini": 1.44,
+     "fin": 1.52
+    },
+    {
+     "w": "solicitudes",
+     "ini": 1.56,
+     "fin": 2.16
+    },
+    {
+     "w": "por",
+     "ini": 2.24,
+     "fin": 2.32
+    },
+    {
+     "w": "tipo,",
+     "ini": 2.4,
+     "fin": 3.12
+    },
+    {
+     "w": "las",
+     "ini": 3.2,
+     "fin": 3.28
+    },
+    {
+     "w": "publicaciones",
+     "ini": 3.36,
+     "fin": 3.92
+    },
+    {
+     "w": "en",
+     "ini": 4,
+     "fin": 4.08
+    },
+    {
+     "w": "redes",
+     "ini": 4.2,
+     "fin": 4.56
+    },
+    {
+     "w": "y",
+     "ini": 4.64,
+     "fin": 4.72
+    },
+    {
+     "w": "las",
+     "ini": 4.8,
+     "fin": 4.96
+    },
+    {
+     "w": "horas",
+     "ini": 5.04,
+     "fin": 5.2
+    },
+    {
+     "w": "de",
+     "ini": 5.28,
+     "fin": 5.32
+    },
+    {
+     "w": "Formación",
+     "ini": 5.36,
+     "fin": 5.84
+    },
+    {
+     "w": "en",
+     "ini": 5.88,
+     "fin": 5.92
+    },
+    {
+     "w": "Empresas.",
+     "ini": 6,
+     "fin": 7.12
+    }
+   ]
+  },
+  {
+   "texto": "En retrasos tienes los datos por grupo y por módulo, y el alumnado que supera el umbral. Ese umbral lo ajustas tú: cambia el número y guarda.",
+   "archivo": "e4.mp3",
+   "huella": "54aeda6f47c64bd9",
+   "duracion": 9.88,
+   "palabras": [
+    {
+     "w": "En",
+     "ini": 0,
+     "fin": 0.16
+    },
+    {
+     "w": "retrasos",
+     "ini": 0.24,
+     "fin": 0.8
+    },
+    {
+     "w": "tienes",
+     "ini": 0.88,
+     "fin": 1.12
+    },
+    {
+     "w": "los",
+     "ini": 1.2,
+     "fin": 1.36
+    },
+    {
+     "w": "datos",
+     "ini": 1.52,
+     "fin": 1.68
+    },
+    {
+     "w": "por",
+     "ini": 1.76,
+     "fin": 1.92
+    },
+    {
+     "w": "grupo",
+     "ini": 2.12,
+     "fin": 2.32
+    },
+    {
+     "w": "y",
+     "ini": 2.4,
+     "fin": 2.48
+    },
+    {
+     "w": "por",
+     "ini": 2.56,
+     "fin": 2.64
+    },
+    {
+     "w": "módulo,",
+     "ini": 2.72,
+     "fin": 3.387
+    },
+    {
+     "w": "y",
+     "ini": 3.413,
+     "fin": 3.44
+    },
+    {
+     "w": "el",
+     "ini": 3.52,
+     "fin": 3.6
+    },
+    {
+     "w": "alumnado",
+     "ini": 3.64,
+     "fin": 4.08
+    },
+    {
+     "w": "que",
+     "ini": 4.16,
+     "fin": 4.24
+    },
+    {
+     "w": "supera",
+     "ini": 4.36,
+     "fin": 4.56
+    },
+    {
+     "w": "el",
+     "ini": 4.6,
+     "fin": 4.64
+    },
+    {
+     "w": "umbral.",
+     "ini": 4.72,
+     "fin": 5.787
+    },
+    {
+     "w": "Ese",
+     "ini": 5.813,
+     "fin": 5.92
+    },
+    {
+     "w": "umbral",
+     "ini": 6,
+     "fin": 6.4
+    },
+    {
+     "w": "lo",
+     "ini": 6.48,
+     "fin": 6.52
+    },
+    {
+     "w": "ajustas",
+     "ini": 6.56,
+     "fin": 7.04
+    },
+    {
+     "w": "tú:",
+     "ini": 7.12,
+     "fin": 7.64
+    },
+    {
+     "w": "cambia",
+     "ini": 7.68,
+     "fin": 7.92
+    },
+    {
+     "w": "el",
+     "ini": 7.96,
+     "fin": 8
+    },
+    {
+     "w": "número",
+     "ini": 8.08,
+     "fin": 8.56
+    },
+    {
+     "w": "y",
+     "ini": 8.6,
+     "fin": 8.64
+    },
+    {
+     "w": "guarda.",
+     "ini": 8.72,
+     "fin": 9.68
+    }
+   ]
+  },
+  {
+   "texto": "También verás cómo se está usando el aula de convivencia.",
+   "archivo": "e5.mp3",
+   "huella": "38e16ca4584f7389",
+   "duracion": 3.72,
+   "palabras": [
+    {
+     "w": "También",
+     "ini": 0,
+     "fin": 0.32
+    },
+    {
+     "w": "verás",
+     "ini": 0.4,
+     "fin": 0.8
+    },
+    {
+     "w": "cómo",
+     "ini": 0.88,
+     "fin": 1.12
+    },
+    {
+     "w": "se",
+     "ini": 1.16,
+     "fin": 1.2
+    },
+    {
+     "w": "está",
+     "ini": 1.28,
+     "fin": 1.48
+    },
+    {
+     "w": "usando",
+     "ini": 1.52,
+     "fin": 1.92
+    },
+    {
+     "w": "el",
+     "ini": 2,
+     "fin": 2.08
+    },
+    {
+     "w": "aula",
+     "ini": 2.16,
+     "fin": 2.36
+    },
+    {
+     "w": "de",
+     "ini": 2.4,
+     "fin": 2.48
+    },
+    {
+     "w": "convivencia.",
+     "ini": 2.6,
+     "fin": 3.52
+    }
+   ]
+  }
+ ]
+}
